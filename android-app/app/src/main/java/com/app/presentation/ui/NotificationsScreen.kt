@@ -1,9 +1,17 @@
 package com.app.presentation.ui
 
 import android.text.format.DateUtils
-import androidx.compose.animation.*
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -22,31 +31,89 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.app.data.local.entity.NotificationEntity
-import com.app.presentation.viewmodel.NotificationsViewModel
 import com.app.presentation.ui.theme.*
+import com.app.presentation.viewmodel.NotificationsViewModel
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+private data class NotificationVisualSpec(
+    val accent: Color,
+    val label: String,
+    val icon: ImageVector,
+    val destinationRoute: String
+)
+
+private fun notificationVisualSpec(type: String): NotificationVisualSpec = when {
+    type == "smishing_alert" || type.contains("security", true) ->
+        NotificationVisualSpec(DarkColors.Red, "SECURITY", Icons.Outlined.Shield, "profile_security")
+    type == "budget_exceeded" ->
+        NotificationVisualSpec(DarkColors.Red, "BUDGET ALERT", Icons.Outlined.WarningAmber, "budget")
+    type == "price_hike" ->
+        NotificationVisualSpec(DarkColors.Amber, "SUBSCRIPTION", Icons.Outlined.Autorenew, "budget")
+    type == "mandate_alert" ->
+        NotificationVisualSpec(DarkColors.Amber, "AUTOPAY", Icons.Outlined.EventRepeat, "transactions")
+    type.contains("budget", true) ->
+        NotificationVisualSpec(DarkColors.Amber, "BUDGET", Icons.Outlined.PieChart, "budget")
+    type == "refund_reconciled" ->
+        NotificationVisualSpec(DarkColors.Green, "REFUND", Icons.AutoMirrored.Outlined.Undo, "transactions")
+    type == "split_reconciliation" ->
+        NotificationVisualSpec(DarkColors.Green, "SHARED SPACE", Icons.Outlined.Groups, "spaces")
+    type == "payday_blueprint" ->
+        NotificationVisualSpec(DarkColors.Accent, "PAYDAY PLAN", Icons.Outlined.AccountBalanceWallet, "ai_chat")
+    type == "weekend_radar" ->
+        NotificationVisualSpec(DarkColors.Green, "SAFE TO SPEND", Icons.Outlined.CalendarToday, "budget")
+    type.contains("goal", true) ->
+        NotificationVisualSpec(DarkColors.Green, "SAVINGS GOAL", Icons.Outlined.Flag, "goals")
+    type == "transaction" ->
+        NotificationVisualSpec(DarkColors.Accent, "TRANSACTION", Icons.AutoMirrored.Outlined.ReceiptLong, "transactions")
+    type == "sync" ->
+        NotificationVisualSpec(CategoryColors.Bills, "SYNC", Icons.Outlined.Sync, "transactions")
+    type.contains("insight", true) || type.contains("summary", true) ->
+        NotificationVisualSpec(DarkColors.Secondary, "INSIGHT", Icons.Outlined.Insights, "insights")
+    else ->
+        NotificationVisualSpec(DarkColors.Accent, "UPDATE", Icons.Outlined.Notifications, "dashboard")
+}
+
+private fun matchesFilter(type: String, filter: String): Boolean = when (filter) {
+    "Transactions" -> type == "transaction" || type == "sync" || type == "refund_reconciled" || type == "split_reconciliation"
+    "Budgets" -> type.contains("budget", true) || type == "price_hike" || type == "mandate_alert"
+    "Security" -> type.contains("smishing", true) || type.contains("security", true)
+    "Insights" -> type.contains("insight", true) || type.contains("summary", true) || type == "payday_blueprint" || type == "weekend_radar"
+    "Goals" -> type.contains("goal", true)
+    else -> true
+}
+
+private fun dateBucketLabel(timestamp: Long): String {
+    val zone = ZoneId.systemDefault()
+    val date = Instant.ofEpochMilli(timestamp).atZone(zone).toLocalDate()
+    val today = LocalDate.now(zone)
+    return when (date) {
+        today -> "TODAY"
+        today.minusDays(1) -> "YESTERDAY"
+        else -> "EARLIER"
+    }
+}
 
 /**
- * Premium Obsidian-grade Notifications Screen.
- * Polished, clean, professional activity center matching BudGi's dark luxury theme:
- * - Crisp fintech vector icon badges (no childish emojis)
- * - Category filter rail with clean counts
- * - Obsidian glass cards with left unread accent strip and refined typography
- * - Smooth swipe-to-dismiss with matched geometry
- * - Confirmation dialog on Clear All to prevent accidental data loss
+ * BudGi v1.4 Activity Center — 4-tier optical liquid glass, strict 8pt grid,
+ * disciplined 4-size type scale (32/20/15/12sp), date grouping, directional
+ * swipe actions (right = mark read, left = delete), and contextual deep navigation.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun NotificationsScreen(
     onBack: () -> Unit,
+    onNavigate: (String) -> Unit = {},
     viewModel: NotificationsViewModel = hiltViewModel()
 ) {
     val notifications by viewModel.notifications.collectAsState()
@@ -54,335 +121,297 @@ fun NotificationsScreen(
     var selectedFilter by rememberSaveable { mutableStateOf("All") }
     var showClearDialog by rememberSaveable { mutableStateOf(false) }
 
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val isDark = LocalIsDarkTheme.current
     val haptic = LocalHapticFeedback.current
+    val reducedMotion = isReducedMotionEnabled()
 
-    val filterOptions = listOf("All", "Transactions", "Budgets", "Security", "Insights", "Goals")
+    val filterOptions = remember { listOf("All", "Transactions", "Budgets", "Security", "Insights", "Goals") }
 
-    // Filter notifications based on tab
     val filteredNotifications = remember(notifications, selectedFilter) {
-        when (selectedFilter) {
-            "Transactions" -> notifications.filter { it.type == "transaction" || it.type == "sync" }
-            "Budgets" -> notifications.filter { it.type.contains("budget", true) }
-            "Security" -> notifications.filter { it.type.contains("smishing", true) || it.type.contains("security", true) }
-            "Insights" -> notifications.filter { it.type.contains("insight", true) || it.type.contains("summary", true) }
-            "Goals" -> notifications.filter { it.type.contains("goal", true) }
-            else -> notifications
-        }
+        notifications.filter { matchesFilter(it.type, selectedFilter) }
     }
 
-    // Counts per filter category for chip badges
+    val groupedNotifications = remember(filteredNotifications) {
+        val order = listOf("TODAY", "YESTERDAY", "EARLIER")
+        filteredNotifications
+            .groupBy { dateBucketLabel(it.timestamp) }
+            .entries
+            .sortedBy { order.indexOf(it.key).takeIf { i -> i >= 0 } ?: 99 }
+    }
+
     val filterCounts = remember(notifications) {
-        mapOf(
-            "All" to notifications.size,
-            "Transactions" to notifications.count { it.type == "transaction" || it.type == "sync" },
-            "Budgets" to notifications.count { it.type.contains("budget", true) },
-            "Security" to notifications.count { it.type.contains("smishing", true) || it.type.contains("security", true) },
-            "Insights" to notifications.count { it.type.contains("insight", true) || it.type.contains("summary", true) },
-            "Goals" to notifications.count { it.type.contains("goal", true) }
-        )
+        filterOptions.associateWith { filter ->
+            notifications.count { matchesFilter(it.type, filter) }
+        }
     }
 
     Scaffold(
         containerColor = Color.Transparent,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text(
-                            text = "Notifications",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        if (unreadCount > 0) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
-                                    .border(
-                                        1.dp,
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
-                                        RoundedCornerShape(8.dp)
-                                    )
-                                    .padding(horizontal = 7.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = "$unreadCount unread",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontSize = 12.sp
-                                )
-                            }
-                        }
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onBack()
-                    }) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                },
-                actions = {
-                    if (unreadCount > 0) {
-                        TextButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                viewModel.markAllAsRead()
-                            },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
-                        ) {
-                            Text(
-                                text = "Mark all read",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                    if (notifications.isNotEmpty()) {
-                        IconButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                showClearDialog = true
-                            }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.DeleteSweep,
-                                contentDescription = "Clear All",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-                            )
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
-            )
-        }
-    ) { padding ->
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .padding(innerPadding)
+                .statusBarsPadding()
         ) {
-            // Horizontal Segmented Filter Rail
+            // ── Frosted Top Header (strict 8pt, 64dp rhythm) ──
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(BudgiSpace.Header)
+                    .padding(horizontal = BudgiSpace.SM),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    GlassCircleButton(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onBack()
+                        },
+                        tier = GlassTier.Base,
+                        modifier = Modifier.size(BudgiSpace.XL)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
+                    Text(
+                        text = "Notifications",
+                        style = BudgiType.TitleBold,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    AnimatedVisibility(
+                        visible = unreadCount > 0,
+                        enter = fadeIn(tween(180)),
+                        exit = fadeOut(tween(140))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .liquidGlass(
+                                    tier = GlassTier.Recessed,
+                                    shape = RoundedCornerShape(BudgiRadius.Pill),
+                                    accentTint = MaterialTheme.colorScheme.primary,
+                                    shadowEnabled = false
+                                )
+                                .padding(horizontal = BudgiSpace.XS, vertical = BudgiSpace.Micro)
+                        ) {
+                            Text(
+                                text = "$unreadCount",
+                                style = BudgiType.CaptionNumeric,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
+                ) {
+                    AnimatedVisibility(
+                        visible = unreadCount > 0,
+                        enter = fadeIn(tween(180)),
+                        exit = fadeOut(tween(140))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .liquidGlass(
+                                    tier = GlassTier.Base,
+                                    shape = RoundedCornerShape(BudgiRadius.Pill),
+                                    shadowEnabled = false
+                                )
+                                .bouncyClick(scaleDown = 0.94f) {
+                                    viewModel.markAllAsRead()
+                                }
+                                .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.XS)
+                        ) {
+                            Text(
+                                text = "Mark read",
+                                style = BudgiType.CaptionStrong,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                        }
+                    }
+
+                    if (notifications.isNotEmpty()) {
+                        GlassCircleButton(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                showClearDialog = true
+                            },
+                            tier = GlassTier.Base,
+                            modifier = Modifier.size(BudgiSpace.XL)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.DeleteSweep,
+                                contentDescription = "Clear all notifications",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // ── Frosted Segmented Filter Rail ──
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                contentPadding = PaddingValues(horizontal = BudgiSpace.SM, vertical = BudgiSpace.XS),
+                horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
             ) {
                 items(filterOptions) { filter ->
                     val isSelected = selectedFilter == filter
                     val count = filterCounts[filter] ?: 0
+                    val textColor by animateColorAsState(
+                        targetValue = if (isSelected) MaterialTheme.colorScheme.onBackground
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        animationSpec = tween(180),
+                        label = "notif_chip_text"
+                    )
 
-                    val chipBg = when {
-                        isSelected -> MaterialTheme.colorScheme.primary
-                        isDark -> Color(0xFF141721)
-                        else -> Color(0xFFF1F5F9)
-                    }
-                    val chipBorder = when {
-                        isSelected -> MaterialTheme.colorScheme.primary
-                        isDark -> Color(0xFF252A38)
-                        else -> Color(0xFFE2E8F0)
-                    }
-                    val textColor = when {
-                        isSelected -> Color.White
-                        else -> MaterialTheme.colorScheme.onSurface
-                    }
-
-                    Box(
+                    Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(chipBg)
-                            .border(1.dp, chipBorder, RoundedCornerShape(14.dp))
-                            .clickable {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            .liquidGlass(
+                                tier = if (isSelected) GlassTier.Elevated else GlassTier.Recessed,
+                                shape = RoundedCornerShape(BudgiRadius.Pill),
+                                accentTint = if (isSelected) MaterialTheme.colorScheme.primary else null,
+                                shadowEnabled = isSelected
+                            )
+                            .bouncyClick(scaleDown = 0.95f) {
                                 selectedFilter = filter
                             }
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                            .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.XS),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                text = filter,
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = textColor
-                            )
-                            if (count > 0) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (isSelected) Color.White.copy(alpha = 0.22f)
-                                            else if (isDark) Color(0xFF222838)
-                                            else Color(0xFFE2E8F0)
-                                        )
-                                        .padding(horizontal = 6.dp, vertical = 1.dp)
-                                ) {
-                                    Text(
-                                        text = "$count",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                        Text(
+                            text = filter,
+                            style = if (isSelected) BudgiType.CaptionStrong else BudgiType.Caption,
+                            color = textColor,
+                            maxLines = 1
+                        )
+                        if (count > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.22f else 0.14f)
+                                        else MaterialTheme.colorScheme.onSurface.copy(alpha = if (isDark) 0.08f else 0.06f)
                                     )
-                                }
+                                    .padding(horizontal = BudgiSpace.XS, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = "$count",
+                                    style = BudgiType.CaptionNumeric,
+                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
-
-            if (filteredNotifications.isEmpty()) {
-                // Polished Context-Aware Empty State
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 28.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+            // ── Feed Content with Smooth Filter Crossfade ──
+            AnimatedContent(
+                targetState = Pair(selectedFilter, groupedNotifications.isEmpty()),
+                transitionSpec = {
+                    if (reducedMotion) fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                    else fadeIn(tween(200)) togetherWith fadeOut(tween(150))
+                },
+                label = "notif_feed_state",
+                modifier = Modifier.weight(1f)
+            ) { (activeFilter, isEmpty) ->
+                if (isEmpty) {
+                    NotificationsEmptyState(
+                        filter = activeFilter,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = BudgiSpace.SM),
+                        verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS),
+                        contentPadding = PaddingValues(top = BudgiSpace.XS, bottom = BudgiSpace.XXL)
                     ) {
-                        val (emptyIcon, emptyTitle, emptyDesc) = when (selectedFilter) {
-                            "Transactions" -> Triple(
-                                Icons.AutoMirrored.Outlined.ReceiptLong,
-                                "No Transactions Logged",
-                                "Automatic SMS-tracked expenses and income will appear here."
-                            )
-                            "Budgets" -> Triple(
-                                Icons.Outlined.PieChart,
-                                "No Budget Alerts",
-                                "Great pacing! All expenses are comfortably within your budget limits."
-                            )
-                            "Security" -> Triple(
-                                Icons.Outlined.Shield,
-                                "No Security Warnings",
-                                "Your account is secure. No suspicious activity or scam attempts detected."
-                            )
-                            "Insights" -> Triple(
-                                Icons.Outlined.Insights,
-                                "No Insights Yet",
-                                "As you record transactions, ledger analytics will generate cash flow and spending optimizations."
-                            )
-                            "Goals" -> Triple(
-                                Icons.Outlined.EmojiEvents,
-                                "No Goal Alerts",
-                                "Track savings goals to receive milestone alerts and encouragement."
-                            )
-                            else -> Triple(
-                                Icons.Outlined.NotificationsNone,
-                                "All Caught Up",
-                                "You have no unread notifications. New alerts, insights, and sync status will appear here."
-                            )
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .size(72.dp)
-                                .clip(RoundedCornerShape(22.dp))
-                                .background(
-                                    if (isDark) Color(0xFF141824)
-                                    else Color(0xFFF1F5F9)
-                                )
-                                .border(
-                                    1.dp,
-                                    if (isDark) Color(0xFF222838)
-                                    else Color(0xFFE2E8F0),
-                                    RoundedCornerShape(22.dp)
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = emptyIcon,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(32.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(18.dp))
-                        Text(
-                            text = emptyTitle,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = emptyDesc,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            lineHeight = 20.sp
-                        )
-                    }
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 48.dp)
-                ) {
-                    items(
-                        items = filteredNotifications,
-                        key = { it.id }
-                    ) { notification ->
-                        val dismissState = rememberSwipeToDismissBoxState(
-                            confirmValueChange = {
-                                if (it == SwipeToDismissBoxValue.EndToStart || it == SwipeToDismissBoxValue.StartToEnd) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    viewModel.deleteNotification(notification.id)
-                                    true
-                                } else false
-                            }
-                        )
-
-                        SwipeToDismissBox(
-                            state = dismissState,
-                            backgroundContent = {
-                                Box(
+                        groupedNotifications.forEach { (bucket, itemsInBucket) ->
+                            item(key = "header_$bucket") {
+                                Text(
+                                    text = bucket,
+                                    style = BudgiType.Overline,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(RoundedCornerShape(18.dp))
-                                        .background(Color(0xFFDC2626).copy(alpha = 0.90f))
-                                        .padding(horizontal = 22.dp),
-                                    contentAlignment = Alignment.CenterEnd
+                                        .padding(top = BudgiSpace.SM, bottom = BudgiSpace.Micro, start = BudgiSpace.Micro)
+                                )
+                            }
+
+                            items(
+                                items = itemsInBucket,
+                                key = { it.id }
+                            ) { notification ->
+                                val dismissState = rememberSwipeToDismissBoxState(
+                                    positionalThreshold = { totalDistance -> totalDistance * 0.34f },
+                                    confirmValueChange = { target ->
+                                        when (target) {
+                                            SwipeToDismissBoxValue.EndToStart -> {
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                viewModel.deleteNotification(notification.id)
+                                                true
+                                            }
+                                            SwipeToDismissBoxValue.StartToEnd -> {
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                if (!notification.isRead) {
+                                                    viewModel.markAsRead(notification.id)
+                                                    false // Snap smoothly back once marked read
+                                                } else {
+                                                    viewModel.deleteNotification(notification.id)
+                                                    true
+                                                }
+                                            }
+                                            SwipeToDismissBoxValue.Settled -> false
+                                        }
+                                    }
+                                )
+
+                                SwipeToDismissBox(
+                                    state = dismissState,
+                                    modifier = Modifier.animateItemPlacement(
+                                        animationSpec = spring(dampingRatio = 0.82f, stiffness = 360f)
+                                    ),
+                                    backgroundContent = {
+                                        NotificationSwipeBackground(
+                                            dismissDirection = dismissState.dismissDirection,
+                                            isUnread = !notification.isRead,
+                                            progress = dismissState.progress
+                                        )
+                                    }
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.DeleteOutline,
-                                        contentDescription = "Delete",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(24.dp)
+                                    FrostedNotificationCard(
+                                        item = notification,
+                                        isDark = isDark,
+                                        onClick = {
+                                            if (!notification.isRead) {
+                                                viewModel.markAsRead(notification.id)
+                                            }
+                                            val spec = notificationVisualSpec(notification.type)
+                                            onNavigate(spec.destinationRoute)
+                                        }
                                     )
                                 }
                             }
-                        ) {
-                            PolishedNotificationCard(
-                                item = notification,
-                                isDark = isDark,
-                                onClick = {
-                                    if (!notification.isRead) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        viewModel.markAsRead(notification.id)
-                                    }
-                                }
-                            )
                         }
                     }
                 }
@@ -390,21 +419,22 @@ fun NotificationsScreen(
         }
     }
 
-    // Confirmation dialog before clearing all
     if (showClearDialog) {
         AlertDialog(
             onDismissRequest = { showClearDialog = false },
+            containerColor = glassFillColor(GlassTier.Chrome),
+            shape = RoundedCornerShape(BudgiRadius.Large),
             title = {
                 Text(
-                    text = "Clear All Notifications?",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    text = "Clear all notifications?",
+                    style = BudgiType.TitleBold,
+                    color = MaterialTheme.colorScheme.onBackground
                 )
             },
             text = {
                 Text(
-                    text = "This will permanently remove all notifications from your history. This action cannot be undone.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = "This removes your entire activity history from this device. It cannot be undone.",
+                    style = BudgiType.Body,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             },
@@ -412,189 +442,276 @@ fun NotificationsScreen(
                 TextButton(
                     onClick = {
                         showClearDialog = false
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         viewModel.clearAll()
                     }
                 ) {
-                    Text("Clear All", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = "Clear all",
+                        style = BudgiType.BodyStrong,
+                        color = MaterialTheme.colorScheme.error
+                    )
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showClearDialog = false }) {
-                    Text("Cancel")
+                    Text(
+                        text = "Cancel",
+                        style = BudgiType.BodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-            },
-            containerColor = if (isDark) Color(0xFF161A25) else MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(20.dp)
+            }
         )
     }
 }
 
-/**
- * Minimalist, elite fintech notification card:
- * - Left vertical unread status indicator strip
- * - High-grade Material vector iconography tailored to notification type
- * - Crisp category badge pill
- * - Clean typographic hierarchy with no clipped text
- */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PolishedNotificationCard(
+private fun NotificationSwipeBackground(
+    dismissDirection: SwipeToDismissBoxValue,
+    isUnread: Boolean,
+    progress: Float
+) {
+    val isMarkReadSwipe = dismissDirection == SwipeToDismissBoxValue.StartToEnd && isUnread
+    val targetColor = when {
+        dismissDirection == SwipeToDismissBoxValue.Settled -> Color.Transparent
+        isMarkReadSwipe -> DarkColors.Green.copy(alpha = 0.22f)
+        else -> DarkColors.Red.copy(alpha = 0.22f)
+    }
+    val bgColor by animateColorAsState(targetColor, tween(160), label = "swipe_bg")
+    val iconScale by animateFloatAsState(
+        targetValue = if (progress > 0.2f) 1.08f else 0.85f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
+        label = "swipe_icon_scale"
+    )
+    val alignment = if (dismissDirection == SwipeToDismissBoxValue.StartToEnd) Alignment.CenterStart else Alignment.CenterEnd
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .clip(RoundedCornerShape(BudgiRadius.Large))
+            .background(bgColor)
+            .padding(horizontal = BudgiSpace.MD),
+        contentAlignment = alignment
+    ) {
+        if (dismissDirection != SwipeToDismissBoxValue.Settled) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS),
+                modifier = Modifier.graphicsLayer {
+                    scaleX = iconScale
+                    scaleY = iconScale
+                }
+            ) {
+                Icon(
+                    imageVector = if (isMarkReadSwipe) Icons.Outlined.DoneAll else Icons.Outlined.DeleteOutline,
+                    contentDescription = if (isMarkReadSwipe) "Mark read" else "Delete",
+                    tint = if (isMarkReadSwipe) DarkColors.Green else DarkColors.Red,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = if (isMarkReadSwipe) "Read" else "Delete",
+                    style = BudgiType.CaptionStrong,
+                    color = if (isMarkReadSwipe) DarkColors.Green else DarkColors.Red
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FrostedNotificationCard(
     item: NotificationEntity,
     isDark: Boolean,
     onClick: () -> Unit
 ) {
-    val (accentColor, categoryTag, iconVector) = remember(item.type) {
-        when {
-            item.type == "smishing_alert" || item.type.contains("security", true) ->
-                Triple(CategoryColors.Food, "SECURITY", Icons.Outlined.Shield)
-            item.type.contains("budget_exceeded", true) ->
-                Triple(CategoryColors.Housing, "BUDGET ALERT", Icons.Outlined.WarningAmber)
-            item.type.contains("budget", true) ->
-                Triple(CategoryColors.Housing, "BUDGET", Icons.Outlined.PieChart)
-            item.type.contains("goal", true) ->
-                Triple(CategoryColors.Groceries, "SAVINGS GOAL", Icons.Outlined.EmojiEvents)
-            item.type == "transaction" ->
-                Triple(CategoryColors.Transport, "TRANSACTION", Icons.AutoMirrored.Outlined.ReceiptLong)
-            item.type == "sync" ->
-                Triple(CategoryColors.Bills, "SYNC", Icons.Outlined.Sync)
-            item.type.contains("insight", true) || item.type.contains("summary", true) ->
-                Triple(CategoryColors.Shopping, "LEDGER INSIGHT", Icons.Outlined.Insights)
-            else ->
-                Triple(CategoryColors.Transport, "NOTIFICATION", Icons.Outlined.Notifications)
-        }
-    }
-
+    val spec = remember(item.type) { notificationVisualSpec(item.type) }
     val timeAgo = remember(item.timestamp) {
         DateUtils.getRelativeTimeSpanString(
             item.timestamp,
             System.currentTimeMillis(),
-            DateUtils.MINUTE_IN_MILLIS
+            DateUtils.MINUTE_IN_MILLIS,
+            DateUtils.FORMAT_ABBREV_RELATIVE
         ).toString()
     }
 
-    val cardBg = when {
-        !item.isRead -> glassFillColor(GlassTier.Elevated)
-        else -> glassFillColor(GlassTier.Base)
+    val tier = if (!item.isRead) GlassTier.Elevated else GlassTier.Base
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .liquidGlass(
+                tier = tier,
+                shape = RoundedCornerShape(BudgiRadius.Large),
+                accentTint = if (!item.isRead) spec.accent else null,
+                shadowEnabled = !item.isRead
+            )
+            .bouncyClick(scaleDown = 0.975f, onClick = onClick)
+            .padding(BudgiSpace.SM),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
+    ) {
+        // Recessed Glass Vector Badge
+        Box(
+            modifier = Modifier
+                .size(BudgiSpace.XL)
+                .liquidGlass(
+                    tier = GlassTier.Recessed,
+                    shape = RoundedCornerShape(BudgiRadius.Small),
+                    accentTint = spec.accent,
+                    shadowEnabled = false
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = spec.icon,
+                contentDescription = null,
+                tint = spec.accent,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = spec.label,
+                    style = BudgiType.Overline,
+                    color = spec.accent
+                )
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
+                ) {
+                    Text(
+                        text = timeAgo,
+                        style = BudgiType.CaptionNumeric,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (!item.isRead) {
+                        Box(
+                            modifier = Modifier
+                                .size(BudgiSpace.XS)
+                                .clip(CircleShape)
+                                .background(spec.accent)
+                        )
+                    }
+                }
+            }
+
+            Text(
+                text = item.title,
+                style = if (!item.isRead) BudgiType.BodyStrong else BudgiType.BodyMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Text(
+                text = item.body,
+                style = BudgiType.Caption,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
-    val cardBorder = when {
-        !item.isRead -> if (isDark) DarkColors.BorderStrong else LightColors.BorderStrong
-        else -> if (isDark) DarkColors.Border else LightColors.Border
+}
+
+@Composable
+private fun NotificationsEmptyState(
+    filter: String,
+    modifier: Modifier = Modifier
+) {
+    val (emptyIcon, emptyTitle, emptyDesc) = remember(filter) {
+        when (filter) {
+            "Transactions" -> Triple(
+                Icons.AutoMirrored.Outlined.ReceiptLong,
+                "No transactions logged",
+                "Detected SMS expenses, credits, and reconciled refunds will appear here."
+            )
+            "Budgets" -> Triple(
+                Icons.Outlined.PieChart,
+                "No budget alerts",
+                "Everything is within your pacing limits right now."
+            )
+            "Security" -> Triple(
+                Icons.Outlined.Shield,
+                "All clear",
+                "No suspicious messages or fraud attempts detected."
+            )
+            "Insights" -> Triple(
+                Icons.Outlined.Insights,
+                "No insights yet",
+                "Keep tracking spending to receive weekly summaries and payday plans."
+            )
+            "Goals" -> Triple(
+                Icons.Outlined.Flag,
+                "No goal updates",
+                "Milestones and progress alerts appear here as you save."
+            )
+            else -> Triple(
+                Icons.Outlined.NotificationsNone,
+                "You are caught up",
+                "New alerts, transactions, and insights will appear here quietly."
+            )
+        }
     }
 
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(cardBg)
-            .border(1.dp, cardBorder, RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick)
+        modifier = modifier.padding(horizontal = BudgiSpace.MD),
+        contentAlignment = Alignment.Center
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth()
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .liquidGlass(
+                    tier = GlassTier.Base,
+                    shape = RoundedCornerShape(BudgiRadius.Large)
+                )
+                .padding(BudgiSpace.LG),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
         ) {
-            // Subtle Left Unread Accent Strip
-            if (!item.isRead) {
-                Box(
-                    modifier = Modifier
-                        .width(4.dp)
-                        .fillMaxHeight()
-                        .background(accentColor)
+            Box(
+                modifier = Modifier
+                    .size(BudgiSpace.Header)
+                    .liquidGlass(
+                        tier = GlassTier.Recessed,
+                        shape = RoundedCornerShape(BudgiRadius.Medium),
+                        shadowEnabled = false
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = emptyIcon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(28.dp)
                 )
             }
 
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(14.dp),
-                verticalAlignment = Alignment.Top
-            ) {
-                // Vector Icon Badge (No childish emojis)
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(accentColor.copy(alpha = if (isDark) 0.12f else 0.08f))
-                        .border(
-                            1.dp,
-                            accentColor.copy(alpha = if (isDark) 0.25f else 0.18f),
-                            RoundedCornerShape(12.dp)
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = iconVector,
-                        contentDescription = null,
-                        tint = accentColor,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+            Text(
+                text = emptyTitle,
+                style = BudgiType.TitleBold,
+                color = MaterialTheme.colorScheme.onBackground,
+                textAlign = TextAlign.Center
+            )
 
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    // Category Pill Tag & Timestamp
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(accentColor.copy(alpha = 0.12f))
-                                .padding(horizontal = 7.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = categoryTag,
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
-                                fontWeight = FontWeight.Bold,
-                                color = accentColor,
-                                letterSpacing = 0.5.sp
-                            )
-                        }
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                text = timeAgo,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.70f),
-                                fontSize = 12.sp
-                            )
-                            if (!item.isRead) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(6.dp)
-                                        .clip(CircleShape)
-                                        .background(accentColor)
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    // Title
-                    Text(
-                        text = item.title,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = if (!item.isRead) FontWeight.Bold else FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        lineHeight = 19.sp
-                    )
-
-                    Spacer(modifier = Modifier.height(3.dp))
-
-                    // Body
-                    Text(
-                        text = item.body,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        lineHeight = 18.sp
-                    )
-                }
-            }
+            Text(
+                text = emptyDesc,
+                style = BudgiType.Body,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }

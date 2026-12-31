@@ -74,7 +74,7 @@ class FinancialWatchdogWorker(
             checkSubscriptionPriceHikes(txDao, notifHelper, prefs)
 
             // ── 3. Check Weekend Safe-to-Spend Radar ──────────────────────────
-            checkWeekendRadar(txDao, notifHelper, prefs)
+            checkWeekendRadar(txDao, budgetDao, notifHelper, prefs)
 
             // ── 4. Check Shared Space Split Debt Auto-Reconciliation ──────────
             checkSharedSpaceDebtReconciliation(txDao, spaceDao, notifHelper, prefs)
@@ -87,7 +87,7 @@ class FinancialWatchdogWorker(
     }
 
     /**
-     * Autonomous Sentry: Detects recent salary credit and prepares 1-tap distribution blueprint.
+     * Autonomous Sentry: Detects explicit salary credits and prepares a 1-tap distribution plan.
      */
     private suspend fun checkPaydayBlueprint(
         txDao: TransactionDao,
@@ -96,31 +96,30 @@ class FinancialWatchdogWorker(
         notifHelper: NotificationHelper,
         prefs: android.content.SharedPreferences
     ) {
-        val recentIncomes = txDao.getRecentExpensesByCategory("Salary", 5)
-        // Also look for general credit transactions over ₹15,000 in last 48 hours
         val fortyEightHoursAgo = System.currentTimeMillis() - (48 * 60 * 60 * 1000L)
+        val salaryRegex = Regex("""\b(salary|payroll|sal\s*cr|sal\s*credit|stipend|neft.*sal|imps.*sal)\b""", RegexOption.IGNORE_CASE)
         val allRecentTxs = txDao.observeTransactions().first()
         val salaryTx = allRecentTxs.firstOrNull { tx ->
+            val combinedText = "${tx.sender} ${tx.description} ${tx.rawSms.orEmpty()}"
             (tx.type == "income" || tx.type == "credit") &&
-            tx.timestamp >= fortyEightHoursAgo &&
-            (tx.category.equals("Salary", ignoreCase = true) || tx.amount >= 20000.0 || tx.sender.contains("SALARY", ignoreCase = true))
+                tx.timestamp >= fortyEightHoursAgo &&
+                tx.amount >= 5000.0 &&
+                (tx.category.equals("Salary", ignoreCase = true) || salaryRegex.containsMatchIn(combinedText))
         }
 
         if (salaryTx != null) {
             val lastProcessedSalaryId = prefs.getLong(KEY_LAST_SALARY_TX_ID, -1L)
             if (salaryTx.id != lastProcessedSalaryId) {
-                // Calculate allocations:
                 val salaryAmount = salaryTx.amount
-                
-                // Identify monthly fixed recurring bills
+
                 val recurringTxs = allRecentTxs.filter { it.isRecurring && (it.type == "expense" || it.type == "debit") }
                 val fixedBillsEstimate = recurringTxs.sumOf { it.amount }.coerceAtLeast(salaryAmount * 0.25)
-                
-                // Active goals allocation (20% of net or prorated target)
+
                 val activeGoals = goalDao.observeAll().first().filter { !it.isCompleted }
-                val goalsAllocation = (salaryAmount * 0.20).coerceAtMost(activeGoals.sumOf { (it.targetAmount - it.currentAmount).coerceAtLeast(0.0) })
-                
-                // Living budgets allocation
+                val goalsAllocation = (salaryAmount * 0.20).coerceAtMost(
+                    activeGoals.sumOf { (it.targetAmount - it.currentAmount).coerceAtLeast(0.0) }
+                )
+
                 val livingAllocation = (salaryAmount - fixedBillsEstimate - goalsAllocation).coerceAtLeast(salaryAmount * 0.40)
 
                 notifHelper.showPaydayBlueprintNotification(
@@ -182,10 +181,11 @@ class FinancialWatchdogWorker(
     }
 
     /**
-     * Autonomous Sentry: Friday Safe-to-Spend Radar.
+     * Autonomous Sentry: Friday Safe-to-Spend Radar based on real remaining monthly budget headroom.
      */
     private suspend fun checkWeekendRadar(
         txDao: TransactionDao,
+        budgetDao: BudgetDao,
         notifHelper: NotificationHelper,
         prefs: android.content.SharedPreferences
     ) {
@@ -196,14 +196,31 @@ class FinancialWatchdogWorker(
         val lastRadarFriday = prefs.getString(KEY_LAST_RADAR_FRIDAY, null)
         if (todayStr == lastRadarFriday) return
 
-        val allTxs = txDao.observeTransactions().first()
-        val totalIncome = allTxs.filter { it.type == "income" || it.type == "credit" }.sumOf { it.amount }
-        val totalExpense = allTxs.filter { it.type == "expense" || it.type == "debit" }.sumOf { it.amount }
-        val balance = (totalIncome - totalExpense).coerceAtLeast(0.0)
+        val monthStartMs = today.withDayOfMonth(1)
+            .atStartOfDay(java.time.ZoneId.systemDefault())
+            .toInstant()
+            .toEpochMilli()
 
-        // Estimated weekend allowance (safe 3-day buffer)
-        val daysLeft = (today.lengthOfMonth() - today.dayOfMonth).coerceAtLeast(3)
-        val safeWeekendSpend = (balance / daysLeft * 3.0).coerceAtLeast(500.0)
+        val allTxs = txDao.observeTransactions().first()
+        val monthlyTxs = allTxs.filter { it.timestamp >= monthStartMs }
+        val monthlySpent = monthlyTxs.filter { it.type == "expense" || it.type == "debit" }.sumOf { it.amount }
+        val monthlyIncome = monthlyTxs.filter { it.type == "income" || it.type == "credit" }.sumOf { it.amount }
+
+        val budgets = budgetDao.observeAll().first()
+        val totalBudget = budgets.sumOf { it.limitAmount }
+
+        val remainingHeadroom = when {
+            totalBudget > 0.0 -> totalBudget - monthlySpent
+            monthlyIncome > 0.0 -> monthlyIncome - monthlySpent
+            else -> 0.0
+        }
+
+        // Never fabricate a positive allowance when remaining headroom is zero or negative
+        if (remainingHeadroom < 300.0) return
+
+        val daysLeft = (today.lengthOfMonth() - today.dayOfMonth + 1).coerceAtLeast(3)
+        val safeWeekendSpend = (remainingHeadroom / daysLeft) * 3.0
+        if (safeWeekendSpend < 100.0) return
         val dailyPace = safeWeekendSpend / 3.0
 
         notifHelper.showWeekendSafeToSpendNotification(
@@ -262,8 +279,14 @@ class FinancialWatchdogWorker(
                     val mName = (member["name"] as? String)?.trim() ?: continue
                     if (mName.isBlank() || mName.equals("You", ignoreCase = true) || mName.equals("me", ignoreCase = true)) continue
 
-                    val cleanMemberFirstName = mName.split(" ").first().lowercase()
-                    if (cleanMemberFirstName.length >= 3 && candidateText.contains(cleanMemberFirstName)) {
+                    val cleanMemberFirstName = mName.split(" ").first().trim()
+                    val namePattern = if (cleanMemberFirstName.length >= 4) {
+                        Regex("""\b${Regex.escape(cleanMemberFirstName)}\b""", RegexOption.IGNORE_CASE)
+                    } else if (mName.contains(" ")) {
+                        Regex("""\b${Regex.escape(mName)}\b""", RegexOption.IGNORE_CASE)
+                    } else null
+
+                    if (namePattern != null && namePattern.containsMatchIn(candidateText)) {
                         var memberOwedAmount = 0.0
                         for (exp in expenses) {
                             val isSettle = exp["isSettlement"] as? Boolean ?: false
@@ -283,7 +306,8 @@ class FinancialWatchdogWorker(
                             }
                         }
 
-                        if (memberOwedAmount > 0.0 && (Math.abs(tx.amount - memberOwedAmount) <= 50.0 || tx.amount <= memberOwedAmount * 1.1)) {
+                        val tolerance = maxOf(20.0, memberOwedAmount * 0.05)
+                        if (memberOwedAmount >= 10.0 && Math.abs(tx.amount - memberOwedAmount) <= tolerance) {
                             notifHelper.showDebtReconciliationNotification(
                                 spaceId = space.id,
                                 spaceName = space.name,

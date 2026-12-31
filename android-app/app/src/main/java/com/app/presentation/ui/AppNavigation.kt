@@ -1,9 +1,11 @@
 package com.app.presentation.ui
 
 import android.content.Context
+import android.os.Build
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
+import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -342,6 +344,19 @@ fun FinanceAppRoot(
                     label = "bgShift"
                 ) { if (it) 24.dp else 0.dp }
 
+                val reducedMotion = isReducedMotionEnabled()
+
+                val bgBlur by drawerTransition.animateDp(
+                    transitionSpec = {
+                        if (targetState) {
+                            tween(durationMillis = 260, easing = LinearOutSlowInEasing)
+                        } else {
+                            tween(durationMillis = 200, easing = FastOutLinearInEasing)
+                        }
+                    },
+                    label = "bgBlur"
+                ) { if (it && !reducedMotion) 24.dp else 0.dp }
+
                 val scrimAlpha by drawerTransition.animateFloat(
                     transitionSpec = {
                         if (targetState) {
@@ -351,27 +366,37 @@ fun FinanceAppRoot(
                         }
                     },
                     label = "scrimAlpha"
-                ) { if (it) 0.68f else 0.0f }
+                ) {
+                    val targetScrim = if (isDark) 0.74f else 0.48f
+                    if (it) targetScrim else 0.0f
+                }
 
                 val drawerSlideFraction by drawerTransition.animateFloat(
                     transitionSpec = {
                         if (targetState) {
-                            spring(dampingRatio = 0.80f, stiffness = 450f)
+                            spring(dampingRatio = 0.84f, stiffness = 460f)
                         } else {
-                            tween(durationMillis = 240, easing = FastOutLinearInEasing)
+                            tween(durationMillis = 220, easing = FastOutLinearInEasing)
                         }
                     },
                     label = "drawerSlideFraction"
                 ) { if (it) 0.0f else -1.0f }
 
-                // Content Canvas (NavHost + Floating Dock with 3D Depth)
+                // Content Canvas (NavHost + Floating Dock with Hard GPU Blur & Depth)
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
+                        .then(
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && bgBlur > 0.5.dp) {
+                                Modifier.blur(radius = bgBlur, edgeTreatment = BlurredEdgeTreatment.Rectangle)
+                            } else Modifier
+                        )
                         .graphicsLayer {
-                            scaleX = bgScale
-                            scaleY = bgScale
-                            translationX = bgShift.toPx()
+                            if (!reducedMotion) {
+                                scaleX = bgScale
+                                scaleY = bgScale
+                                translationX = bgShift.toPx()
+                            }
                             clip = bgCorner > 0.dp
                             shape = RoundedCornerShape(bgCorner)
                         }
@@ -381,21 +406,25 @@ fun FinanceAppRoot(
                         navController = navController,
                         startDestination = startDestination,
                         modifier = Modifier.fillMaxSize(),
-                    enterTransition = { 
-                        fadeIn(tween(200, easing = LinearOutSlowInEasing)) + 
-                        scaleIn(initialScale = 0.95f, animationSpec = tween(200, easing = FastOutSlowInEasing))
+                    enterTransition = {
+                        if (reducedMotion) fadeIn(tween(120))
+                        else fadeIn(tween(220, easing = LinearOutSlowInEasing)) +
+                            scaleIn(initialScale = 0.975f, animationSpec = tween(220, easing = FastOutSlowInEasing))
                     },
-                    exitTransition = { 
-                        fadeOut(tween(200, easing = LinearOutSlowInEasing)) + 
-                        scaleOut(targetScale = 1.05f, animationSpec = tween(200, easing = FastOutSlowInEasing))
+                    exitTransition = {
+                        if (reducedMotion) fadeOut(tween(100))
+                        else fadeOut(tween(160, easing = FastOutLinearInEasing)) +
+                            scaleOut(targetScale = 0.985f, animationSpec = tween(160, easing = FastOutSlowInEasing))
                     },
                     popEnterTransition = {
-                        fadeIn(tween(200, easing = LinearOutSlowInEasing)) + 
-                        scaleIn(initialScale = 1.05f, animationSpec = tween(200, easing = FastOutSlowInEasing))
+                        if (reducedMotion) fadeIn(tween(120))
+                        else fadeIn(tween(200, easing = LinearOutSlowInEasing)) +
+                            scaleIn(initialScale = 0.985f, animationSpec = tween(200, easing = FastOutSlowInEasing))
                     },
                     popExitTransition = {
-                        fadeOut(tween(200, easing = LinearOutSlowInEasing)) + 
-                        scaleOut(targetScale = 0.95f, animationSpec = tween(200, easing = FastOutSlowInEasing))
+                        if (reducedMotion) fadeOut(tween(100))
+                        else fadeOut(tween(160, easing = FastOutLinearInEasing)) +
+                            scaleOut(targetScale = 0.975f, animationSpec = tween(160, easing = FastOutSlowInEasing))
                     }
                 ) {
                     composable("splash") {
@@ -651,7 +680,16 @@ fun FinanceAppRoot(
                             composable("profile_password") { PasswordScreen(onBack = { navController.popBackStack() }) }
                             composable("profile_help") { HelpCenterScreen(onBack = { navController.popBackStack() }) }
                             composable("profile_about") { AboutScreen(onBack = { navController.popBackStack() }) }
-                            composable("profile_notifications") { NotificationsScreen(onBack = { navController.popBackStack() }) }
+                            composable("profile_notifications") {
+                                NotificationsScreen(
+                                    onBack = { navController.popBackStack() },
+                                    onNavigate = { route ->
+                                        navController.navigate(route) {
+                                            launchSingleTop = true
+                                        }
+                                    }
+                                )
+                            }
                             composable("profile_account") { AccountScreen(onBack = { navController.popBackStack() }) }
                             composable("profile_device") { DeviceScreen(onBack = { navController.popBackStack() }) }
                             composable("profile_banks") { BanksScreen(onBack = { navController.popBackStack() }) }
@@ -750,9 +788,8 @@ fun FinanceAppRoot(
                                             )
                                             .bouncyClick(scaleDown = 0.92f) {
                                                 val now = System.currentTimeMillis()
-                                                if (now - lastClickTime > 350) {
+                                                if (now - lastClickTime > 300) {
                                                     lastClickTime = now
-                                                    dockHaptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                                     if (!selected) {
                                                         returnToSidebarOnBack = false
                                                         navController.navigate(destination.route) {

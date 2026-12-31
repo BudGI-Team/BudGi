@@ -7,10 +7,10 @@ import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
+import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
-import androidx.work.workDataOf
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -82,12 +82,23 @@ class PaymentNotificationListener : NotificationListenerService() {
             Pattern.compile("""([\d,]+\.?\d*)\s*(?:₹|Rs|INR)""", Pattern.CASE_INSENSITIVE),
         )
 
-        // ── Type detection keywords ────────────────────────────────────
-        private val DEBIT_NOTIF_KEYWORDS = listOf(
-            "paid", "sent", "debited", "spent", "payment of", "transferred"
+        // ── Word-boundary type detection patterns ──────────────────────
+        private val DEBIT_NOTIF_REGEX = listOf(
+            Regex("""\bpaid\b""", RegexOption.IGNORE_CASE),
+            Regex("""\bsent\b""", RegexOption.IGNORE_CASE),
+            Regex("""\bdebited\b""", RegexOption.IGNORE_CASE),
+            Regex("""\bspent\b""", RegexOption.IGNORE_CASE),
+            Regex("""\bpayment of\b""", RegexOption.IGNORE_CASE),
+            Regex("""\btransferred\b""", RegexOption.IGNORE_CASE),
+            Regex("""\bauto[- ]?debited\b""", RegexOption.IGNORE_CASE)
         )
-        private val CREDIT_NOTIF_KEYWORDS = listOf(
-            "received", "credited", "cashback", "refund", "added", "reversed"
+        private val CREDIT_NOTIF_REGEX = listOf(
+            Regex("""\breceived\b""", RegexOption.IGNORE_CASE),
+            Regex("""\bcredited\b""", RegexOption.IGNORE_CASE),
+            Regex("""\brefunded\b""", RegexOption.IGNORE_CASE),
+            Regex("""\breversed\b""", RegexOption.IGNORE_CASE),
+            Regex("""\bcashback\s+(?:of|credited|received)\b""", RegexOption.IGNORE_CASE),
+            Regex("""\badded\s+to\s+(?:your\s+)?(?:wallet|paytm|amazon pay|account)\b""", RegexOption.IGNORE_CASE)
         )
 
         // ── Merchant extraction patterns ───────────────────────────────
@@ -110,13 +121,30 @@ class PaymentNotificationListener : NotificationListenerService() {
             ),
         )
 
-        // ── Promotional / non-transactional noise keywords ─────────────
-        private val PROMO_KEYWORDS = listOf(
-            "offer", "cashback up to", "win ", "earn ", "install", "update",
-            "try ", "explore", "reminder", "complete your", "verify", "kyc",
-            "congratulations", "invite", "share", "tap to", "check out",
-            "discover", "limited time", "hurry", "last chance", "coupon",
-            "voucher", "free", "reward points", "gold", "scratch"
+        // ── Strict noise / promo / failed / request rejection regex ───
+        private val NON_TRANSACTION_REGEX = Regex(
+            """\b(offer|offers|cashback\s+up\s*to|up\s*to\s*₹|upto\s*₹|flat\s*₹|win\s+|earn\s+|scratch\s+card|reward\s+points?|voucher|coupon|promo|limited\s+time|hurry|last\s+chance|congratulations|invite|referral|refer\s+and\s+earn|install|update\s+now|explore|check\s+out|discover|kyc|verify\s+your|complete\s+your|otp|one[- ]?time\s+password|bill\s+due|due\s+on|reminder|failed|declined|unsuccessful|cancelled|canceled|pending|processing|not\s+paid|could\s+not|payment\s+request|collect\s+request|requested\s+(?:₹|rs\.?|inr)|wants\s+you\s+to\s+pay|shipped|out\s+for\s+delivery|arriving|delivered|track\s+package|saved\s+(?:₹|rs\.?|inr)|you\s+save|discount|deal|sale|free\s+delivery|price\s+drop|cart)\b""",
+            RegexOption.IGNORE_CASE
+        )
+
+        private val WHATSAPP_PAY_SIGNAL = Regex(
+            """\b(upi|whatsapp\s+pay|payment\s+received|payment\s+sent|sent\s+you\s+(?:₹|rs\.?)|you\s+sent\s+(?:₹|rs\.?)|paid\s+you)\b""",
+            RegexOption.IGNORE_CASE
+        )
+
+        private val AMAZON_PAY_SIGNAL = Regex(
+            """\b(amazon\s+pay|paid\s+for\s+amazon|payment\s+successful|refund\s+processed|credited\s+to\s+your\s+amazon\s+pay)\b""",
+            RegexOption.IGNORE_CASE
+        )
+
+        private val IGNORED_CATEGORIES = setOf(
+            Notification.CATEGORY_PROMO,
+            Notification.CATEGORY_RECOMMENDATION,
+            Notification.CATEGORY_SOCIAL,
+            Notification.CATEGORY_MESSAGE,
+            Notification.CATEGORY_EMAIL,
+            Notification.CATEGORY_TRANSPORT,
+            Notification.CATEGORY_PROGRESS
         )
     }
 
@@ -156,11 +184,17 @@ class PaymentNotificationListener : NotificationListenerService() {
 
         try {
             val notification = sbn.notification ?: return
+
+            // Reject ongoing, group summary, and non-transactional system categories immediately
+            if (sbn.isOngoing) return
+            if ((notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
+            if (notification.category in IGNORED_CATEGORIES && pkg != "com.whatsapp") return
+
             val text = extractNotificationText(notification) ?: return
 
-            // Filter out promotional / non-transactional notifications
-            if (isPromotionalNotification(text)) {
-                Log.d(TAG, "Skipping promotional notification from $appName: ${text.take(80)}")
+            // Strict negative filter BEFORE any amount/verb matching
+            if (isPromotionalNotification(text, pkg, notification)) {
+                Log.d(TAG, "Skipping non-transactional notification from $appName: ${text.take(80)}")
                 return
             }
 
@@ -168,7 +202,7 @@ class PaymentNotificationListener : NotificationListenerService() {
             val amount = extractAmount(text) ?: return
             if (amount < 1.0 || amount > 10_000_000.0) return
 
-            // Detect type
+            // Detect type with strict word boundaries
             val type = detectType(text) ?: return
 
             // Extract merchant
@@ -247,24 +281,17 @@ class PaymentNotificationListener : NotificationListenerService() {
     // ── Type detection ──────────────────────────────────────────────────
 
     private fun detectType(text: String): String? {
-        val lower = text.lowercase(Locale.US)
-
-        // Score proximity: find the first debit and first credit keyword
-        val debitIdx = DEBIT_NOTIF_KEYWORDS
-            .map { lower.indexOf(it) }
-            .filter { it >= 0 }
+        val debitIdx = DEBIT_NOTIF_REGEX
+            .mapNotNull { it.find(text)?.range?.first }
             .minOrNull() ?: Int.MAX_VALUE
 
-        val creditIdx = CREDIT_NOTIF_KEYWORDS
-            .map { lower.indexOf(it) }
-            .filter { it >= 0 }
+        val creditIdx = CREDIT_NOTIF_REGEX
+            .mapNotNull { it.find(text)?.range?.first }
             .minOrNull() ?: Int.MAX_VALUE
 
         return when {
             debitIdx < creditIdx -> "debit"
             creditIdx < debitIdx -> "credit"
-            // If both are MAX_VALUE, neither was found
-            debitIdx == Int.MAX_VALUE -> null
             else -> null
         }
     }
@@ -359,26 +386,41 @@ class PaymentNotificationListener : NotificationListenerService() {
     // ── Promotional filter ──────────────────────────────────────────────
 
     /**
-     * Returns true if the notification text looks like a promotional push
-     * rather than a real transaction confirmation.
+     * Returns true if the notification looks like promotional spam, a chat message,
+     * a payment request, a delivery update, or a failed/pending attempt.
      */
-    private fun isPromotionalNotification(text: String): Boolean {
-        val lower = text.lowercase(Locale.US)
-        // If it has a clear transaction amount pattern AND a debit/credit keyword, it's likely real
+    private fun isPromotionalNotification(
+        text: String,
+        packageName: String,
+        notification: Notification
+    ): Boolean {
+        // Strict rejection BEFORE checking amount or verbs
+        if (NON_TRANSACTION_REGEX.containsMatchIn(text)) return true
+
+        // WhatsApp: reject regular chat conversations — accept only explicit WhatsApp Pay alerts
+        if (packageName == "com.whatsapp") {
+            if (notification.category == Notification.CATEGORY_MESSAGE && !WHATSAPP_PAY_SIGNAL.containsMatchIn(text)) {
+                return true
+            }
+            if (!WHATSAPP_PAY_SIGNAL.containsMatchIn(text)) return true
+        }
+
+        // Amazon: reject deals, cart reminders, and delivery pings — require explicit payment/refund signal
+        if (packageName == "in.amazon.mShop.android.shopping") {
+            if (!AMAZON_PAY_SIGNAL.containsMatchIn(text)) return true
+        }
+
         val hasAmount = NOTIF_AMOUNT_PATTERNS.any { it.matcher(text).find() }
-        val hasTransactionVerb = DEBIT_NOTIF_KEYWORDS.any { lower.contains(it) } ||
-                CREDIT_NOTIF_KEYWORDS.any { lower.contains(it) }
+        val hasTransactionVerb = DEBIT_NOTIF_REGEX.any { it.containsMatchIn(text) } ||
+            CREDIT_NOTIF_REGEX.any { it.containsMatchIn(text) }
 
-        if (hasAmount && hasTransactionVerb) return false
-
-        // Otherwise check for promo keywords
-        return PROMO_KEYWORDS.any { lower.contains(it) }
+        return !(hasAmount && hasTransactionVerb)
     }
 
     // ── Worker trigger ──────────────────────────────────────────────────
 
     /**
-     * Enqueue a one-time [NotificationFusionWorker] to promote stale tentative entries.
+     * Enqueue a unique [NotificationFusionWorker] to promote stale tentative entries without stacking duplicates.
      */
     private fun triggerFusionWorker(context: Context) {
         try {
@@ -387,7 +429,11 @@ class PaymentNotificationListener : NotificationListenerService() {
                 .setInitialDelay(5, java.util.concurrent.TimeUnit.MINUTES)
                 .addTag("notification_fusion")
                 .build()
-            WorkManager.getInstance(context).enqueue(request)
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                "notification_fusion_unique",
+                ExistingWorkPolicy.REPLACE,
+                request
+            )
         } catch (e: Exception) {
             Log.e(TAG, "Failed to enqueue NotificationFusionWorker", e)
         }

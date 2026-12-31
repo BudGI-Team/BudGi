@@ -110,15 +110,16 @@ class NotificationActionReceiver : BroadcastReceiver() {
                     // 3. Post Confirmation Notification
                     val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                     if (notificationManager != null) {
-                        val successNotification = NotificationCompat.Builder(context, "budgi_insights")
-                            .setSmallIcon(com.app.R.drawable.budgi_logo)
-                            .setColor(0xFF10B981.toInt())
-                            .setContentTitle("✅ Payday Blueprint Applied")
-                            .setContentText("₹${"%,.0f".format(salaryAmount)} allocated across Budgets, Bills & Goals")
-                            .setSubText("BudGi Agent")
+                        val successNotification = NotificationCompat.Builder(context, com.app.utils.NotificationHelper.CHANNEL_AI_INSIGHTS)
+                            .setSmallIcon(com.app.R.drawable.ic_stat_budgi)
+                            .setColor(0xFF1DBF81.toInt())
+                            .setContentTitle("Payday plan applied")
+                            .setContentText("₹${"%,.0f".format(salaryAmount)} allocated across budgets, bills, and goals")
+                            .setSubText("BudGi")
                             .setStyle(NotificationCompat.BigTextStyle().bigText(
-                                "Your salary distribution blueprint was executed successfully:\n• Living Budgets: ₹${"%,.0f".format(livingAmount)} updated\n• Savings Goals: +₹${"%,.0f".format(goalsAmount)} funded\n• Fixed Bills Runway: ₹${"%,.0f".format(billsAmount)} protected."
+                                "Salary allocation applied:\n• Living budgets: ₹${"%,.0f".format(livingAmount)}\n• Savings goals: +₹${"%,.0f".format(goalsAmount)}\n• Fixed bills reserve: ₹${"%,.0f".format(billsAmount)}"
                             ))
+                            .setSilent(true)
                             .setPriority(NotificationCompat.PRIORITY_LOW)
                             .setAutoCancel(true)
                             .build()
@@ -182,12 +183,13 @@ class NotificationActionReceiver : BroadcastReceiver() {
 
                     val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                     if (notificationManager != null) {
-                        val successNotification = NotificationCompat.Builder(context, "budgi_insights")
-                            .setSmallIcon(com.app.R.drawable.budgi_logo)
-                            .setColor(0xFF10B981.toInt())
-                            .setContentTitle("✅ Split Settled • $spaceName")
-                            .setContentText("₹${"%,.0f".format(amount)} from $memberName marked as settled.")
-                            .setSubText("BudGi Agent")
+                        val successNotification = NotificationCompat.Builder(context, com.app.utils.NotificationHelper.CHANNEL_AI_INSIGHTS)
+                            .setSmallIcon(com.app.R.drawable.ic_stat_budgi)
+                            .setColor(0xFF1DBF81.toInt())
+                            .setContentTitle("Split settled • $spaceName")
+                            .setContentText("₹${"%,.0f".format(amount)} from $memberName marked as settled")
+                            .setSubText("Shared Spaces")
+                            .setSilent(true)
                             .setPriority(NotificationCompat.PRIORITY_LOW)
                             .setAutoCancel(true)
                             .build()
@@ -248,21 +250,21 @@ class NotificationActionReceiver : BroadcastReceiver() {
                     )
                 }
 
-                // 4. Update the notification to a smooth, breathing confirmation
+                // 4. Update the notification to a quiet, auto-dismissing confirmation
                 val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                 if (notificationManager != null && notifId > 0) {
                     val cleanMerchant = MerchantNormalizer.extractFriendlyName(merchant, upiId)
-                    val formattedAmount = if (amount > 0) "₹${"%,.2f".format(amount)}" else ""
-                    val successTitle = "✅ $cleanMerchant • Saved as $category"
-                    val successBody = "Learned for future visits! All incoming payments to this vendor will auto-categorize as $category."
+                    val successTitle = "Saved as $category • $cleanMerchant"
+                    val successBody = "Future payments to $cleanMerchant will auto-categorize as $category."
 
-                    val successNotification = NotificationCompat.Builder(context, "budget_transactions")
-                        .setSmallIcon(com.app.R.drawable.budgi_logo)
-                        .setColor(0xFF10B981.toInt()) // Brand Emerald Green
+                    val successNotification = NotificationCompat.Builder(context, com.app.utils.NotificationHelper.CHANNEL_TRANSACTIONS)
+                        .setSmallIcon(com.app.R.drawable.ic_stat_budgi)
+                        .setColor(0xFF1DBF81.toInt())
                         .setContentTitle(successTitle)
-                        .setContentText("Auto-learned for future payments")
-                        .setSubText("BudGi • Memory Updated")
+                        .setContentText("Merchant preference remembered")
+                        .setSubText("BudGi")
                         .setStyle(NotificationCompat.BigTextStyle().bigText(successBody))
+                        .setSilent(true)
                         .setPriority(NotificationCompat.PRIORITY_LOW)
                         .setAutoCancel(true)
                         .build()
@@ -279,18 +281,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
                     BudGiWidget.updateWidget(context)
                 } catch (_: Exception) {}
 
-                // 6. Record notification history
-                try {
-                    notificationDao.insert(
-                        NotificationEntity(
-                            icon = "✅",
-                            title = "Categorized: $category",
-                            body = "$merchant ($category) learned and saved.",
-                            type = "transaction",
-                            timestamp = System.currentTimeMillis()
-                        )
-                    )
-                } catch (_: Exception) {}
+                // Keep in-app notification feed uncluttered (skip duplicate confirmation rows)
 
             } catch (e: Exception) {
                 e.printStackTrace()

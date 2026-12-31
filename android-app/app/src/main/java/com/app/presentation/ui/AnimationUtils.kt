@@ -31,23 +31,23 @@ import kotlinx.coroutines.launch
  * Premium Spring Animations & Interactive Modifiers
  */
 object PremiumSprings {
-    // Dynamic bouncy return on release
+    // Dynamic bouncy return on release (refined, crisp overshoot without sloppiness)
     val Bouncy = spring<Float>(
-        dampingRatio = 0.52f,
-        stiffness = 380f
+        dampingRatio = 0.62f,
+        stiffness = 420f
     )
     // Instant, tactile compress on finger down
     val PressDown = spring<Float>(
-        dampingRatio = 0.75f,
-        stiffness = 800f
+        dampingRatio = 0.80f,
+        stiffness = 850f
     )
     val Snappy = spring<Float>(
         dampingRatio = Spring.DampingRatioNoBouncy,
-        stiffness = Spring.StiffnessMedium
+        stiffness = Spring.StiffnessMediumLow
     )
     val Fluid = spring<Float>(
-        dampingRatio = 0.8f,
-        stiffness = 200f
+        dampingRatio = 0.82f,
+        stiffness = 280f
     )
 }
 
@@ -101,10 +101,10 @@ fun Modifier.tiltOnPress(
 }
 
 /**
- * Bouncy Click: Compresses down snappily on touch, then rebounds with playful rubber-band bounce.
+ * Bouncy Click: Compresses down snappily on touch, then rebounds cleanly with subtle haptic detent.
  */
 fun Modifier.bouncyClick(
-    scaleDown: Float = 0.91f,
+    scaleDown: Float = 0.94f,
     onClick: () -> Unit
 ): Modifier = composed {
     val reducedMotion = isReducedMotionEnabled()
@@ -118,12 +118,6 @@ fun Modifier.bouncyClick(
         label = "bouncy_click_scale"
     )
 
-    LaunchedEffect(isPressed) {
-        if (isPressed && !reducedMotion) {
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        }
-    }
-
     this
         .graphicsLayer {
             scaleX = scale
@@ -134,9 +128,7 @@ fun Modifier.bouncyClick(
             indication = androidx.compose.foundation.LocalIndication.current,
             role = androidx.compose.ui.semantics.Role.Button,
             onClick = {
-                if (!reducedMotion) {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                }
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
             }
         )
@@ -173,6 +165,7 @@ fun Modifier.bouncyPress(
 
 /**
  * Staggered Entrance Animation for list/grid items.
+ * Delay is capped so long lists remain immediately responsive.
  */
 @Composable
 fun Modifier.animateItemAppearance(index: Int): Modifier {
@@ -180,25 +173,24 @@ fun Modifier.animateItemAppearance(index: Int): Modifier {
     if (reducedMotion) return this
 
     val animatedProgress = remember { Animatable(0f) }
-    
+
     LaunchedEffect(Unit) {
-        // Stagger delay based on index
-        kotlinx.coroutines.delay((index * 50).toLong())
+        kotlinx.coroutines.delay((index.coerceAtMost(6) * 35L))
         animatedProgress.animateTo(
             targetValue = 1f,
             animationSpec = spring(
-                dampingRatio = 0.6f,
-                stiffness = 300f
+                dampingRatio = 0.78f,
+                stiffness = 340f
             )
         )
     }
 
     return this.graphicsLayer {
         alpha = animatedProgress.value
-        val scale = 0.9f + (0.1f * animatedProgress.value)
+        val scale = 0.96f + (0.04f * animatedProgress.value)
         scaleX = scale
         scaleY = scale
-        translationY = 50f * (1f - animatedProgress.value)
+        translationY = 24f * (1f - animatedProgress.value)
     }
 }
 

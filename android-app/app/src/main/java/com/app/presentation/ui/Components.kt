@@ -33,6 +33,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -57,45 +58,94 @@ import com.app.domain.model.AutonomousActionProposal
 import com.app.presentation.ui.theme.*
 
 /**
- * Premium Shimmer Effect
- * Creates a sweeping linear gradient that animates infinitely across the component.
+ * Width-aware Frosted Glass Shimmer Effect.
+ * Adapts sweep width to actual component bounds and respects reduced-motion settings.
  */
 fun Modifier.shimmer(): Modifier = composed {
-    val shimmerColors = listOf(
-        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f),
-        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-    )
+    val reducedMotion = isReducedMotionEnabled()
+    val isDark = LocalIsDarkTheme.current
+    val base = if (isDark) Color.White.copy(alpha = 0.05f) else Color(0xFF0F172A).copy(alpha = 0.05f)
+    val peak = if (isDark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.72f)
 
-    val transition = rememberInfiniteTransition(label = "shimmer_transition")
-    val translateAnim by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1000f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1200, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "shimmer_translate"
-    )
-
-    background(
-        brush = Brush.linearGradient(
-            colors = shimmerColors,
-            start = Offset.Zero,
-            end = Offset(x = translateAnim, y = translateAnim)
+    if (reducedMotion) {
+        background(base)
+    } else {
+        val transition = rememberInfiniteTransition(label = "shimmer_transition")
+        val phase by transition.animateFloat(
+            initialValue = -0.6f,
+            targetValue = 1.6f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1350, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "shimmer_phase"
         )
-    )
+
+        drawWithCache {
+            val w = size.width.coerceAtLeast(1f)
+            val h = size.height.coerceAtLeast(1f)
+            val band = w * 0.45f
+            onDrawBehind {
+                val startX = phase * w - band
+                drawRect(
+                    brush = Brush.linearGradient(
+                        colors = listOf(base, peak, base),
+                        start = Offset(startX, 0f),
+                        end = Offset(startX + band, h * 0.35f)
+                    )
+                )
+            }
+        }
+    }
 }
 
 @Composable
 fun SkeletonCard(modifier: Modifier = Modifier) {
-    Box(
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(72.dp)
-            .clip(RoundedCornerShape(BudgiRadius.Medium))
-            .shimmer()
-    )
+            .liquidGlass(
+                tier = GlassTier.Recessed,
+                shape = RoundedCornerShape(BudgiRadius.Medium),
+                shadowEnabled = false
+            )
+            .padding(BudgiSpace.SM),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(BudgiSpace.XL)
+                .clip(RoundedCornerShape(BudgiRadius.Small))
+                .shimmer()
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.58f)
+                    .height(14.dp)
+                    .clip(RoundedCornerShape(BudgiRadius.Small))
+                    .shimmer()
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.36f)
+                    .height(10.dp)
+                    .clip(RoundedCornerShape(BudgiRadius.Small))
+                    .shimmer()
+            )
+        }
+        Box(
+            modifier = Modifier
+                .width(56.dp)
+                .height(14.dp)
+                .clip(RoundedCornerShape(BudgiRadius.Small))
+                .shimmer()
+        )
+    }
 }
 
 @Composable

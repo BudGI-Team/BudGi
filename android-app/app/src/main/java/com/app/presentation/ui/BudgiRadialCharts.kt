@@ -209,17 +209,22 @@ fun BudgiRadialRayClockChart(
 
                     Spacer(modifier = Modifier.height(2.dp))
 
-                    Text(
-                        text = "$currencySymbol${"%,.0f".format(displayAmount)}",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = (-0.5).sp
-                        ),
-                        color = if (isDark) Color.White else MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    AnimatedContent(
+                        targetState = "$currencySymbol${"%,.0f".format(displayAmount)}",
+                        transitionSpec = {
+                            (fadeIn(tween(180)) + slideInVertically { it / 3 }) togetherWith
+                                (fadeOut(tween(120)) + slideOutVertically { -it / 3 })
+                        },
+                        label = "radial_hub_amount"
+                    ) { amtText ->
+                        Text(
+                            text = amtText,
+                            style = BudgiType.TitleNumeric,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
 
                     Spacer(modifier = Modifier.height(2.dp))
 
@@ -238,14 +243,12 @@ fun BudgiRadialRayClockChart(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(if (isDark) Color(0xFF181B22) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-                    .border(
-                        0.8.dp,
-                        if (isDark) Color.White.copy(alpha = 0.06f) else Color.Transparent,
-                        RoundedCornerShape(14.dp)
+                    .liquidGlass(
+                        tier = GlassTier.Recessed,
+                        shape = RoundedCornerShape(BudgiRadius.Medium),
+                        shadowEnabled = false
                     )
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.XS),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -305,6 +308,18 @@ private fun RadialRayCanvas(
             Color(0xFFF59E0B), // Nov: Amber (Image 1 ~11 o'clock)
             Color(0xFF78716C)  // Dec: Taupe
         )
+    }
+
+    val reducedMotion = isReducedMotionEnabled()
+    val animatedRatios = List(12) { i ->
+        val amt = monthlyData.getOrNull(i)?.amount ?: 0.0
+        val targetRatio = if (amt > 0.0) (amt / maxVal).toFloat().coerceIn(0f, 1f) else 0f
+        if (reducedMotion) targetRatio
+        else animateFloatAsState(
+            targetValue = targetRatio,
+            animationSpec = spring(dampingRatio = 0.78f, stiffness = 320f),
+            label = "spoke_ratio_$i"
+        ).value
     }
 
     Canvas(
@@ -386,9 +401,10 @@ private fun RadialRayCanvas(
             val amt = monthlyData.getOrNull(i)?.amount ?: 0.0
             val isSelected = selectedIndex == i
 
-            // Ray length dynamically scaled to amount
-            val rayLen = if (amt > 0.0) {
-                minRayLen + ((amt / maxVal) * (maxRayLen - minRayLen)).toFloat()
+            // Ray length smoothly animated to amount ratio
+            val ratio = animatedRatios[i]
+            val rayLen = if (amt > 0.0 || ratio > 0.01f) {
+                minRayLen + (ratio * (maxRayLen - minRayLen))
             } else {
                 minRayLen * 0.75f
             }
@@ -621,22 +637,16 @@ fun BudgiConcentricGoalsChart(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(
-                                    if (isFocused) color.copy(alpha = 0.16f)
-                                    else if (isDark) Color(0xFF16181F)
-                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                                .liquidGlass(
+                                    tier = if (isFocused) GlassTier.Elevated else GlassTier.Recessed,
+                                    shape = RoundedCornerShape(BudgiRadius.Small),
+                                    accentTint = if (isFocused) color else null,
+                                    shadowEnabled = false
                                 )
-                                .border(
-                                    0.8.dp,
-                                    if (isFocused) color.copy(alpha = 0.5f) else Color.Transparent,
-                                    RoundedCornerShape(12.dp)
-                                )
-                                .clickable {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                .bouncyClick(scaleDown = 0.975f) {
                                     focusedGoalIndex = if (focusedGoalIndex == index) null else index
                                 }
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                                .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.XS),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -712,14 +722,6 @@ private fun ConcentricRingsCanvas(
         val goal = goals.getOrNull(i)
         val target = if (goal != null) {
             (goal.currentAmount / goal.targetAmount.coerceAtLeast(1.0)).toFloat().coerceIn(0f, 1f)
-        } else if (goals.isEmpty()) {
-            // Friendly baseline starter arcs if user hasn't added goals yet
-            when (i) {
-                0 -> 0.70f
-                1 -> 0.60f
-                2 -> 0.35f
-                else -> 0.50f
-            }
         } else 0f
 
         animateFloatAsState(

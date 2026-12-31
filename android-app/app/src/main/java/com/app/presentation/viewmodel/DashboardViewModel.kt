@@ -294,15 +294,16 @@ class DashboardViewModel @Inject constructor(
                         )
                     }
                     is WebSocketEvent.BudgetExceeded -> {
-                        // Budget exceeded — show high-priority notification
-                        val category = event.category ?: "Unknown"
+                        // Budget exceeded — refresh first and only notify when category/budget figures are valid
+                        val category = event.category?.takeIf { it.isNotBlank() }
                         val summary = _uiState.value.analyticsSummary
-                        notificationHelper.showBudgetExceeded(
-                            category = category,
-                            spent = summary.monthlySpending,
-                            limit = summary.totalBudget
-                        )
-                        // Also refresh to get updated budget data
+                        if (category != null && summary.totalBudget > 0.0 && summary.monthlySpending > summary.totalBudget) {
+                            notificationHelper.showBudgetExceeded(
+                                category = category,
+                                spent = summary.monthlySpending,
+                                limit = summary.totalBudget
+                            )
+                        }
                         refreshFromServer()
                     }
                     is WebSocketEvent.HealthScoreUpdated -> {

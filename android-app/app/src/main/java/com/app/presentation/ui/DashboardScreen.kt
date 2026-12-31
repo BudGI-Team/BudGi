@@ -570,12 +570,7 @@ fun DashboardScreen(
                     )
                 }
 
-                if (state.loading) {
-                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                    }
-                }
-
+                // Loading feedback is shown via the calm top frosted capsule & inline skeletons
                 Spacer(modifier = Modifier.height(BudgiSpace.DockClearance))
             }
 
@@ -2816,14 +2811,20 @@ fun ProfileSidebarDrawer(
     val haptic = LocalHapticFeedback.current
     var showLogoutConfirm by remember { mutableStateOf(false) }
     var showDeleteAccountConfirm by remember { mutableStateOf(false) }
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val isDark = LocalIsDarkTheme.current
     var dragAccumulated by remember { mutableFloatStateOf(0f) }
 
-    // Clean tokens blended directly with background color
-    val drawerBg = MaterialTheme.colorScheme.background
-    val drawerBorder = if (isDark) DarkColors.Border else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+    // High-density frosted backing prevents home cards bleeding through & cluttering drawer copy
     val glass = LocalGlassColors.current
-    val cardBg = glass.base.fillTop
+    val drawerTopFill = if (isDark) Color(0xF50C1018) else Color(0xFAF8FAFC)
+    val drawerBottomFill = if (isDark) Color(0xF0090C12) else Color(0xF5EEF2F8)
+    val drawerBorderBrush = Brush.linearGradient(
+        colors = listOf(
+            if (isDark) Color(0x38FFFFFF) else Color(0xFFFFFFFF),
+            if (isDark) Color(0x14FFFFFF) else Color(0x1F0F172A)
+        )
+    )
+    val cardBg = if (isDark) Color(0xE0141923) else Color(0xE6FFFFFF)
     val cardBorder = glass.base.borderTopLeft
 
     val drawerShape = RoundedCornerShape(topEnd = BudgiRadius.Large, bottomEnd = BudgiRadius.Large)
@@ -2831,6 +2832,19 @@ fun ProfileSidebarDrawer(
         modifier = Modifier
             .fillMaxHeight()
             .fillMaxWidth(0.86f)
+            .shadow(
+                elevation = 24.dp,
+                shape = drawerShape,
+                spotColor = Color.Black.copy(alpha = if (isDark) 0.72f else 0.24f),
+                clip = false
+            )
+            .clip(drawerShape)
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(drawerTopFill, drawerBottomFill)
+                )
+            )
+            .border(1.dp, drawerBorderBrush, drawerShape)
             .statusBarsPadding()
             .navigationBarsPadding()
             .pointerInput(Unit) {
@@ -2846,10 +2860,6 @@ fun ProfileSidebarDrawer(
                     }
                 )
             }
-            .liquidGlass(
-                tier = GlassTier.Chrome,
-                shape = drawerShape
-            )
     ) {
         Column(
             modifier = Modifier
@@ -2967,19 +2977,26 @@ fun ProfileSidebarDrawer(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            // Clean minimal streak badge
-                            Box(
+                            // Clean minimal streak badge (vector icon, no emoji clutter)
+                            Row(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(BudgiRadius.Pill))
                                     .background(CategoryColors.Housing.copy(alpha = 0.14f))
                                     .border(0.5.dp, CategoryColors.Housing.copy(alpha = 0.35f), RoundedCornerShape(BudgiRadius.Pill))
-                                    .padding(horizontal = 7.dp, vertical = 2.dp)
+                                    .padding(horizontal = BudgiSpace.XS, vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)
                             ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.LocalFireDepartment,
+                                    contentDescription = null,
+                                    tint = CategoryColors.Housing,
+                                    modifier = Modifier.size(13.dp)
+                                )
                                 Text(
-                                    text = "🔥 ${state.user?.streak ?: 1}d",
-                                    color = CategoryColors.Housing,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
+                                    text = "${state.user?.streak ?: 1}d",
+                                    style = BudgiType.CaptionNumeric,
+                                    color = CategoryColors.Housing
                                 )
                             }
                         }

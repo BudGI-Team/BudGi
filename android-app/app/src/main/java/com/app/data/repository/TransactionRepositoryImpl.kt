@@ -358,16 +358,22 @@ class TransactionRepositoryImpl @Inject constructor(
 
         val unparsedMessages = mutableListOf<SmsMessageDto>()
 
+        val nowMs = System.currentTimeMillis()
+        val recentAlertWindowMs = 48 * 60 * 60 * 1000L
+        val recentAnomalyWindowMs = 24 * 60 * 60 * 1000L
+
         // Run CPU-intensive regex parsing on Default dispatcher (§5.1)
         val processed = withContext(Dispatchers.Default) {
             messages.mapNotNull { sms ->
                 val parsed = parser.parse(body = sms.body, sender = sms.sender, timestamp = sms.timestamp)
                 if (parsed == null) {
                     if (parser.isPotentialScam(sms.body)) {
-                        // It's a potential scam. Call backend for LLM verification.
-                        val scamResponse = llmSmsFallbackService.verifySmishing(sms.body)
-                        if (scamResponse != null && scamResponse.isScam) {
-                            notificationHelper.showSmishingAlert(sms.sender, scamResponse.reason)
+                        // Only verify & alert on recent suspicious SMS (never spam during historical backfill)
+                        if (nowMs - sms.timestamp < recentAlertWindowMs) {
+                            val scamResponse = llmSmsFallbackService.verifySmishing(sms.body)
+                            if (scamResponse != null && scamResponse.isScam) {
+                                notificationHelper.showSmishingAlert(sms.sender, scamResponse.reason)
+                            }
                         }
                     } else if (parser.classify(sms.body, sms.sender) == com.app.data.sms.SmsClassification.TRANSACTION) {
                         unparsedMessages.add(SmsMessageDto(text = sms.body, sender = sms.sender, timestamp = sms.timestamp))
@@ -424,12 +430,14 @@ class TransactionRepositoryImpl @Inject constructor(
             // ── Gap 2: Pre-Debit Mandates (e-NACH, UPI Autopay, SI Warnings) ──
             if (tx.isPreDebitMandate || com.app.data.sms.BankSmsTemplateEngine.isPreDebitMandate(tx.rawSms)) {
                 Log.i(TAG, "Captured pre-debit mandate warning of ₹${tx.amount} for ${tx.merchant}")
-                val merchantName = tx.merchant ?: "Merchant"
-                notificationHelper.showUpcomingMandateAlert(
-                    merchant = merchantName,
-                    amount = tx.amount,
-                    accountLast4 = tx.accountLast4
-                )
+                if (nowMs - tx.smsDate < recentAlertWindowMs) {
+                    val merchantName = tx.merchant ?: "Merchant"
+                    notificationHelper.showUpcomingMandateAlert(
+                        merchant = merchantName,
+                        amount = tx.amount,
+                        accountLast4 = tx.accountLast4
+                    )
+                }
                 // Skip inserting as completed expense today so it doesn't duplicate tomorrow's real debit!
                 return@mapNotNull null
             }
@@ -447,8 +455,10 @@ class TransactionRepositoryImpl @Inject constructor(
                 if (matchingDebit != null) {
                     Log.i(TAG, "Auto-reconciled reversal of ₹${tx.amount} with debit ID ${matchingDebit.id}")
                     transactionDao.markTransactionReversed(matchingDebit.id)
-                    val merchantName = matchingDebit.alias ?: matchingDebit.merchant ?: tx.merchant ?: "Vendor"
-                    notificationHelper.showRefundReconciledAlert(merchantName, tx.amount)
+                    if (nowMs - tx.transactionDate < recentAlertWindowMs) {
+                        val merchantName = matchingDebit.alias ?: matchingDebit.merchant ?: tx.merchant ?: "Vendor"
+                        notificationHelper.showRefundReconciledAlert(merchantName, tx.amount)
+                    }
                     // Skip inserting duplicate credit/income! Debit was neutralized.
                     return@mapNotNull null
                 }
@@ -579,8 +589,10 @@ class TransactionRepositoryImpl @Inject constructor(
                             val zScore = (tx.amount - mean) / stdDev
                             if (zScore > ANOMALY_Z_SCORE_THRESHOLD && tx.amount > ANOMALY_MIN_AMOUNT) {
                                 isAnomaly = true
-                                val merchantName = tx.merchant ?: tx.upiId ?: tx.sender
-                                notificationHelper.showAnomalyAlert(merchantName, tx.amount, finalCategory)
+                                if (nowMs - tx.transactionDate < recentAnomalyWindowMs) {
+                                    val merchantName = tx.merchant ?: tx.upiId ?: tx.sender
+                                    notificationHelper.showAnomalyAlert(merchantName, tx.amount, finalCategory)
+                                }
                             }
                         }
                     }

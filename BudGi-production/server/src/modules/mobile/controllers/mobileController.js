@@ -114,16 +114,16 @@ const LATEST_APK_URL = `https://github.com/${GITHUB_REPO}/releases/latest/downlo
 const RELEASES_PAGE_URL = `https://github.com/${GITHUB_REPO}/releases`;
 
 const APP_UPDATE_INFO = {
-  latestVersionCode: 11,
-  latestVersionName: '1.4.0',
+  latestVersionCode: 12,
+  latestVersionName: '1.4.1',
   minSupportedVersionCode: 1,
   forceUpdate: false,
   maintenance: false,
   apkUrl: LATEST_APK_URL,
   apkChecksumSha256: null,
   releasesUrl: RELEASES_PAGE_URL,
-  releaseNotes: '• Frosted Liquid Glass Design System: 4-tier optical glass surfaces with dual-rim specular lighting and subtle etched frost\n• Strict 8-Point Grid & Concentric Radii: Consistent spacing, gutters, touch targets, and 64dp floating dock across all screens\n• Disciplined 4-Size Type Scale: Crisp 32/20/15/12sp hierarchy with tabular numerals and zero micro-text\n• Unified Context-Aware Ambient Lighting: Route-aware dual-temperature atmosphere with health-reactive budget glow\n• Dashboard Hierarchy Upgrade: Grounded hero card with inline quick actions, filter paired with analytics, and cleaner transaction rows\n• Theme & Visual Polish: Fixed manual dark/light toggle inconsistencies and removed distracting wobble loops and emoji clutter',
-  publishedAt: '2026-12-31T16:07:00Z',
+  releaseNotes: '• Smarter Notification Filtering: Blocks promo/reward/failed/chat noise, gates alerts on recency, fixes salary & split matching, and stops duplicate spam\n• Cleaner Push Visuals: Monochrome BudGi status-bar icon, emoji-free copy, notification groups, cooldown deduplication, and fixed quick-categorize channel\n• Redesigned Activity Center: Liquid glass Notifications screen with TODAY/YESTERDAY/EARLIER grouping, fixed filters, directional swipe actions, and tap-to-navigate routing\n• Hard-Blurred Sidebar Drawer: Animated GPU blur and dense frosted backing keep Home cards from cluttering the drawer\n• Ecosystem Showcase Upgrade: Editorial cards with custom studio glass imagery and smooth pager parallax\n• Touch, Loading & Motion Polish: Width-aware frosted skeleton shimmers, refined spring transitions, crisp haptics, and smoother radial chart animation',
+  publishedAt: '2026-12-31T18:00:00Z',
 };
 
 const getAppConfig = asyncHandler(async (_req, res) => {
