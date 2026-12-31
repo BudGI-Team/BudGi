@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
+import com.app.presentation.ui.theme.*
 import kotlin.math.absoluteValue
 
 /**
@@ -96,12 +97,12 @@ fun BudgiEcosystemCardsSection(
                 ctaText = "Chat with Copilot",
                 accentColor = Color(0xFF38BDF8), // BudGi Signature Sky Cyan
                 iconVector = Icons.Outlined.Terminal,
-                technicalTag = "AUTONOMOUS",
+                technicalTag = "ASSISTANT",
                 actionType = CardActionType.COPILOT
             ),
             EcosystemCardItem(
                 id = "sync",
-                categoryBadge = "CROSS-DEVICE SYNC",
+                categoryBadge = "Cross-device sync",
                 title = "One ledger across web & mobile",
                 description = "Log transactions on mobile; analyze deep reports on desktop. Real-time updates over WebSocket.",
                 ctaText = "Web Dashboard",
@@ -112,24 +113,24 @@ fun BudgiEcosystemCardsSection(
             ),
             EcosystemCardItem(
                 id = "spaces",
-                categoryBadge = "SHARED SPACES",
+                categoryBadge = "Shared spaces",
                 title = "Group budgets & split tabs",
                 description = "Manage shared household bills, trip funds, and settle group balances without manual spreadsheets.",
                 ctaText = "Explore Spaces",
                 accentColor = Color(0xFF1DBF81), // BudGi Muted Green
                 iconVector = Icons.Outlined.Groups,
-                technicalTag = "COLLABORATIVE",
+                technicalTag = "SHARED",
                 actionType = CardActionType.SHARED_SPACES
             ),
             EcosystemCardItem(
                 id = "privacy",
-                categoryBadge = "LOCAL & PRIVATE",
+                categoryBadge = "Local & private",
                 title = "Zero-touch SMS transaction sync",
                 description = "Bank SMS alerts are parsed locally on your device. Your financial logs never leave your phone.",
                 ctaText = "Manage Sync",
                 accentColor = Color(0xFFE2B774), // Warm Muted Gold
                 iconVector = Icons.Outlined.Security,
-                technicalTag = "LOCAL_AES",
+                technicalTag = "ON-DEVICE",
                 actionType = CardActionType.SMS_SYNC
             )
         )
@@ -146,13 +147,13 @@ fun BudgiEcosystemCardsSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 6.dp),
+                .padding(vertical = BudgiSpace.Micro),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
             ) {
                 Box(
                     modifier = Modifier
@@ -162,10 +163,8 @@ fun BudgiEcosystemCardsSection(
                 )
                 Text(
                     text = "BUDGI ECOSYSTEM",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.2.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.70f)
+                    style = BudgiType.Overline,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -208,33 +207,18 @@ fun BudgiEcosystemCardsSection(
         HorizontalPager(
             state = pagerState,
             pageSize = PageSize.Fill,
-            contentPadding = PaddingValues(horizontal = 20.dp),
-            pageSpacing = 12.dp,
+            contentPadding = PaddingValues(horizontal = BudgiSpace.None),
+            pageSpacing = BudgiSpace.SM,
             modifier = Modifier.fillMaxWidth()
         ) { page ->
             val card = cards[page]
 
             // Calculate swipe offset for smooth scaling and opacity
             val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction).absoluteValue
-            val scale = lerp(0.94f, 1f, 1f - pageOffset.coerceIn(0f, 1f))
+            val scale = lerp(0.95f, 1f, 1f - pageOffset.coerceIn(0f, 1f))
             val alpha = lerp(0.75f, 1f, 1f - pageOffset.coerceIn(0f, 1f))
 
-            val cardBg = if (isDark) Color(0xFF13161C) else Color(0xFFFFFFFF)
-            val borderStroke = if (isDark) {
-                BorderStroke(
-                    0.8.dp,
-                    Brush.horizontalGradient(
-                        listOf(
-                            card.accentColor.copy(alpha = 0.22f),
-                            Color.White.copy(alpha = 0.05f)
-                        )
-                    )
-                )
-            } else {
-                BorderStroke(0.8.dp, Color.Black.copy(alpha = 0.08f))
-            }
-
-            Surface(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .graphicsLayer {
@@ -242,169 +226,127 @@ fun BudgiEcosystemCardsSection(
                         scaleY = scale
                         this.alpha = alpha
                     }
-                    .shadow(
-                        elevation = if (isDark) 4.dp else 2.dp,
-                        shape = RoundedCornerShape(20.dp),
-                        ambientColor = Color.Black.copy(alpha = 0.40f),
-                        spotColor = Color.Transparent
-                    ),
-                shape = RoundedCornerShape(20.dp),
-                color = cardBg,
-                border = borderStroke
+                    .liquidGlass(
+                        tier = GlassTier.Base,
+                        shape = RoundedCornerShape(BudgiRadius.Large),
+                        accentTint = card.accentColor
+                    )
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
+                        .padding(BudgiSpace.SM),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Left Column: Category badge, title, concise description, action button
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .padding(end = 10.dp)
+                            .padding(end = BudgiSpace.XS)
                     ) {
-                        // Badge
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = if (isDark) Color(0xFF181C26) else card.accentColor.copy(alpha = 0.08f),
-                            border = BorderStroke(0.6.dp, card.accentColor.copy(alpha = 0.30f))
-                        ) {
-                            Text(
-                                text = card.categoryBadge,
-                                fontSize = 9.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.6.sp,
-                                color = card.accentColor,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.5.dp)
-                            )
-                        }
+                        Text(
+                            text = card.categoryBadge,
+                            style = BudgiType.CaptionStrong,
+                            color = card.accentColor,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(BudgiRadius.Small))
+                                .background(card.accentColor.copy(alpha = 0.12f))
+                                .padding(horizontal = BudgiSpace.XS, vertical = BudgiSpace.Micro)
+                        )
 
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(BudgiSpace.XS))
 
-                        // Title
                         Text(
                             text = card.title,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            lineHeight = 19.sp,
+                            style = BudgiType.BodyStrong,
+                            color = MaterialTheme.colorScheme.onBackground,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
 
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(BudgiSpace.Micro))
 
-                        // Grounded developer description
                         Text(
                             text = card.description,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Normal,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
-                            lineHeight = 16.sp,
+                            style = BudgiType.Caption,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 3,
                             overflow = TextOverflow.Ellipsis
                         )
 
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(BudgiSpace.SM))
 
-                        // Tactile CTA Button
-                        Surface(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                when (card.actionType) {
-                                    CardActionType.COPILOT -> onNavigateToAIChat()
-                                    CardActionType.WEB_PORTAL -> showWebPortalDialog = true
-                                    CardActionType.SHARED_SPACES -> onNavigateToSpaces()
-                                    CardActionType.SMS_SYNC -> onManageSmsSync()
+                        Row(
+                            modifier = Modifier
+                                .liquidGlass(
+                                    tier = GlassTier.Recessed,
+                                    shape = RoundedCornerShape(BudgiRadius.Pill),
+                                    accentTint = card.accentColor,
+                                    shadowEnabled = false
+                                )
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    when (card.actionType) {
+                                        CardActionType.COPILOT -> onNavigateToAIChat()
+                                        CardActionType.WEB_PORTAL -> showWebPortalDialog = true
+                                        CardActionType.SHARED_SPACES -> onNavigateToSpaces()
+                                        CardActionType.SMS_SYNC -> onManageSmsSync()
+                                    }
                                 }
-                            },
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (isDark) Color(0xFF181C26) else card.accentColor.copy(alpha = 0.10f),
-                            border = BorderStroke(0.8.dp, card.accentColor.copy(alpha = 0.35f))
+                                .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.XS),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                Text(
-                                    text = card.ctaText,
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (isDark) Color(0xFFF1F5F9) else card.accentColor
-                                )
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                    contentDescription = null,
-                                    tint = card.accentColor,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                            }
+                            Text(
+                                text = card.ctaText,
+                                style = BudgiType.CaptionStrong,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                tint = card.accentColor,
+                                modifier = Modifier.size(14.dp)
+                            )
                         }
                     }
 
-                    // Right Column: Authentic Obsidian Vector Badge (Anti-AI developer aesthetic)
+                    // Right Column: Recessed Glass Feature Tile
                     Box(
                         modifier = Modifier
-                            .size(width = 100.dp, height = 110.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(
-                                if (isDark) {
-                                    Brush.radialGradient(
-                                        colors = listOf(
-                                            card.accentColor.copy(alpha = 0.18f),
-                                            Color(0xFF0F1117)
-                                        )
-                                    )
-                                } else {
-                                    Brush.radialGradient(
-                                        colors = listOf(
-                                            card.accentColor.copy(alpha = 0.12f),
-                                            Color(0xFFF1F5F9)
-                                        )
-                                    )
-                                }
-                            )
-                            .border(
-                                1.dp,
-                                Brush.verticalGradient(
-                                    listOf(
-                                        card.accentColor.copy(alpha = 0.40f),
-                                        Color.Transparent
-                                    )
-                                ),
-                                RoundedCornerShape(16.dp)
+                            .size(width = 88.dp, height = 104.dp)
+                            .liquidGlass(
+                                tier = GlassTier.Recessed,
+                                shape = RoundedCornerShape(BudgiRadius.Medium),
+                                accentTint = card.accentColor,
+                                shadowEnabled = false
                             ),
                         contentAlignment = Alignment.Center
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                            modifier = Modifier.padding(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS),
+                            modifier = Modifier.padding(BudgiSpace.XS)
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(46.dp)
+                                    .size(BudgiSpace.XL)
                                     .clip(CircleShape)
-                                    .background(card.accentColor.copy(alpha = 0.15f))
-                                    .border(1.dp, card.accentColor.copy(alpha = 0.35f), CircleShape),
+                                    .background(card.accentColor.copy(alpha = 0.14f)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = card.iconVector,
                                     contentDescription = null,
                                     tint = card.accentColor,
-                                    modifier = Modifier.size(24.dp)
+                                    modifier = Modifier.size(22.dp)
                                 )
                             }
-                            Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = card.technicalTag,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.sp,
-                                color = card.accentColor.copy(alpha = 0.9f)
+                                style = BudgiType.CaptionStrong,
+                                color = card.accentColor,
+                                maxLines = 1
                             )
                         }
                     }
@@ -428,7 +370,7 @@ fun BudgiEcosystemCardsSection(
             title = {
                 Text(
                     text = "BudGi Web Portal",
-                    fontSize = 18.sp,
+                    fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -437,7 +379,7 @@ fun BudgiEcosystemCardsSection(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Access your full financial cockpit on any computer browser. Enjoy multi-column data grids, interactive 3D wealth visualizations, and instant synchronization with your mobile ledger.",
-                        fontSize = 13.sp,
+                        fontSize = 15.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         lineHeight = 18.sp
                     )
@@ -449,7 +391,7 @@ fun BudgiEcosystemCardsSection(
                     ) {
                         Text(
                             text = "Local Web Client: http://localhost:5173",
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)

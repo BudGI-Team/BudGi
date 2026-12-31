@@ -303,7 +303,7 @@ fun DashboardScreen(
                 .nestedScroll(pullToRefreshState.nestedScrollConnection)
         ) {
             val maxWidth = maxWidth
-            val contentPadding = if (maxWidth > 600.dp) Dimens.paddingExtraLarge else Dimens.paddingMedium
+            val contentPadding = if (maxWidth > 600.dp) BudgiSpace.LG else BudgiSpace.SM
             val currencySymbol = remember(state.user?.currency) {
                 when (state.user?.currency?.uppercase()) {
                     "USD" -> "$"
@@ -319,49 +319,62 @@ fun DashboardScreen(
                     .fillMaxSize()
                     .verticalScroll(scrollState)
                     .statusBarsPadding()
-                    .padding(top = 10.dp, start = contentPadding, end = contentPadding),
-                verticalArrangement = Arrangement.spacedBy(Dimens.spacingLarge)
+                    .padding(top = BudgiSpace.XS, start = contentPadding, end = contentPadding),
+                verticalArrangement = Arrangement.spacedBy(BudgiSpace.MD)
             ) {
                 state.activeScamAlert?.let { alert ->
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-                        shape = RoundedCornerShape(Dimens.cardCornerRadius),
-                        modifier = Modifier.fillMaxWidth()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .liquidGlass(
+                                tier = GlassTier.Elevated,
+                                shape = RoundedCornerShape(BudgiRadius.Medium),
+                                accentTint = MaterialTheme.colorScheme.error
+                            )
+                            .padding(BudgiSpace.SM),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
                     ) {
-                        Row(
-                            modifier = Modifier.padding(Dimens.paddingMedium),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(Dimens.spacingMedium)
-                        ) {
-                            Text(alert.icon, style = MaterialTheme.typography.headlineSmall)
-                            Column {
-                                Text(
-                                    text = alert.title,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onErrorContainer
-                                )
-                                Text(
-                                    text = alert.body,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onErrorContainer
-                                )
-                            }
+                        Icon(
+                            imageVector = Icons.Outlined.WarningAmber,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)) {
+                            Text(
+                                text = alert.title,
+                                style = BudgiType.BodyStrong,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            Text(
+                                text = alert.body,
+                                style = BudgiType.Caption,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }
-                
+
                 if (isExpanded) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(Dimens.spacingLarge)
+                        horizontalArrangement = Arrangement.spacedBy(BudgiSpace.MD)
                     ) {
-                        Column(modifier = Modifier.weight(1.2f), verticalArrangement = Arrangement.spacedBy(Dimens.spacingLarge)) {
+                        Column(modifier = Modifier.weight(1.2f), verticalArrangement = Arrangement.spacedBy(BudgiSpace.MD)) {
                             HomeScreenTotalBalanceCard(
                                 state = state,
                                 unreadCount = unreadCount,
                                 onOpenDrawer = onOpenDrawer,
                                 onNavigateToNotifications = onNavigateToNotifications
+                            )
+                            DashboardInlineQuickActionsRow(
+                                isSyncing = state.syncing,
+                                onSyncClick = {
+                                    if (smsPermissionGranted) onReadSmsClicked() else onRequestPermission()
+                                },
+                                onSpacesClick = onNavigateToSpaces,
+                                onTransactionsClick = onNavigateToTransactions
                             )
                             if (unreviewedTransactions.isNotEmpty()) {
                                 MicroSpendCatchUpCard(
@@ -374,17 +387,42 @@ fun DashboardScreen(
                             }
                             RecentActivitySection(state, onSeeAllTransactions)
                         }
-                        
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.spacingLarge)) {
-                            DateFilterSelector(
-                                currentFilter = state.dateFilter,
-                                onFilterSelected = onDateFilterChanged
-                            )
+
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BudgiSpace.MD)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Overview",
+                                    style = BudgiType.TitleBold,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    modifier = Modifier.semantics { heading() }
+                                )
+                                DateFilterSelector(
+                                    currentFilter = state.dateFilter,
+                                    onFilterSelected = onDateFilterChanged
+                                )
+                            }
                             HomeScreenSpendingOverviewCard(
                                 summary = state.analyticsSummary,
                                 onSeeInsights = onNavigateToInsights,
                                 currencySymbol = currencySymbol
                             )
+                            DailySpendingPatternCard(
+                                spendingByDay = state.analyticsSummary.spendingByDay,
+                                spentToday = state.analyticsSummary.spentToday
+                            )
+                            if (state.analyticsSummary.totalBudget > 0) {
+                                BudgetSection(
+                                    spent = state.analyticsSummary.monthlySpending,
+                                    total = state.analyticsSummary.totalBudget,
+                                    spentToday = state.analyticsSummary.spentToday,
+                                    safeToSpendDaily = state.analyticsSummary.safeToSpendDaily,
+                                    dailyBurnRate = state.analyticsSummary.dailyBurnRate
+                                )
+                            }
                             state.activeProposal?.let { proposal ->
                                 CopilotDashboardActionCard(
                                     proposal = proposal,
@@ -394,25 +432,11 @@ fun DashboardScreen(
                                     modifier = Modifier.fillMaxWidth()
                                 )
                             }
-                            val healthScore = state.analyticsSummary.healthScore
                             AISmartInsightCard(
                                 insight = getInsightMessage(state.analyticsSummary, state.transactions),
-                                score = healthScore,
+                                score = state.analyticsSummary.healthScore,
                                 onCopilotClick = onNavigateToAIChat
                             )
-                            DailySpendingPatternCard(
-                                spendingByDay = state.analyticsSummary.spendingByDay,
-                                spentToday = state.analyticsSummary.spentToday
-                            )
-                            if (state.analyticsSummary.totalBudget > 0) {
-                                BudgetSection(
-                                    spent = state.analyticsSummary.monthlySpending, 
-                                    total = state.analyticsSummary.totalBudget,
-                                    spentToday = state.analyticsSummary.spentToday,
-                                    safeToSpendDaily = state.analyticsSummary.safeToSpendDaily,
-                                    dailyBurnRate = state.analyticsSummary.dailyBurnRate
-                                )
-                            }
                             val upcomingSubs = remember(state.transactions) {
                                 extractSubscriptions(state.transactions)
                             }
@@ -425,12 +449,26 @@ fun DashboardScreen(
                         }
                     }
                 } else {
-                    HomeScreenTotalBalanceCard(
-                        state = state,
-                        unreadCount = unreadCount,
-                        onOpenDrawer = onOpenDrawer,
-                        onNavigateToNotifications = onNavigateToNotifications
-                    )
+                    // 1. Header + Physically Grounded Hero Bank Card
+                    Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)) {
+                        HomeScreenTotalBalanceCard(
+                            state = state,
+                            unreadCount = unreadCount,
+                            onOpenDrawer = onOpenDrawer,
+                            onNavigateToNotifications = onNavigateToNotifications
+                        )
+                        // 2. Inline Quick Actions (eliminates competing double bottom floating bars)
+                        DashboardInlineQuickActionsRow(
+                            isSyncing = state.syncing,
+                            onSyncClick = {
+                                if (smsPermissionGranted) onReadSmsClicked() else onRequestPermission()
+                            },
+                            onSpacesClick = onNavigateToSpaces,
+                            onTransactionsClick = onNavigateToTransactions
+                        )
+                    }
+
+                    // 3. Conditional Triage Strip
                     if (unreviewedTransactions.isNotEmpty()) {
                         MicroSpendCatchUpCard(
                             unreviewedTransactions = unreviewedTransactions,
@@ -440,21 +478,37 @@ fun DashboardScreen(
                             currencySymbol = currencySymbol
                         )
                     }
-                    RecentActivitySection(state, onSeeAllTransactions)
 
-                    DateFilterSelector(
-                        currentFilter = state.dateFilter,
-                        onFilterSelected = onDateFilterChanged
-                    )
-                    HomeScreenSpendingOverviewCard(
-                        summary = state.analyticsSummary,
-                        onSeeInsights = onNavigateToInsights,
-                        currencySymbol = currencySymbol
-                    )
-                    DailySpendingPatternCard(
-                        spendingByDay = state.analyticsSummary.spendingByDay,
-                        spentToday = state.analyticsSummary.spentToday
-                    )
+                    // 4. Period Filter paired inline with the analytics it controls
+                    Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Overview",
+                                style = BudgiType.TitleBold,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.semantics { heading() }
+                            )
+                            DateFilterSelector(
+                                currentFilter = state.dateFilter,
+                                onFilterSelected = onDateFilterChanged
+                            )
+                        }
+                        HomeScreenSpendingOverviewCard(
+                            summary = state.analyticsSummary,
+                            onSeeInsights = onNavigateToInsights,
+                            currencySymbol = currencySymbol
+                        )
+                        DailySpendingPatternCard(
+                            spendingByDay = state.analyticsSummary.spendingByDay,
+                            spentToday = state.analyticsSummary.spentToday
+                        )
+                    }
+
+                    // 5. Budget Arc + Suggested Action + Financial Insight
                     val mobileHealthScore = remember(state.analyticsSummary) {
                         val budget = state.analyticsSummary.totalBudget
                         val spent = state.analyticsSummary.monthlySpending
@@ -468,6 +522,15 @@ fun DashboardScreen(
                             }
                         } else 86
                     }
+                    BudgiMonthlyBudgetArcCard(
+                        spent = state.analyticsSummary.monthlySpending,
+                        total = state.analyticsSummary.totalBudget,
+                        spentToday = state.analyticsSummary.spentToday,
+                        safeToSpendDaily = state.analyticsSummary.safeToSpendDaily,
+                        dailyBurnRate = state.analyticsSummary.dailyBurnRate,
+                        currencySymbol = currencySymbol,
+                        onManageBudget = onNavigateToBudget
+                    )
                     state.activeProposal?.let { proposal ->
                         CopilotDashboardActionCard(
                             proposal = proposal,
@@ -484,17 +547,10 @@ fun DashboardScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    // ── Interactive Monthly Budget Radial Gauge (Positioned above subscriptions) ──
-                    BudgiMonthlyBudgetArcCard(
-                        spent = state.analyticsSummary.monthlySpending,
-                        total = state.analyticsSummary.totalBudget,
-                        spentToday = state.analyticsSummary.spentToday,
-                        safeToSpendDaily = state.analyticsSummary.safeToSpendDaily,
-                        dailyBurnRate = state.analyticsSummary.dailyBurnRate,
-                        currencySymbol = currencySymbol,
-                        onManageBudget = onNavigateToBudget
-                    )
+                    // 6. Recent Activity (clean 5-row grouped list)
+                    RecentActivitySection(state, onSeeAllTransactions)
 
+                    // 7. Secondary Discovery Shelf
                     val upcomingSubs = remember(state.transactions) {
                         extractSubscriptions(state.transactions)
                     }
@@ -505,7 +561,6 @@ fun DashboardScreen(
                         }
                     )
 
-                    // ── BudGi Ecosystem Swappable Cards ──
                     BudgiEcosystemCardsSection(
                         onNavigateToAIChat = onNavigateToAIChat,
                         onNavigateToSpaces = onNavigateToSpaces,
@@ -521,100 +576,50 @@ fun DashboardScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(134.dp))
+                Spacer(modifier = Modifier.height(BudgiSpace.DockClearance))
             }
 
-            // ── Top Loading Sync Animation Capsule (Compact, Developer-Grade, Theme-Integrated) ──
-            val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+            // ── Top Frosted Sync Capsule (Calm, 12.sp Caption, Zero Hype Copy) ──
+            val isDark = LocalIsDarkTheme.current
             AnimatedVisibility(
                 visible = state.syncing || state.loading || pullToRefreshState.isRefreshing,
                 enter = slideInVertically(
                     initialOffsetY = { -it * 2 },
-                    animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.76f, stiffness = 380f)
+                    animationSpec = spring(dampingRatio = 0.80f, stiffness = 400f)
                 ) + fadeIn(tween(180)),
                 exit = slideOutVertically(
                     targetOffsetY = { -it * 2 },
-                    animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.82f, stiffness = 400f)
-                ) + fadeOut(tween(220)),
+                    animationSpec = spring(dampingRatio = 0.85f, stiffness = 400f)
+                ) + fadeOut(tween(200)),
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .statusBarsPadding()
-                    .padding(top = 8.dp)
+                    .padding(top = BudgiSpace.XS)
             ) {
-                Surface(
+                Row(
                     modifier = Modifier
-                        .shadow(
-                            elevation = 8.dp,
-                            shape = RoundedCornerShape(18.dp),
-                            ambientColor = Color.Black.copy(alpha = 0.30f),
-                            spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
-                        ),
-                    shape = RoundedCornerShape(18.dp),
-                    color = if (isDark) DarkColors.BgElevated else MaterialTheme.colorScheme.surface,
-                    border = androidx.compose.foundation.BorderStroke(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.40f)
-                    )
+                        .liquidGlass(
+                            tier = GlassTier.Chrome,
+                            shape = RoundedCornerShape(BudgiRadius.Pill),
+                            accentTint = MaterialTheme.colorScheme.primary
+                        )
+                        .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.XS),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        // Live Radar Beacon
-                        Box(
-                            modifier = Modifier.size(14.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(14.dp)
-                                    .scale(radarPulse)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = radarAlpha))
-                            )
-                            Icon(
-                                imageVector = Icons.Default.Sync,
-                                contentDescription = "Syncing",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier
-                                    .size(12.dp)
-                                    .rotate(syncAngle)
-                            )
-                        }
-
-                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                            Text(
-                                text = if (state.syncing) "Synchronizing Ledger..." else "Refreshing Financial Telemetry...",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontSize = 11.5.sp,
-                                    letterSpacing = 0.2.sp
-                                ),
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(5.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primary)
-                                )
-                                Text(
-                                    text = "AUTONOMOUS LEDGER • LIVE SYNC",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 8.5.sp,
-                                        letterSpacing = 0.6.sp,
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
-                    }
+                    Icon(
+                        imageVector = Icons.Default.Sync,
+                        contentDescription = "Syncing",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .size(16.dp)
+                            .rotate(syncAngle)
+                    )
+                    Text(
+                        text = if (state.syncing) "Syncing ledger" else "Updating overview",
+                        style = BudgiType.CaptionStrong,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
                 }
             }
 
@@ -624,33 +629,119 @@ fun DashboardScreen(
                     .align(Alignment.TopCenter)
                     .statusBarsPadding()
                     .scale(0.85f),
-                containerColor = if (isDark) DarkColors.BgElevated else MaterialTheme.colorScheme.surface,
+                containerColor = glassFillColor(GlassTier.Chrome),
                 contentColor = MaterialTheme.colorScheme.primary
             )
-
-            // ── Floating Quick Action Pill placed just above bottom navbar with clean distance ──
-            if (!isExpanded) {
-                DashboardFloatingQuickBar(
-                    isSyncing = state.syncing,
-                    hasPendingSpaces = false,
-                    isExpanded = isQuickBarExpanded,
-                    onSyncClick = {
-                        if (smsPermissionGranted) {
-                            onReadSmsClicked()
-                        } else {
-                            onRequestPermission()
-                        }
-                    },
-                    onSpacesClick = onNavigateToSpaces,
-                    onQuickClick = onNavigateToTransactions,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .navigationBarsPadding()
-                        .padding(bottom = 78.dp)
-                )
-            }
         }
     }
+    }
+}
+
+@Composable
+private fun DashboardInlineQuickActionsRow(
+    isSyncing: Boolean,
+    onSyncClick: () -> Unit,
+    onSpacesClick: () -> Unit,
+    onTransactionsClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val haptic = LocalHapticFeedback.current
+    val glass = LocalGlassColors.current
+    val infiniteTransition = rememberInfiniteTransition(label = "inline_sync_spin")
+    val spinAngle by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart),
+        label = "inline_sync_angle"
+    )
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(BudgiSpace.XXL)
+            .liquidGlass(
+                tier = GlassTier.Base,
+                shape = RoundedCornerShape(BudgiRadius.Pill),
+                shadowEnabled = false
+            )
+            .padding(horizontal = BudgiSpace.Micro),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        InlineQuickActionItem(
+            icon = Icons.Default.Sync,
+            label = if (isSyncing) "Syncing" else "Sync",
+            iconModifier = if (isSyncing) Modifier.rotate(spinAngle) else Modifier,
+            active = isSyncing,
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onSyncClick()
+            },
+            modifier = Modifier.weight(1f)
+        )
+        Box(
+            modifier = Modifier
+                .width(1.dp)
+                .height(BudgiSpace.MD)
+                .background(glass.divider)
+        )
+        InlineQuickActionItem(
+            icon = Icons.Outlined.Groups,
+            label = "Spaces",
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onSpacesClick()
+            },
+            modifier = Modifier.weight(1f)
+        )
+        Box(
+            modifier = Modifier
+                .width(1.dp)
+                .height(BudgiSpace.MD)
+                .background(glass.divider)
+        )
+        InlineQuickActionItem(
+            icon = Icons.Default.Add,
+            label = "Activity",
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onTransactionsClick()
+            },
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun InlineQuickActionItem(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    iconModifier: Modifier = Modifier,
+    active: Boolean = false
+) {
+    Row(
+        modifier = modifier
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(BudgiRadius.Pill))
+            .clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(BudgiSpace.Micro, Alignment.CenterHorizontally)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .size(16.dp)
+                .then(iconModifier)
+        )
+        Text(
+            text = label,
+            style = BudgiType.CaptionStrong,
+            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground,
+            maxLines = 1
+        )
     }
 }
 
@@ -817,7 +908,10 @@ fun BudgetProgressCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .glassCard()
+            .liquidGlass(
+                tier = GlassTier.Base,
+                shape = RoundedCornerShape(BudgiRadius.Large)
+            )
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
@@ -825,11 +919,11 @@ fun BudgetProgressCard(
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 showDetailedBurn = !showDetailedBurn
             }
-            .padding(18.dp)
+            .padding(BudgiSpace.SM)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
         ) {
             // Top Row: Safe To Spend vs Spent Today (or Toggled Detail)
             Row(
@@ -837,49 +931,37 @@ fun BudgetProgressCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)) {
                     Text(
-                        text = if (showDetailedBurn) "Remaining Budget" else "Spent Today",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Medium,
-                            letterSpacing = 0.3.sp
-                        ),
+                        text = if (showDetailedBurn) "Remaining budget" else "Spent today",
+                        style = BudgiType.Caption,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
                         text = if (showDetailedBurn) "₹${"%,.0f".format(remainingBudget)}" else "₹${"%,.0f".format(spentToday)}",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.3).sp
-                        ),
+                        style = BudgiType.TitleNumeric,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                 }
 
                 Column(
                     horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                    verticalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)
                     ) {
                         Text(
-                            text = if (showDetailedBurn) "Burn Pace" else "Safe to Spend / Day",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.Medium,
-                                letterSpacing = 0.3.sp
-                            ),
+                            text = if (showDetailedBurn) "Daily pace" else "Safe daily spend",
+                            style = BudgiType.Caption,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Icon(
                             imageVector = Icons.Default.TouchApp,
-                            contentDescription = "Tap to toggle",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                            modifier = Modifier.size(12.dp)
+                            contentDescription = "Tap to switch view",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp)
                         )
                     }
                     Text(
@@ -888,11 +970,7 @@ fun BudgetProgressCard(
                         } else {
                             "₹${"%,.0f".format(safeToSpendDaily)}"
                         },
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.3).sp
-                        ),
+                        style = BudgiType.TitleNumeric,
                         color = if (showDetailedBurn && dailyBurnRate > safeToSpendDaily && safeToSpendDaily > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                     )
                 }
@@ -902,46 +980,29 @@ fun BudgetProgressCard(
                 progress = progress,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(4.dp)),
+                    .height(BudgiSpace.XS)
+                    .clip(RoundedCornerShape(BudgiRadius.Pill)),
                 color = color,
-                trackColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.3f)
+                trackColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.10f)
             )
 
-            // Bottom Row: Total Month progress & Burn Rate warning
+            // Bottom Row: Month progress & pace note (clean, zero emojis)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Month: ₹${"%,.0f".format(spent)} / ₹${"%,.0f".format(total)} (${(progress * 100).toInt()}%)",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Medium
-                    ),
+                    text = "₹${"%,.0f".format(spent)} / ₹${"%,.0f".format(total)} (${(progress * 100).toInt()}%)",
+                    style = BudgiType.CaptionNumeric,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                
-                if (dailyBurnRate > safeToSpendDaily && safeToSpendDaily > 0) {
-                    Text(
-                        text = "Spending ⚡ fast",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = MaterialTheme.colorScheme.error
-                    )
-                } else {
-                    Text(
-                        text = "Tap to flip breakdown ↻",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Medium
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
-                    )
-                }
+
+                Text(
+                    text = if (dailyBurnRate > safeToSpendDaily && safeToSpendDaily > 0) "Above pace" else "Tap for details",
+                    style = BudgiType.CaptionStrong,
+                    color = if (dailyBurnRate > safeToSpendDaily && safeToSpendDaily > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
@@ -985,18 +1046,18 @@ fun DailySpendingPatternCard(
     val hasSpend = weeklyTotal > 0.0
 
     val isDark = LocalIsDarkTheme.current
-    val cardBg = MaterialTheme.colorScheme.surface
-    val cardBorder = if (isDark) DarkColors.Border else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+    val glass = LocalGlassColors.current
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(cardBg)
-            .border(1.dp, cardBorder, RoundedCornerShape(22.dp))
-            .padding(18.dp)
+            .liquidGlass(
+                tier = GlassTier.Base,
+                shape = RoundedCornerShape(BudgiRadius.Large)
+            )
+            .padding(BudgiSpace.SM)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)) {
             // Header Row: Title & Pill Metric
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1005,14 +1066,17 @@ fun DailySpendingPatternCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS),
+                    modifier = Modifier.weight(1f)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f), CircleShape),
+                            .size(BudgiSpace.XL)
+                            .liquidGlass(
+                                tier = GlassTier.Recessed,
+                                shape = CircleShape,
+                                shadowEnabled = false
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -1025,37 +1089,26 @@ fun DailySpendingPatternCard(
 
                     Column {
                         Text(
-                            text = "Daily Spending Pattern",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
+                            text = "Daily spending",
+                            style = BudgiType.BodyStrong,
                             color = MaterialTheme.colorScheme.onBackground
                         )
                         Text(
-                            text = if (selectedDayIndex != null) "Tap bar to inspect • Tap to dismiss" else "Touch bars to inspect exact spend",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (selectedDayIndex != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                            text = if (selectedDayIndex != null) "Tap bar again to clear" else "Last 7 days",
+                            style = BudgiType.Caption,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
 
-                // Metric Pill Badge (Updates on Bar Selection)
+                // Metric Pill Badge
                 val activeItem = selectedDayIndex?.let { weeklyItems.getOrNull(it) }
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(
-                            if (activeItem != null || spentToday > 0) {
-                                if (isDark) Color(0xFF181C26) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f)
-                            } else if (isDark) DarkColors.SurfaceContainerHighest
-                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                        )
-                        .border(
-                            0.8.dp,
-                            if (activeItem != null || spentToday > 0) {
-                                if (isDark) Color(0xFF282D3C) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                            } else if (isDark) DarkColors.BorderStrong
-                            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
-                            RoundedCornerShape(12.dp)
+                        .liquidGlass(
+                            tier = GlassTier.Recessed,
+                            shape = RoundedCornerShape(BudgiRadius.Pill),
+                            shadowEnabled = false
                         )
                         .clickable {
                             if (selectedDayIndex != null) {
@@ -1063,7 +1116,7 @@ fun DailySpendingPatternCard(
                                 selectedDayIndex = null
                             }
                         }
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                        .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.XS)
                 ) {
                     Text(
                         text = if (activeItem != null) {
@@ -1071,13 +1124,10 @@ fun DailySpendingPatternCard(
                         } else if (spentToday > 0) {
                             "Today: ₹${"%,.0f".format(spentToday)}"
                         } else {
-                            "Avg: ₹${"%,.0f".format(dailyAvg)}/d"
+                            "Avg ₹${"%,.0f".format(dailyAvg)}/d"
                         },
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (activeItem != null || spentToday > 0) {
-                            if (isDark) Color.White else MaterialTheme.colorScheme.onSurface
-                        } else MaterialTheme.colorScheme.onSurfaceVariant
+                        style = BudgiType.CaptionNumeric,
+                        color = if (activeItem != null || spentToday > 0) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -1165,19 +1215,16 @@ fun DailySpendingPatternCard(
                                 ) {
                                     Text(
                                         text = "₹${"%,.0f".format(item.amount)}",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 9.sp,
-                                            fontWeight = FontWeight.Bold
-                                        ),
-                                        color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+                                        style = BudgiType.CaptionNumeric,
+                                        color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.padding(horizontal = BudgiSpace.Micro, vertical = 2.dp),
                                         maxLines = 1
                                     )
                                 }
                             }
 
                             if (!isSelected && !(selectedDayIndex == null && item.amount > 0 && (item.isToday || isPeak))) {
-                                Spacer(modifier = Modifier.height(20.dp))
+                                Spacer(modifier = Modifier.height(BudgiSpace.MD))
                             }
 
                             // The Bar with animated width, selection glow, and tactile touch feel
@@ -1189,46 +1236,32 @@ fun DailySpendingPatternCard(
                                         alpha = if (selectedDayIndex != null && !isSelected) 0.45f else 1.0f
                                         scaleX = if (isSelected) 1.05f else 1.0f
                                     }
-                                    .shadow(
-                                        elevation = if (isSelected) 8.dp else 0.dp,
-                                        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 3.dp, bottomEnd = 3.dp),
-                                        spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
-                                    )
-                                    .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 3.dp, bottomEnd = 3.dp))
+                                    .clip(RoundedCornerShape(topStart = BudgiRadius.Small, topEnd = BudgiRadius.Small, bottomStart = 4.dp, bottomEnd = 4.dp))
                                     .background(
                                         when {
                                             isSelected -> Brush.verticalGradient(
                                                 listOf(
                                                     MaterialTheme.colorScheme.primary,
-                                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)
+                                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
                                                 )
                                             )
-                                            !hasSpend -> SolidColor(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f))
+                                            !hasSpend -> SolidColor(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.12f))
                                             item.isToday -> SolidColor(MaterialTheme.colorScheme.primary)
-                                            isPeak -> SolidColor(MaterialTheme.colorScheme.primary.copy(alpha = 0.85f))
-                                            item.amount > 0 -> SolidColor(MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
-                                            else -> SolidColor(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
+                                            isPeak -> SolidColor(MaterialTheme.colorScheme.primary.copy(alpha = 0.80f))
+                                            item.amount > 0 -> SolidColor(MaterialTheme.colorScheme.primary.copy(alpha = 0.42f))
+                                            else -> SolidColor(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.10f))
                                         }
-                                    )
-                                    .border(
-                                        width = if (isSelected) 1.2.dp else 0.dp,
-                                        color = if (isSelected) Color.White.copy(alpha = 0.6f) else Color.Transparent,
-                                        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 3.dp, bottomEnd = 3.dp)
                                     )
                             )
 
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(BudgiSpace.Micro))
 
-                            // Day Label with interactive active color
+                            // Day Label
                             Text(
                                 text = item.label,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = if (isSelected || item.isToday) 11.sp else 10.sp
-                                ),
-                                fontWeight = if (isSelected || item.isToday) FontWeight.ExtraBold else FontWeight.Medium,
-                                color = if (isSelected) MaterialTheme.colorScheme.primary
-                                    else if (item.isToday) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant
+                                style = if (isSelected || item.isToday) BudgiType.CaptionStrong else BudgiType.Caption,
+                                color = if (isSelected || item.isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
                             )
                         }
                     }
@@ -1317,7 +1350,7 @@ fun DailySpendingPatternCard(
                             ) {
                                 Text(
                                     text = if (diffFromAvg > 0) "+$diffPct% vs avg" else if (diffFromAvg < 0) "$diffPct% vs avg" else "Exact avg",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                     fontWeight = FontWeight.Bold,
                                     color = if (diffFromAvg > 0) DarkColors.Amber else Color(0xFF1DBF81),
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
@@ -1505,71 +1538,29 @@ fun HomeScreenTotalBalanceCard(
         }
     }
 
-    // ── Full-Bleed Panoramic Container with Seamless Bottom Merge ──
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(
-                Brush.verticalGradient(
-                    colors = if (isDark) listOf(
-                        DarkColors.BgBase,
-                        DarkColors.BgSurface.copy(alpha = 0.75f),
-                        bgColor
-                    ) else listOf(
-                        Color(0xFFF8FAFC),
-                        Color(0xFFEEF2F6),
-                        bgColor
-                    )
-                )
-            )
-    ) {
-        // 1. Natural Minimal Topography Backdrop
-        BudGiTopographyBackdrop(
-            isDark = isDark,
-            modifier = Modifier
-                .fillMaxWidth()
-                .matchParentSize()
-        )
-
-        // 2. Seamless gradient transition that softly dissolves into Recent Activity below
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp)
-                .align(Alignment.BottomCenter)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color.Transparent,
-                            bgColor
-                        )
-                    )
-                )
-        )
-
-        // 3. Structured Content: Top Navigation Header + Master Titanium Card
+    val glass = LocalGlassColors.current
+    // Transparent container lets the root AmbientPreset.Dashboard key light shine directly behind the Hero card
+    Box(modifier = modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
         ) {
-            // ── Top Header Row: User Avatar & Greeting (Left) + Sync Badge & Notification Bell (Right) ──
+            // ── Top Header Row: Avatar & Greeting (Left) + Frosted Bell (Right) ──
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 2.dp),
+                    .heightIn(min = BudgiSpace.XXL),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Profile Avatar + Personal Greeting
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS),
+                    modifier = Modifier.weight(1f)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(46.dp)
+                            .size(BudgiSpace.XXL)
                             .clip(CircleShape)
                             .clickable {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -1584,7 +1575,7 @@ fun HomeScreenTotalBalanceCard(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .clip(CircleShape)
-                                    .border(1.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), CircleShape),
+                                    .border(1.dp, glass.elevated.borderTopLeft, CircleShape),
                                 contentScale = ContentScale.Crop,
                                 loading = {
                                     MoodAvatar(
@@ -1605,99 +1596,89 @@ fun HomeScreenTotalBalanceCard(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .clip(CircleShape)
-                                    .border(1.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), CircleShape)
+                                    .border(1.dp, glass.elevated.borderTopLeft, CircleShape)
                             )
                         }
-                        // Active status indicator dot
                         Box(
                             modifier = Modifier
                                 .size(12.dp)
                                 .align(Alignment.BottomEnd)
                                 .clip(CircleShape)
-                                .background(CategoryColors.Groceries)
-                                .border(2.dp, if (isDark) DarkColors.BgSurface else Color(0xFFF3F5FA), CircleShape)
+                                .background(if (isDark) DarkColors.Green else LightColors.Green)
+                                .border(2.dp, MaterialTheme.colorScheme.background, CircleShape)
                         )
                     }
 
-                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Column {
                         Text(
-                            text = "Welcome back,",
-                            style = MaterialTheme.typography.labelSmall,
+                            text = "Welcome back",
+                            style = BudgiType.Caption,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
                             text = state.user?.displayName?.ifBlank { "BudGi Member" } ?: "BudGi Member",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            style = BudgiType.TitleBold,
+                            color = MaterialTheme.colorScheme.onBackground,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
 
-                // Frosted Notification Bell with Unread Badge
-                Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(if (isDark) DarkColors.BgSurface.copy(alpha = 0.85f) else Color.White)
-                            .border(
-                                1.dp,
-                                if (isDark) DarkColors.Border else LightColors.Border,
-                                CircleShape
-                            )
-                            .clickable { onNavigateToNotifications() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Notifications,
-                            contentDescription = "Notifications",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(22.dp)
+                // Frosted Glass Notification Bell
+                GlassCircleButton(
+                    onClick = onNavigateToNotifications,
+                    tier = GlassTier.Base,
+                    modifier = Modifier.size(BudgiSpace.XXL)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Notifications,
+                        contentDescription = "Notifications",
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    if (unreadCount > 0) {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .align(Alignment.TopEnd)
+                                .offset(x = (-8).dp, y = 8.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.error)
+                                .border(1.5.dp, MaterialTheme.colorScheme.background, CircleShape)
                         )
-                        if (unreadCount > 0) {
-                            Box(
-                                modifier = Modifier
-                                    .size(10.dp)
-                                    .align(Alignment.TopEnd)
-                                    .offset(x = (-6).dp, y = 6.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.error)
-                                    .border(1.5.dp, MaterialTheme.colorScheme.surface, CircleShape)
-                            )
-                        }
                     }
+                }
             }
 
-            // ── Elevated Tactile Hard Plastic Bank Card (ISO-Standard True Payment Physical Card) ──
-            // ── Elevated Tactile Hard Plastic Bank Card (ISO-Standard True Payment Physical Card) ──
+            // ── Tier 1 Hero Bank Card (Grounded Smoked Slate-Glass Laminate) ──
+            val cardShape = RoundedCornerShape(BudgiRadius.Large)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(218.dp)
+                    .height(216.dp)
                     .shadow(
-                        elevation = if (isDark) 10.dp else 8.dp,
-                        shape = RoundedCornerShape(18.dp),
-                        spotColor = Color.Black.copy(alpha = if (isDark) 0.50f else 0.18f),
-                        ambientColor = Color.Black.copy(alpha = if (isDark) 0.30f else 0.10f)
+                        elevation = if (isDark) 14.dp else 12.dp,
+                        shape = cardShape,
+                        spotColor = Color.Black.copy(alpha = if (isDark) 0.58f else 0.22f),
+                        ambientColor = Color.Black.copy(alpha = if (isDark) 0.35f else 0.12f)
                     )
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(cardShape)
                     .background(
-                        if (isDark) Color(0xFF131722) else Color(0xFF1B2333)
+                        Brush.linearGradient(
+                            colors = listOf(glass.cardHeroTop, glass.cardHeroBottom)
+                        )
                     )
             ) {
-                // Tactile physical card surface overlays (Dual-tone laminated plastic edge, inner hairline lip & satin ambient sheen)
                 TactileCardSurface(isDark = isDark)
 
-                // Foreground Physical Card Content
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 20.dp, vertical = 18.dp),
+                        .padding(BudgiSpace.MD),
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                    // 1. Card Top Row: Real EMV Chip + Contactless Wave (Left) & Real Bank Identity (Right)
+                    // Top Row: EMV Chip + Contactless (Left) & Bank Identity (Right)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1705,224 +1686,159 @@ fun HomeScreenTotalBalanceCard(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
                         ) {
                             TactileEMVChip()
                             TactileContactlessWave()
                         }
 
-                        // Real Bank Name with authentic embossed silver foil style
                         Text(
                             text = realBankName,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White.copy(alpha = 0.90f),
-                            letterSpacing = 1.sp
+                            style = BudgiType.CaptionStrong,
+                            color = Color.White.copy(alpha = 0.88f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
 
-                    // 2. Card Center Zone: Balance Label & Big Tabular Balance (Left) + Velocity Capsules (Upper Right)
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Text(
-                                        text = "REMAINING ACCOUNT BALANCE",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 11.sp,
-                                            letterSpacing = 1.4.sp,
-                                            fontWeight = FontWeight.SemiBold
-                                        ),
-                                        color = Color.White.copy(alpha = 0.75f)
-                                    )
-                                    IconButton(
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            isBalanceVisible = !isBalanceVisible
-                                        },
-                                        modifier = Modifier.size(20.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = if (isBalanceVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                            contentDescription = "Toggle Balance",
-                                            tint = Color.White.copy(alpha = 0.70f),
-                                            modifier = Modifier.size(14.dp)
-                                        )
-                                    }
-                                }
-
-                                AnimatedContent(
-                                    targetState = isBalanceVisible,
-                                    transitionSpec = { fadeIn() togetherWith fadeOut() },
-                                    label = "hero_balance"
-                                ) { visible ->
-                                    if (visible) {
-                                        Text(
-                                            text = "$currencySymbol${"%,.2f".format(balanceAmount)}",
-                                            style = MaterialTheme.typography.displaySmall.copy(
-                                                fontSize = 28.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                letterSpacing = (-0.5).sp
-                                            ),
-                                            color = Color.White
-                                        )
-                                    } else {
-                                        Text(
-                                            text = "$currencySymbol ••••••••",
-                                            style = MaterialTheme.typography.displaySmall.copy(
-                                                fontSize = 28.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                letterSpacing = 2.sp
-                                            ),
-                                            color = Color.White
-                                        )
-                                    }
-                                }
-                            }
-
-                            // Right: Income & Expense velocity capsules arranged neatly in upper zone
-                            Column(
-                                horizontalAlignment = Alignment.End,
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(Color(0xFF10B981).copy(alpha = 0.18f))
-                                        .border(0.8.dp, Color(0xFF10B981).copy(alpha = 0.38f), RoundedCornerShape(8.dp))
-                                        .padding(horizontal = 9.dp, vertical = 4.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Filled.TrendingUp,
-                                            contentDescription = null,
-                                            tint = Color(0xFF34D399),
-                                            modifier = Modifier.size(11.dp)
-                                        )
-                                        Text(
-                                            text = if (isBalanceVisible) "+$currencySymbol ${"%,.0f".format(monthlyIncome)}" else "+$currencySymbol ••••",
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontSize = 10.5.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                letterSpacing = 0.3.sp
-                                            ),
-                                            color = Color(0xFF34D399),
-                                            maxLines = 1
-                                        )
-                                    }
-                                }
-
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(Color(0xFFEF4444).copy(alpha = 0.18f))
-                                        .border(0.8.dp, Color(0xFFEF4444).copy(alpha = 0.38f), RoundedCornerShape(8.dp))
-                                        .padding(horizontal = 9.dp, vertical = 4.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Filled.TrendingDown,
-                                            contentDescription = null,
-                                            tint = Color(0xFFF87171),
-                                            modifier = Modifier.size(11.dp)
-                                        )
-                                        Text(
-                                            text = if (isBalanceVisible) "-$currencySymbol ${"%,.0f".format(monthlyExpense)}" else "-$currencySymbol ••••",
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontSize = 10.5.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                letterSpacing = 0.3.sp
-                                            ),
-                                            color = Color(0xFFF87171),
-                                            maxLines = 1
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        // Authentic PAN Number (Masked 16-Digit Silk-Screen)
-                        Text(
-                            text = if (realAccountLast4 != null) "••••  ••••  ••••  $realAccountLast4" else "••••  ••••  ••••  ••••",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontSize = 12.5.sp,
-                                letterSpacing = 2.4.sp,
-                                fontWeight = FontWeight.Medium
-                            ),
-                            color = Color.White.copy(alpha = 0.65f)
-                        )
-                    }
-
-                    // 3. Card Bottom Row: Cardholder Name + Expiry (Left) & Network Logo (Right)
+                    // Center: Tabular Balance (Left) + Income/Expense Delta (Right)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(20.dp)
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)
                         ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)
+                            ) {
                                 Text(
-                                    text = "CARDHOLDER",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 8.sp,
-                                        letterSpacing = 1.2.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    ),
-                                    color = Color.White.copy(alpha = 0.50f)
+                                    text = "AVAILABLE BALANCE",
+                                    style = BudgiType.Overline,
+                                    color = Color.White.copy(alpha = 0.68f)
                                 )
+                                IconButton(
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        isBalanceVisible = !isBalanceVisible
+                                    },
+                                    modifier = Modifier.size(24.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (isBalanceVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                                        contentDescription = "Toggle balance visibility",
+                                        tint = Color.White.copy(alpha = 0.72f),
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+
+                            AnimatedContent(
+                                targetState = isBalanceVisible,
+                                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                                label = "hero_balance"
+                            ) { visible ->
                                 Text(
-                                    text = (state.user?.displayName?.ifBlank { "BUDGI MEMBER" } ?: "BUDGI MEMBER").uppercase(),
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        letterSpacing = 0.8.sp
-                                    ),
-                                    color = Color.White.copy(alpha = 0.90f),
+                                    text = if (visible) "$currencySymbol${"%,.2f".format(balanceAmount)}" else "$currencySymbol ••••••",
+                                    style = BudgiType.DisplayNumeric,
+                                    color = Color.White,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(
-                                    text = "VALID THRU",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 8.sp,
-                                        letterSpacing = 1.2.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    ),
-                                    color = Color.White.copy(alpha = 0.50f)
+                        }
+
+                        Spacer(modifier = Modifier.width(BudgiSpace.XS))
+
+                        Column(
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(BudgiSpace.Micro),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(BudgiRadius.Small))
+                                    .background(Color(0xFF1DBF81).copy(alpha = 0.16f))
+                                    .border(0.75.dp, Color(0xFF1DBF81).copy(alpha = 0.34f), RoundedCornerShape(BudgiRadius.Small))
+                                    .padding(horizontal = BudgiSpace.XS, vertical = BudgiSpace.Micro)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.TrendingUp,
+                                    contentDescription = null,
+                                    tint = Color(0xFF34D399),
+                                    modifier = Modifier.size(12.dp)
                                 )
                                 Text(
-                                    text = "08/29",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        letterSpacing = 0.8.sp
-                                    ),
-                                    color = Color.White.copy(alpha = 0.88f)
+                                    text = if (isBalanceVisible) "+$currencySymbol${"%,.0f".format(monthlyIncome)}" else "+$currencySymbol••••",
+                                    style = BudgiType.CaptionNumeric,
+                                    color = Color(0xFF34D399),
+                                    maxLines = 1
+                                )
+                            }
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(BudgiSpace.Micro),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(BudgiRadius.Small))
+                                    .background(Color(0xFFFF453A).copy(alpha = 0.16f))
+                                    .border(0.75.dp, Color(0xFFFF453A).copy(alpha = 0.34f), RoundedCornerShape(BudgiRadius.Small))
+                                    .padding(horizontal = BudgiSpace.XS, vertical = BudgiSpace.Micro)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.TrendingDown,
+                                    contentDescription = null,
+                                    tint = Color(0xFFF87171),
+                                    modifier = Modifier.size(12.dp)
+                                )
+                                Text(
+                                    text = if (isBalanceVisible) "-$currencySymbol${"%,.0f".format(monthlyExpense)}" else "-$currencySymbol••••",
+                                    style = BudgiType.CaptionNumeric,
+                                    color = Color(0xFFF87171),
+                                    maxLines = 1
                                 )
                             }
                         }
+                    }
 
-                        TactileCardNetworkLogo()
+                    // Bottom Row: Masked PAN + Cardholder/Expiry + Network Mark
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Bottom
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)) {
+                            Text(
+                                text = if (realAccountLast4 != null) "••••  ••••  ••••  $realAccountLast4" else "••••  ••••  ••••  ••••",
+                                style = BudgiType.CaptionNumeric.copy(
+                                    letterSpacing = 1.8.sp
+                                ),
+                                color = Color.White.copy(alpha = 0.72f)
+                            )
+                            Text(
+                                text = (state.user?.displayName?.ifBlank { "BUDGI MEMBER" } ?: "BUDGI MEMBER").uppercase(),
+                                style = BudgiType.CaptionStrong,
+                                color = Color.White.copy(alpha = 0.90f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
+                        ) {
+                            Text(
+                                text = "08/29",
+                                style = BudgiType.CaptionNumeric,
+                                color = Color.White.copy(alpha = 0.72f)
+                            )
+                            TactileCardNetworkLogo()
+                        }
                     }
                 }
             }
@@ -1935,7 +1851,7 @@ private fun TactileCardSurface(isDark: Boolean) {
     Canvas(modifier = Modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
-        val cornerPx = 18.dp.toPx()
+        val cornerPx = BudgiRadius.Large.toPx()
 
         // 1. Dual-tone tactile edge: Top & Left catch ambient light, Bottom & Right cast shadow
         val edgeBrush = Brush.linearGradient(
@@ -2298,9 +2214,6 @@ fun MicroSpendCatchUpCard(
         }
     }
 
-    val cardBg = if (isDark) Color(0xFF13161C) else MaterialTheme.colorScheme.surface
-    val cardBorder = if (isDark) Color(0xFF222630) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-
     if (showCategoryPicker) {
         CategoryEditDialog(
             transaction = currentTx,
@@ -2320,16 +2233,17 @@ fun MicroSpendCatchUpCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(cardBg)
-            .border(1.dp, cardBorder, RoundedCornerShape(18.dp))
-            .padding(14.dp)
+            .liquidGlass(
+                tier = GlassTier.Base,
+                shape = RoundedCornerShape(BudgiRadius.Large)
+            )
+            .padding(BudgiSpace.SM)
             .semantics(mergeDescendants = true) {
-                contentDescription = "Micro-Spend Catch-Up: ${unreviewedTransactions.size} transactions to categorize"
+                contentDescription = "Catch-up: ${unreviewedTransactions.size} transactions to categorize"
             }
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            // Header Row: Minimal Icon + Title + Queue Indicator + Dismiss / Nav
+        Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
+            // Header Row: Icon + Title + Queue Indicator + Nav/Dismiss
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -2337,21 +2251,23 @@ fun MicroSpendCatchUpCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS),
                     modifier = Modifier.weight(1f)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(32.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (isDark) Color(0xFF181C26) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
-                            .border(1.dp, if (isDark) Color(0xFF282D3C) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f), RoundedCornerShape(8.dp)),
+                            .size(BudgiSpace.LG)
+                            .liquidGlass(
+                                tier = GlassTier.Recessed,
+                                shape = RoundedCornerShape(BudgiRadius.Small),
+                                shadowEnabled = false
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.ReceiptLong,
                             contentDescription = null,
-                            tint = if (isDark) Color.White else MaterialTheme.colorScheme.onSurface,
+                            tint = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -2361,16 +2277,15 @@ fun MicroSpendCatchUpCard(
                         verticalArrangement = Arrangement.Center
                     ) {
                         Text(
-                            text = "Micro-Spend Catch-Up",
-                            style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.5.sp),
-                            fontWeight = FontWeight.Bold,
+                            text = "Quick categorize",
+                            style = BudgiType.BodyStrong,
                             color = MaterialTheme.colorScheme.onBackground,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "1-click smart triage • Learns vendor memory",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                            text = "Saves rule for future visits",
+                            style = BudgiType.Caption,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -2380,24 +2295,19 @@ fun MicroSpendCatchUpCard(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)
                 ) {
-                    // Queue Pill (BudGi Theme)
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                        border = androidx.compose.foundation.BorderStroke(0.6.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
-                    ) {
-                        Text(
-                            text = "${validIndex + 1}/${unreviewedTransactions.size}",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
+                    Text(
+                        text = "${validIndex + 1}/${unreviewedTransactions.size}",
+                        style = BudgiType.CaptionNumeric,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(BudgiRadius.Small))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+                            .padding(horizontal = BudgiSpace.XS, vertical = BudgiSpace.Micro),
+                        maxLines = 1,
+                        softWrap = false
+                    )
 
                     if (unreviewedTransactions.size > 1) {
                         IconButton(
@@ -2528,7 +2438,7 @@ fun MicroSpendCatchUpCard(
                         }
                         Text(
                             text = subtitleTag,
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -2578,7 +2488,7 @@ fun MicroSpendCatchUpCard(
                 Text(
                     text = "Confirm $predictedCategory (1-Click)",
                     fontWeight = FontWeight.Bold,
-                    fontSize = 12.5.sp,
+                    fontSize = 12.sp,
                     maxLines = 1,
                     softWrap = false
                 )
@@ -2600,7 +2510,7 @@ fun MicroSpendCatchUpCard(
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(
                     text = "OR CHOOSE ALTERNATIVE",
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 0.6.sp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, letterSpacing = 0.6.sp),
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                 )
@@ -2632,7 +2542,7 @@ fun MicroSpendCatchUpCard(
                         ) {
                             Text(
                                 text = label,
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (isDark) Color.White else MaterialTheme.colorScheme.onSurface,
                                 textAlign = TextAlign.Center,
@@ -2659,7 +2569,7 @@ fun MicroSpendCatchUpCard(
                     ) {
                         Text(
                             text = "+ More",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
                             textAlign = TextAlign.Center,
@@ -2685,7 +2595,7 @@ fun MicroSpendCatchUpCard(
                 ) {
                     Text(
                         text = confirmedMessage ?: "",
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         color = Color(0xFF34D399),
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
@@ -2785,7 +2695,7 @@ fun DashboardFloatingQuickBar(
                 )
                 Text(
                     text = if (isSyncing) "Syncing" else "Sync",
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -2844,7 +2754,7 @@ fun DashboardFloatingQuickBar(
                         }
                         Text(
                             text = "Spaces",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -2872,7 +2782,7 @@ fun DashboardFloatingQuickBar(
                     ) {
                         Text(
                             text = "Quick",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -2912,9 +2822,11 @@ fun ProfileSidebarDrawer(
     // Clean tokens blended directly with background color
     val drawerBg = MaterialTheme.colorScheme.background
     val drawerBorder = if (isDark) DarkColors.Border else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
-    val cardBg = if (isDark) DarkColors.BgElevated else MaterialTheme.colorScheme.surface
-    val cardBorder = if (isDark) DarkColors.Border else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f)
+    val glass = LocalGlassColors.current
+    val cardBg = glass.base.fillTop
+    val cardBorder = glass.base.borderTopLeft
 
+    val drawerShape = RoundedCornerShape(topEnd = BudgiRadius.Large, bottomEnd = BudgiRadius.Large)
     Box(
         modifier = Modifier
             .fillMaxHeight()
@@ -2934,26 +2846,17 @@ fun ProfileSidebarDrawer(
                     }
                 )
             }
-            .shadow(
-                elevation = 12.dp,
-                shape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp),
-                spotColor = Color.Black.copy(alpha = if (isDark) 0.45f else 0.10f),
-                ambientColor = Color.Black.copy(alpha = if (isDark) 0.35f else 0.05f)
-            )
-            .clip(RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp))
-            .background(drawerBg)
-            .border(
-                width = 1.dp,
-                color = drawerBorder,
-                shape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp)
+            .liquidGlass(
+                tier = GlassTier.Chrome,
+                shape = drawerShape
             )
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(BudgiSpace.SM),
+            verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
         ) {
             // ── 1. Top Bar: Identity + Close ──
             Row(
@@ -3075,7 +2978,7 @@ fun ProfileSidebarDrawer(
                                 Text(
                                     text = "🔥 ${state.user?.streak ?: 1}d",
                                     color = CategoryColors.Housing,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
@@ -3103,7 +3006,7 @@ fun ProfileSidebarDrawer(
             Text(
                 text = "Finances & Spaces",
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     letterSpacing = 0.5.sp
                 ),
                 fontWeight = FontWeight.SemiBold,
@@ -3141,7 +3044,7 @@ fun ProfileSidebarDrawer(
             Text(
                 text = "Security & Appearance",
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     letterSpacing = 0.5.sp
                 ),
                 fontWeight = FontWeight.SemiBold,
@@ -3202,7 +3105,7 @@ fun ProfileSidebarDrawer(
             Text(
                 text = "Help & Support",
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     letterSpacing = 0.5.sp
                 ),
                 fontWeight = FontWeight.SemiBold,
@@ -3250,7 +3153,7 @@ fun ProfileSidebarDrawer(
             Text(
                 text = "Account Actions",
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     letterSpacing = 0.5.sp
                 ),
                 fontWeight = FontWeight.SemiBold,
@@ -3451,7 +3354,7 @@ fun DrawerThemeSelector(
                     )
                     Text(
                         text = currentLabel,
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -3477,12 +3380,10 @@ fun DrawerThemeSelector(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 14.dp, end = 14.dp, bottom = 10.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (isDark) DarkColors.BgElevated else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-                    .border(
-                        0.8.dp,
-                        if (isDark) DarkColors.Border else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
-                        RoundedCornerShape(12.dp)
+                    .liquidGlass(
+                        tier = GlassTier.Recessed,
+                        shape = RoundedCornerShape(BudgiRadius.Medium),
+                        shadowEnabled = false
                     )
                     .padding(vertical = 4.dp)
             ) {
@@ -3572,7 +3473,7 @@ private fun ThemeOptionItem(
                 )
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -3642,7 +3543,7 @@ private fun DrawerToggleRow(
             )
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -3720,7 +3621,7 @@ private fun DrawerNavRow(
             )
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

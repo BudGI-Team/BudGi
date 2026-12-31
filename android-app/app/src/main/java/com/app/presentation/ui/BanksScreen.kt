@@ -115,7 +115,7 @@ fun BanksScreen(
                             Text(
                                 text = "TOTAL LIQUID BALANCE",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     letterSpacing = 1.2.sp,
                                     fontWeight = FontWeight.Bold
                                 ),
@@ -139,7 +139,7 @@ fun BanksScreen(
                                     Text(
                                         text = "LIVE PASSBOOK",
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 9.5.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             letterSpacing = 0.5.sp
                                         ),
@@ -176,7 +176,7 @@ fun BanksScreen(
                     Text(
                         text = "DETECTED LEDGER ACCOUNTS",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             letterSpacing = 1.2.sp,
                             fontWeight = FontWeight.Bold
                         ),
@@ -303,7 +303,7 @@ fun BanksScreen(
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = "100% on-device passbook. BudGi reconstructs balances directly from verified bank SMS alerts with zero net banking logins required.",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 lineHeight = 16.sp
                             )
@@ -373,7 +373,7 @@ private fun BankAccountCard(
                 )
                 Text(
                     text = "Last updated $lastUpdated",
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
                 )
             }
@@ -388,7 +388,7 @@ private fun BankAccountCard(
                     )
                     Text(
                         text = "Available",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }

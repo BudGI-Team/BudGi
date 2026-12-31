@@ -114,16 +114,16 @@ const LATEST_APK_URL = `https://github.com/${GITHUB_REPO}/releases/latest/downlo
 const RELEASES_PAGE_URL = `https://github.com/${GITHUB_REPO}/releases`;
 
 const APP_UPDATE_INFO = {
-  latestVersionCode: 10,
-  latestVersionName: '1.3.1',
+  latestVersionCode: 11,
+  latestVersionName: '1.4.0',
   minSupportedVersionCode: 1,
   forceUpdate: false,
   maintenance: false,
   apkUrl: LATEST_APK_URL,
-  apkChecksumSha256: '808c9b9da28e50430be95178126b823835b7f6fa9d9b9c1713ab62b52a479f82',
+  apkChecksumSha256: null,
   releasesUrl: RELEASES_PAGE_URL,
-  releaseNotes: '• Real-Time Available Balance: Hero Card displays exact available balance from latest bank SMS\n• Collaborative Spaces Stability: Resolved crash on space access with resilient offline fallback\n• Precision SMS Parsing: Multi-pattern extraction for masked/unmasked accounts and balances\n• Intelligent Merchant Intelligence: Zero telecom short-codes, clean contextual fallback naming\n• Word-Boundary Category Matching: Zero false positives across personal UPI VPAs\n• Bento Profile UI: Minimal, developer-grade screens adhering to Material 3 design tokens',
-  publishedAt: '2026-11-10T16:11:28Z',
+  releaseNotes: '• Frosted Liquid Glass Design System: 4-tier optical glass surfaces with dual-rim specular lighting and subtle etched frost\n• Strict 8-Point Grid & Concentric Radii: Consistent spacing, gutters, touch targets, and 64dp floating dock across all screens\n• Disciplined 4-Size Type Scale: Crisp 32/20/15/12sp hierarchy with tabular numerals and zero micro-text\n• Unified Context-Aware Ambient Lighting: Route-aware dual-temperature atmosphere with health-reactive budget glow\n• Dashboard Hierarchy Upgrade: Grounded hero card with inline quick actions, filter paired with analytics, and cleaner transaction rows\n• Theme & Visual Polish: Fixed manual dark/light toggle inconsistencies and removed distracting wobble loops and emoji clutter',
+  publishedAt: '2026-12-31T16:07:00Z',
 };
 
 const getAppConfig = asyncHandler(async (_req, res) => {

@@ -100,7 +100,7 @@ fun ProfileScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
@@ -113,8 +113,8 @@ fun ProfileScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .statusBarsPadding(),
-                contentPadding = PaddingValues(top = 16.dp, bottom = Dimens.bottomDockHeight + 24.dp, start = 20.dp, end = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
+                contentPadding = PaddingValues(top = BudgiSpace.SM, bottom = BudgiSpace.DockClearance, start = BudgiSpace.SM, end = BudgiSpace.SM),
+                verticalArrangement = Arrangement.spacedBy(BudgiSpace.MD)
             ) {
                 // Top Bar: Back Button & Title "Profile"
                 item {
@@ -226,7 +226,7 @@ fun ProfileScreen(
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
                                 text = displayName,
-                                style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
+                                style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onBackground
                             )
@@ -262,7 +262,7 @@ fun ProfileScreen(
                             ) {
                                 Text(
                                     text = "MEMBER SINCE",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                                     letterSpacing = 0.5.sp
@@ -294,7 +294,7 @@ fun ProfileScreen(
                             ) {
                                 Text(
                                     text = "ACCOUNT TYPE",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                                     letterSpacing = 0.5.sp
@@ -327,7 +327,7 @@ fun ProfileScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
                             text = "SETTINGS",
-                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                             letterSpacing = 1.sp,
@@ -394,7 +394,7 @@ fun ProfileScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
                             text = "SUPPORT",
-                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                             letterSpacing = 1.sp,

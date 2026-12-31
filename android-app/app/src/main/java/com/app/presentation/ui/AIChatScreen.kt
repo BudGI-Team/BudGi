@@ -105,20 +105,17 @@ fun AIChatScreen(
                     actionIconContentColor = MaterialTheme.colorScheme.onSurface
                 ),
                 navigationIcon = {
-                    val isDark = LocalIsDarkTheme.current
                     IconButton(onClick = onBack) {
                         Box(
                             modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(if (isDark) DarkColors.BgElevated else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                                .border(0.8.dp, if (isDark) DarkColors.Border else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f), CircleShape),
+                                .size(BudgiSpace.XL)
+                                .liquidGlass(tier = GlassTier.Base, shape = CircleShape, shadowEnabled = false),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Back",
-                                tint = MaterialTheme.colorScheme.onSurface,
+                                tint = MaterialTheme.colorScheme.onBackground,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -150,7 +147,7 @@ fun AIChatScreen(
                             }
                             Text(
                                 subtitle,
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -158,15 +155,12 @@ fun AIChatScreen(
                 },
                 actions = {
                     if (uiState.messages.isNotEmpty()) {
-                        val isDark = LocalIsDarkTheme.current
                         var showDeleteDialog by remember { mutableStateOf(false) }
                         IconButton(onClick = { showDeleteDialog = true }) {
                             Box(
                                 modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(if (isDark) DarkColors.BgElevated else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                                    .border(0.8.dp, if (isDark) DarkColors.Border else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f), CircleShape),
+                                    .size(BudgiSpace.XL)
+                                    .liquidGlass(tier = GlassTier.Base, shape = CircleShape, shadowEnabled = false),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
@@ -255,20 +249,26 @@ fun AIChatScreen(
             val density = androidx.compose.ui.platform.LocalDensity.current
             val isImeOpen = WindowInsets.ime.getBottom(density) > 0
 
-            // Input bar
-            Surface(
+            // Frosted Chrome Input Bar
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
                     .imePadding()
-                    .padding(bottom = if (isImeOpen) 0.dp else 68.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 0.dp,
-                shadowElevation = 0.dp
+                    .padding(
+                        start = BudgiSpace.SM,
+                        end = BudgiSpace.SM,
+                        top = BudgiSpace.XS,
+                        bottom = if (isImeOpen) BudgiSpace.XS else BudgiSpace.DockClearance - BudgiSpace.MD
+                    )
+                    .liquidGlass(
+                        tier = GlassTier.Chrome,
+                        shape = RoundedCornerShape(BudgiRadius.Large)
+                    )
             ) {
                 Row(
                     modifier = Modifier
-                        .padding(horizontal = Dimens.paddingMedium, vertical = 10.dp)
+                        .padding(horizontal = BudgiSpace.XS, vertical = BudgiSpace.XS)
                         .fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -278,20 +278,27 @@ fun AIChatScreen(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth(),
-                        placeholder = { Text("Ask about spending, budgets, or projections...", color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                        shape = RoundedCornerShape(20.dp),
+                        textStyle = BudgiType.Body,
+                        placeholder = {
+                            Text(
+                                "Ask about spending, budgets, or trends...",
+                                style = BudgiType.Body,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
+                        shape = RoundedCornerShape(BudgiRadius.Medium),
                         maxLines = 4,
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.15f),
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                            focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            focusedContainerColor = glassFillColor(GlassTier.Recessed),
+                            unfocusedContainerColor = Color.Transparent,
+                            focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+                            unfocusedBorderColor = Color.Transparent,
+                            focusedTextColor = MaterialTheme.colorScheme.onBackground,
+                            unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
                             cursorColor = MaterialTheme.colorScheme.primary
                         )
                     )
-                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.width(BudgiSpace.XS))
                     FilledIconButton(
                         onClick = {
                             if (inputText.isNotBlank() && !uiState.isLoading) {
@@ -300,13 +307,13 @@ fun AIChatScreen(
                             }
                         },
                         enabled = inputText.isNotBlank() && !uiState.isLoading,
-                        modifier = Modifier.size(48.dp),
+                        modifier = Modifier.size(BudgiSpace.XXL),
                         shape = CircleShape,
                         colors = IconButtonDefaults.filledIconButtonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = Color.White,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
                             disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
-                            disabledContentColor = Color.White.copy(alpha = 0.50f)
+                            disabledContentColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.45f)
                         )
                     ) {
                         Icon(
@@ -359,24 +366,19 @@ private fun ChatBubble(
         }
 
         val bubbleShape = if (isUser) {
-            RoundedCornerShape(topStart = 18.dp, topEnd = 4.dp, bottomStart = 18.dp, bottomEnd = 18.dp)
+            RoundedCornerShape(
+                topStart = BudgiRadius.Medium,
+                topEnd = BudgiSpace.Micro,
+                bottomStart = BudgiRadius.Medium,
+                bottomEnd = BudgiRadius.Medium
+            )
         } else {
-            RoundedCornerShape(topStart = 4.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 18.dp)
-        }
-
-        val bubbleBg = if (isUser) {
-            if (isDark) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
-            else MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-        } else {
-            if (isDark) DarkColors.BgElevated
-            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-        }
-
-        val bubbleBorder = if (isUser) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-        } else {
-            if (isDark) DarkColors.Border
-            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f)
+            RoundedCornerShape(
+                topStart = BudgiSpace.Micro,
+                topEnd = BudgiRadius.Medium,
+                bottomStart = BudgiRadius.Medium,
+                bottomEnd = BudgiRadius.Medium
+            )
         }
 
         Box(
@@ -390,10 +392,13 @@ private fun ChatBubble(
                         }
                     )
                 }
-                .clip(bubbleShape)
-                .background(bubbleBg)
-                .border(0.8.dp, bubbleBorder, bubbleShape)
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .liquidGlass(
+                    tier = if (isUser) GlassTier.Elevated else GlassTier.Base,
+                    shape = bubbleShape,
+                    accentTint = if (isUser) MaterialTheme.colorScheme.primary else null,
+                    shadowEnabled = false
+                )
+                .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.XS + BudgiSpace.Micro)
         ) {
             if (message.isLoading) {
                 TypingDotsAnimation()
@@ -564,7 +569,7 @@ private fun EmptyStateHint(onSuggestionClick: (String) -> Unit = {}) {
         Text(
             text = "Suggested Questions",
             style = MaterialTheme.typography.labelMedium.copy(
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 letterSpacing = 0.5.sp
             ),
             fontWeight = FontWeight.SemiBold,
@@ -607,12 +612,9 @@ private fun EmptyStateHint(onSuggestionClick: (String) -> Unit = {}) {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onSuggestionClick(text)
                     },
-                    shape = RoundedCornerShape(14.dp),
-                    color = if (isDark) DarkColors.BgElevated else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.40f),
-                    border = androidx.compose.foundation.BorderStroke(
-                        0.8.dp,
-                        if (isDark) DarkColors.Border else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f)
-                    ),
+                    shape = RoundedCornerShape(BudgiRadius.Medium),
+                    color = glassFillColor(GlassTier.Base),
+                    border = glassBorderStroke(GlassTier.Base),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -665,17 +667,17 @@ fun CopilotActionCard(
     val isDark = LocalIsDarkTheme.current
     val haptic = LocalHapticFeedback.current
 
-    val cardBg = if (isDark) DarkColors.BgSurface else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-    val cardBorder = if (isDark) DarkColors.Border else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-    val telemetryBg = if (isDark) DarkColors.BgElevated else MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)
+    val cardBg = glassFillColor(GlassTier.Base)
+    val cardBorder = glassBorderStroke(GlassTier.Base)
+    val telemetryBg = glassFillColor(GlassTier.Recessed)
 
     Card(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(BudgiRadius.Medium),
         colors = CardDefaults.cardColors(containerColor = cardBg),
-        border = androidx.compose.foundation.BorderStroke(0.8.dp, cardBorder),
+        border = cardBorder,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 8.dp)
+            .padding(top = BudgiSpace.XS)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             // Header Row: Icon + Title + Action Pill
@@ -727,7 +729,7 @@ fun CopilotActionCard(
                 ) {
                     Text(
                         text = if (isExecuted) "APPLIED" else "AGENT ACTION",
-                        fontSize = 9.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (isExecuted) Color(0xFF10B981) else MaterialTheme.colorScheme.onSurfaceVariant,
                         letterSpacing = 0.5.sp
@@ -778,7 +780,7 @@ fun CopilotActionCard(
                                         textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("➔", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("➔", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     Spacer(modifier = Modifier.width(6.dp))
                                 }
                                 Text(
@@ -997,7 +999,7 @@ fun MarkdownText(text: String, textColor: Color) {
             val line = lines[i]
             when {
                 line.startsWith("# ") -> {
-                    withStyle(style = SpanStyle(fontWeight = FontWeight.Bold, fontSize = 22.sp, color = textColor)) {
+                    withStyle(style = SpanStyle(fontWeight = FontWeight.Bold, fontSize = 20.sp, color = textColor)) {
                         append(line.substring(2))
                     }
                 }
@@ -1007,7 +1009,7 @@ fun MarkdownText(text: String, textColor: Color) {
                     }
                 }
                 line.startsWith("### ") -> {
-                    withStyle(style = SpanStyle(fontWeight = FontWeight.Bold, fontSize = 18.sp, color = textColor)) {
+                    withStyle(style = SpanStyle(fontWeight = FontWeight.Bold, fontSize = 20.sp, color = textColor)) {
                         append(line.substring(4))
                     }
                 }

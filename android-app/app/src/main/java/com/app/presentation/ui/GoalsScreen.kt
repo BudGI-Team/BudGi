@@ -165,9 +165,9 @@ fun GoalsScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .nestedScroll(nestedScrollConnection)
-                    .padding(horizontal = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                contentPadding = PaddingValues(top = 8.dp, bottom = Dimens.bottomDockHeight + 84.dp)
+                    .padding(horizontal = BudgiSpace.SM),
+                verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM),
+                contentPadding = PaddingValues(top = BudgiSpace.XS, bottom = BudgiSpace.DockClearance + BudgiSpace.Header)
             ) {
                 // ── Hero Concentric Progress Rings Chart (Reference Image 2) ──
                 item {
@@ -403,18 +403,14 @@ private fun GoalItemCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(Dimens.cardCornerRadius))
-            .background(MaterialTheme.colorScheme.surface)
-            .border(
-                0.8.dp,
-                if (isCompleted) DarkColors.Green.copy(alpha = 0.4f)
-                else if (isDark) DarkColors.Border
-                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                RoundedCornerShape(Dimens.cardCornerRadius)
+            .liquidGlass(
+                tier = GlassTier.Base,
+                shape = RoundedCornerShape(BudgiRadius.Large),
+                accentTint = if (isCompleted) DarkColors.Green else null
             )
-            .padding(18.dp)
+            .padding(BudgiSpace.SM)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)) {
             // Top Row: Category Icon, Title, Status & Menu
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -459,7 +455,7 @@ private fun GoalItemCard(
                                 ) {
                                     Text(
                                         text = "DONE",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                         fontWeight = FontWeight.Bold,
                                         color = DarkColors.Green
                                     )
@@ -1324,7 +1320,7 @@ private fun AddSavingsDialog(
                         ) {
                             Text(
                                 text = "+₹$presetVal",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )

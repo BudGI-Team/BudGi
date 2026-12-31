@@ -5,23 +5,24 @@ import androidx.compose.material3.Shapes
 import androidx.compose.ui.unit.dp
 
 /**
- * BudGi Shapes — Liquid Glass / Water-Drop Pill aesthetic.
- * High-radius pill shapes for cards, buttons, inputs — creating
- * a smooth, organic, water-drop feel throughout the UI.
+ * BudGi Shapes — Concentric 8-Point Radius System.
+ *
+ * Nested surfaces obey: outerRadius = innerRadius + padding.
+ * Example: a 24.dp Hero container with 8.dp padding houses a 16.dp inner plate.
  */
-val BudgiShapes = Shapes(
-    extraSmall = RoundedCornerShape(12.dp),   // Chips, tags, badges
-    small = RoundedCornerShape(16.dp),        // Small cards, inputs
-    medium = RoundedCornerShape(20.dp),       // Standard cards
-    large = RoundedCornerShape(24.dp),        // Hero cards, glass panels
-    extraLarge = RoundedCornerShape(32.dp),   // Full-width banners, modals
-)
-
-// Additional shape constants for the liquid glass aesthetic
 object BudgiRadius {
-    val Small = 12.dp      // Chips, tags, badges
-    val Medium = 16.dp     // Inputs, small cards
-    val Large = 20.dp      // Cards, dialogs
-    val ExtraLarge = 24.dp // Hero cards, glass panels
-    val Pill = 9999.dp     // Pills, FABs, bottom nav, buttons
+    val Small = 8.dp       // Badges, tooltips, inner metric chips, progress bars
+    val Medium = 16.dp     // Standard cards, inputs, inner glass plates, list rows
+    val Large = 24.dp      // Hero cards, dialogs, drawers, bottom sheets
+    val ExtraLarge = 24.dp // Alias aligned to 8pt concentric scale
+    val Dock = 32.dp       // Floating bottom dock (exact half of 64.dp height)
+    val Pill = 9999.dp     // Primary pill CTAs, chips, segmented controls, avatars
 }
+
+val BudgiShapes = Shapes(
+    extraSmall = RoundedCornerShape(BudgiRadius.Small),   // 8.dp
+    small = RoundedCornerShape(BudgiRadius.Medium),       // 16.dp
+    medium = RoundedCornerShape(BudgiRadius.Medium),      // 16.dp
+    large = RoundedCornerShape(BudgiRadius.Large),        // 24.dp
+    extraLarge = RoundedCornerShape(BudgiRadius.Large),   // 24.dp
+)

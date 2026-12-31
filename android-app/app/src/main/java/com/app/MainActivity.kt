@@ -43,7 +43,14 @@ import com.app.domain.repository.AuthRepository
 import com.app.presentation.ui.FinanceAppRoot
 import com.app.presentation.ui.BudGiLogo
 import com.app.presentation.ui.bouncyClick
+import com.app.presentation.ui.theme.AmbientPreset
 import com.app.presentation.ui.theme.AppTheme
+import com.app.presentation.ui.theme.BudgiAmbientCanvas
+import com.app.presentation.ui.theme.BudgiRadius
+import com.app.presentation.ui.theme.BudgiSpace
+import com.app.presentation.ui.theme.BudgiType
+import com.app.presentation.ui.theme.GlassTier
+import com.app.presentation.ui.theme.liquidGlass
 import androidx.compose.material3.MaterialTheme
 import com.app.data.local.TokenManager
 import dagger.hilt.android.AndroidEntryPoint
@@ -383,107 +390,77 @@ fun LockedScreen(
         onUnlockClick()
     }
 
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-
-    Box(
+    BudgiAmbientCanvas(
+        preset = AmbientPreset.Auth,
         modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .drawBehind {
-                // Bottom-left cyan ambient light (signature unified atmosphere)
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            Color(0xFF0284C7).copy(alpha = if (isDark) 0.18f else 0.07f),
-                            Color.Transparent
-                        ),
-                        center = Offset(0f, size.height),
-                        radius = size.width * 0.95f
-                    ),
-                    radius = size.width * 0.95f,
-                    center = Offset(0f, size.height)
-                )
-                // Bottom-right warm amber ambient light (signature unified atmosphere)
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            Color(0xFFEA580C).copy(alpha = if (isDark) 0.14f else 0.05f),
-                            Color.Transparent
-                        ),
-                        center = Offset(size.width, size.height),
-                        radius = size.width * 0.95f
-                    ),
-                    radius = size.width * 0.95f,
-                    center = Offset(size.width, size.height)
-                )
-            }
-            .statusBarsPadding()
-            .navigationBarsPadding(),
-        contentAlignment = Alignment.Center
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(horizontal = 32.dp)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding(),
+            contentAlignment = Alignment.Center
         ) {
-            // Minimal BudGi Logo
-            BudGiLogo(iconSize = 64.dp, showText = false)
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = "BudGi Locked",
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Bold
-            )
-
-            Spacer(modifier = Modifier.height(40.dp))
-
-            // Clean Minimal Fingerprint Target (WhatsApp / Google Pay style)
-            Box(
-                modifier = Modifier
-                    .size(68.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surface)
-                    .border(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                        shape = CircleShape
-                    )
-                    .bouncyClick(scaleDown = 0.90f) {
-                        onUnlockClick()
-                    },
-                contentAlignment = Alignment.Center
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier.padding(horizontal = BudgiSpace.LG)
             ) {
-                Icon(
-                    imageVector = Icons.Default.Fingerprint,
-                    contentDescription = "Unlock BudGi",
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(36.dp)
-                )
-            }
+                // Minimal BudGi Logo
+                BudGiLogo(iconSize = BudgiSpace.Header, showText = false)
 
-            Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(BudgiSpace.SM))
 
-            Text(
-                text = "Touch the fingerprint sensor",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(36.dp))
-
-            TextButton(
-                onClick = onUnlockClick,
-                shape = RoundedCornerShape(20.dp)
-            ) {
                 Text(
-                    text = "Unlock with Device PIN",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold
+                    text = "BudGi Locked",
+                    style = BudgiType.TitleBold,
+                    color = MaterialTheme.colorScheme.onBackground
                 )
+
+                Spacer(modifier = Modifier.height(BudgiSpace.XL))
+
+                // Frosted Glass Fingerprint Target
+                Box(
+                    modifier = Modifier
+                        .size(BudgiSpace.Header + BudgiSpace.XS)
+                        .liquidGlass(
+                            tier = GlassTier.Elevated,
+                            shape = CircleShape
+                        )
+                        .bouncyClick(scaleDown = 0.92f) {
+                            onUnlockClick()
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Fingerprint,
+                        contentDescription = "Unlock BudGi",
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(BudgiSpace.LG)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(BudgiSpace.SM))
+
+                Text(
+                    text = "Touch the fingerprint sensor",
+                    style = BudgiType.Body,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Spacer(modifier = Modifier.height(BudgiSpace.LG))
+
+                TextButton(
+                    onClick = onUnlockClick,
+                    shape = RoundedCornerShape(BudgiRadius.Pill),
+                    modifier = Modifier.heightIn(min = BudgiSpace.XXL)
+                ) {
+                    Text(
+                        text = "Unlock with Device PIN",
+                        style = BudgiType.BodyStrong,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
         }
     }

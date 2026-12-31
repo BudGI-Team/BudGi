@@ -145,9 +145,9 @@ fun BudgetScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .nestedScroll(nestedScrollConnection)
-                    .padding(horizontal = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp),
-                contentPadding = PaddingValues(top = 4.dp, bottom = Dimens.bottomDockHeight + 76.dp)
+                    .padding(horizontal = BudgiSpace.SM),
+                verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM),
+                contentPadding = PaddingValues(top = BudgiSpace.XS, bottom = BudgiSpace.DockClearance + BudgiSpace.Header)
             ) {
                 // ── Monthly Budget Card with Circular Progress ──
                 item {
@@ -158,20 +158,17 @@ fun BudgetScreen(
                 }
 
                 item {
-                    val isDark = LocalIsDarkTheme.current
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(44.dp)
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(if (isDark) DarkColors.BgElevated else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
-                            .border(
-                                width = 0.8.dp,
-                                color = if (isDark) DarkColors.Border else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
-                                shape = RoundedCornerShape(22.dp)
+                            .height(BudgiSpace.XXL)
+                            .liquidGlass(
+                                tier = GlassTier.Recessed,
+                                shape = RoundedCornerShape(BudgiRadius.Pill),
+                                shadowEnabled = false
                             )
-                            .padding(4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                            .padding(BudgiSpace.Micro),
+                        horizontalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)
                     ) {
                         listOf("Categories", "Spending").forEachIndexed { index, title ->
                             val isSelected = selectedTab == index
@@ -179,18 +176,14 @@ fun BudgetScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxHeight()
-                                    .clip(RoundedCornerShape(18.dp))
                                     .then(
                                         if (isSelected) {
-                                            Modifier.background(
-                                                Brush.horizontalGradient(
-                                                    listOf(
-                                                        MaterialTheme.colorScheme.primary,
-                                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
-                                                    )
-                                                )
+                                            Modifier.liquidGlass(
+                                                tier = GlassTier.Elevated,
+                                                shape = RoundedCornerShape(BudgiRadius.Pill),
+                                                shadowEnabled = false
                                             )
-                                        } else Modifier
+                                        } else Modifier.clip(RoundedCornerShape(BudgiRadius.Pill))
                                     )
                                     .clickable(
                                         interactionSource = remember { MutableInteractionSource() },
@@ -203,9 +196,8 @@ fun BudgetScreen(
                             ) {
                                 Text(
                                     text = title,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                                    style = if (isSelected) BudgiType.BodyStrong else BudgiType.BodyMedium,
+                                    color = if (isSelected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -318,39 +310,36 @@ private fun MonthlyBudgetOverviewCard(totalBudget: Double, totalSpent: Double) {
     val percentage = (progress * 100).roundToInt()
 
     val primaryColor = MaterialTheme.colorScheme.primary
-    val accentColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.70f)
-
-    val isDark = LocalIsDarkTheme.current
-    val cardBg = if (isDark) DarkColors.BgElevated else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
-    val cardBorder = if (isDark) DarkColors.Border else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(cardBg)
-            .border(
-                width = 0.8.dp,
-                color = cardBorder,
-                shape = RoundedCornerShape(24.dp)
+            .liquidGlass(
+                tier = GlassTier.Elevated,
+                shape = RoundedCornerShape(BudgiRadius.Large),
+                accentTint = primaryColor
             )
-            .padding(20.dp)
+            .padding(BudgiSpace.MD)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(primaryColor.copy(alpha = 0.2f)),
+                            .size(BudgiSpace.LG)
+                            .liquidGlass(
+                                tier = GlassTier.Recessed,
+                                shape = CircleShape,
+                                accentTint = primaryColor,
+                                shadowEnabled = false
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -361,40 +350,34 @@ private fun MonthlyBudgetOverviewCard(totalBudget: Double, totalSpent: Double) {
                         )
                     }
                     Text(
-                        text = "Monthly Budget",
-                        style = MaterialTheme.typography.labelMedium,
+                        text = "Monthly budget",
+                        style = BudgiType.CaptionStrong,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
-                Row(
-                    verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = "₹ ${"%,.0f".format(displaySpent)}",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold,
+                        text = "₹${"%,.0f".format(displaySpent)}",
+                        style = BudgiType.DisplayNumeric,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = if (hasBudget) "/ ₹ ${"%,.0f".format(displayBudget)}" else "/ No limit set",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 2.dp)
+                        text = if (hasBudget) "of ₹${"%,.0f".format(displayBudget)} limit" else "No limit set",
+                        style = BudgiType.Caption,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
             // Circular Progress Meter
             Box(
-                modifier = Modifier.size(68.dp),
+                modifier = Modifier.size(72.dp),
                 contentAlignment = Alignment.Center
             ) {
-                val trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+                val trackColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.12f)
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    val strokeW = 7.dp.toPx()
-                    // Track
+                    val strokeW = 8.dp.toPx()
                     drawArc(
                         color = trackColor,
                         startAngle = -90f,
@@ -402,11 +385,8 @@ private fun MonthlyBudgetOverviewCard(totalBudget: Double, totalSpent: Double) {
                         useCenter = false,
                         style = Stroke(width = strokeW, cap = StrokeCap.Round)
                     )
-                    // Progress
                     drawArc(
-                        brush = Brush.sweepGradient(
-                            listOf(primaryColor, accentColor, primaryColor)
-                        ),
+                        color = primaryColor,
                         startAngle = -90f,
                         sweepAngle = 360f * progress,
                         useCenter = false,
@@ -415,8 +395,7 @@ private fun MonthlyBudgetOverviewCard(totalBudget: Double, totalSpent: Double) {
                 }
                 Text(
                     text = "$percentage%",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.ExtraBold,
+                    style = BudgiType.BodyNumeric,
                     color = MaterialTheme.colorScheme.onBackground
                 )
             }
@@ -436,24 +415,17 @@ private fun CategoryBudgetCard(
     val categoryColor = getCategoryColor(budget.category)
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
-    val isDark = LocalIsDarkTheme.current
-    val cardBg = if (isDark) DarkColors.BgElevated else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-    val cardBorder = if (isDark) DarkColors.Border else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
-
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(cardBg)
-            .border(
-                0.8.dp,
-                cardBorder,
-                RoundedCornerShape(20.dp)
+            .liquidGlass(
+                tier = GlassTier.Base,
+                shape = RoundedCornerShape(BudgiRadius.Medium)
             )
             .clickable { showDeleteConfirm = true }
-            .padding(16.dp)
+            .padding(BudgiSpace.SM)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -461,32 +433,24 @@ private fun CategoryBudgetCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    horizontalArrangement = Arrangement.spacedBy(BudgiSpace.SM),
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(categoryColor.copy(alpha = 0.15f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = getCategoryIcon(budget.category),
-                            contentDescription = null,
-                            tint = categoryColor,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                    CategoryBadgeIcon(
+                        category = budget.category,
+                        size = BudgiSpace.XL,
+                        iconSize = 20.dp,
+                        shape = RoundedCornerShape(BudgiRadius.Small)
+                    )
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = budget.category,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
+                            style = BudgiType.BodyStrong,
                             color = MaterialTheme.colorScheme.onBackground
                         )
                         Text(
-                            text = "₹ ${"%,.0f".format(budget.spentAmount)} / ₹ ${"%,.0f".format(budget.effectiveLimit)}",
-                            style = MaterialTheme.typography.bodySmall,
+                            text = "₹${"%,.0f".format(budget.spentAmount)} / ₹${"%,.0f".format(budget.effectiveLimit)}",
+                            style = BudgiType.CaptionNumeric,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -494,18 +458,17 @@ private fun CategoryBudgetCard(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)
                 ) {
                     Text(
                         text = "$percentage%",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
+                        style = BudgiType.BodyNumeric,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Icon(
                         imageVector = Icons.Default.ChevronRight,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -550,21 +513,14 @@ private fun EmptyBudgetsCard(
     onAddClick: () -> Unit,
     onAutoCalibrateClick: () -> Unit = {}
 ) {
-    val isDark = LocalIsDarkTheme.current
-    val cardBg = if (isDark) DarkColors.BgElevated else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-    val cardBorder = if (isDark) DarkColors.Border else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
-
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(cardBg)
-            .border(
-                0.8.dp,
-                cardBorder,
-                RoundedCornerShape(20.dp)
+            .liquidGlass(
+                tier = GlassTier.Base,
+                shape = RoundedCornerShape(BudgiRadius.Large)
             )
-            .padding(24.dp),
+            .padding(BudgiSpace.MD),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -741,43 +697,14 @@ fun AddBudgetDialog(
             decorFitsSystemWindows = false
         )
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .statusBarsPadding()
-                .navigationBarsPadding()
-        ) {
-            // Subtle ambient glows
+        BudgiAmbientCanvas(preset = AmbientPreset.Budget) {
             Box(
                 modifier = Modifier
-                    .size(280.dp)
-                    .offset(x = (-60).dp, y = (-40).dp)
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                                Color.Transparent
-                            )
-                        )
-                    )
-            )
-            Box(
-                modifier = Modifier
-                    .size(320.dp)
-                    .align(Alignment.BottomEnd)
-                    .offset(x = 80.dp, y = 60.dp)
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.secondary.copy(alpha = 0.10f),
-                                Color.Transparent
-                            )
-                        )
-                    )
-            )
-
-            val scrollState = rememberScrollState()
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+            ) {
+                val scrollState = rememberScrollState()
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -1016,7 +943,7 @@ fun AddBudgetDialog(
                                             color = if (isSelected) option.tint else MaterialTheme.colorScheme.onSurface,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
-                                            fontSize = 11.sp
+                                            fontSize = 12.sp
                                         )
                                     }
                                 }
@@ -1179,8 +1106,9 @@ fun AddBudgetDialog(
                     }
                 )
 
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(BudgiSpace.LG))
             }
+        }
         }
     }
 }

@@ -118,6 +118,7 @@ fun SpaceDetailScreen(
 
     WalletoBackground {
         Scaffold(
+            containerColor = Color.Transparent,
             topBar = {
                 CenterAlignedTopAppBar(
                     title = {
@@ -431,7 +432,7 @@ fun SpaceDetailScreen(
                                                     Text(
                                                         text = statusTitle,
                                                         style = MaterialTheme.typography.labelSmall.copy(
-                                                            fontSize = 11.sp,
+                                                            fontSize = 12.sp,
                                                             letterSpacing = 1.2.sp,
                                                             fontWeight = FontWeight.Bold
                                                         ),
@@ -539,7 +540,7 @@ fun SpaceDetailScreen(
                                         Text(
                                             text = "LEDGER & EXPENSES (${expenses.size})",
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                fontSize = 11.sp,
+                                                fontSize = 12.sp,
                                                 letterSpacing = 1.2.sp,
                                                 fontWeight = FontWeight.Bold
                                             ),
@@ -701,7 +702,7 @@ fun SpaceDetailScreen(
                                                                 Text(
                                                                     text = "SETTLED",
                                                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold),
+                                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
                                                                     color = DarkColors.Green
                                                                 )
                                                             }
@@ -810,7 +811,7 @@ fun SpaceDetailScreen(
                                                 Text(
                                                     text = "TOTAL SHARED SAVINGS",
                                                     style = MaterialTheme.typography.labelSmall.copy(
-                                                        fontSize = 11.sp,
+                                                        fontSize = 12.sp,
                                                         letterSpacing = 1.2.sp,
                                                         fontWeight = FontWeight.Bold
                                                     ),
@@ -903,7 +904,7 @@ fun SpaceDetailScreen(
                                         Text(
                                             text = "SHARED GOALS (${goals.size})",
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                fontSize = 11.sp,
+                                                fontSize = 12.sp,
                                                 letterSpacing = 1.2.sp,
                                                 fontWeight = FontWeight.Bold
                                             ),
@@ -1020,7 +1021,7 @@ fun SpaceDetailScreen(
                                                             Text(
                                                                 text = "SYNCING",
                                                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
                                                                 color = MaterialTheme.colorScheme.onErrorContainer
                                                             )
                                                         }
@@ -1033,7 +1034,7 @@ fun SpaceDetailScreen(
                                                             Text(
                                                                 text = "REACHED",
                                                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
                                                                 color = DarkColors.Green
                                                             )
                                                         }
@@ -1126,7 +1127,7 @@ fun SpaceDetailScreen(
                                         Text(
                                             text = "SPACE INVITE CODE",
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                fontSize = 11.sp,
+                                                fontSize = 12.sp,
                                                 letterSpacing = 1.2.sp,
                                                 fontWeight = FontWeight.Bold
                                             ),
@@ -1213,7 +1214,7 @@ fun SpaceDetailScreen(
                                     Text(
                                         text = "MEMBERS & BALANCES (${effectiveMembers.size})",
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             letterSpacing = 1.2.sp,
                                             fontWeight = FontWeight.Bold
                                         ),
@@ -1282,7 +1283,7 @@ fun SpaceDetailScreen(
                                                         Text(
                                                             text = if (member.role == "OWNER") "OWNER" else "MEMBER",
                                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold),
+                                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
                                                             color = if (member.role == "OWNER") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                                         )
                                                     }
@@ -1309,7 +1310,7 @@ fun SpaceDetailScreen(
                                                     )
                                                     Text(
                                                         text = "gets back",
-                                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                                         color = DarkColors.Green
                                                     )
                                                 }
@@ -1322,7 +1323,7 @@ fun SpaceDetailScreen(
                                                     )
                                                     Text(
                                                         text = "owes group",
-                                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                                         color = DarkColors.Red
                                                     )
                                                 }

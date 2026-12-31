@@ -177,7 +177,7 @@ fun AccountScreen(
                             Text(
                                 "⚡ ${streakCount}d streak",
                                 color = MaterialTheme.colorScheme.primary,
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -357,7 +357,7 @@ fun AccountScreen(
                     Text(
                         text = "AVATAR ARCHETYPE",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.5.sp,
+                            fontSize = 12.sp,
                             letterSpacing = 1.2.sp,
                             fontWeight = FontWeight.Bold
                         ),
@@ -417,7 +417,7 @@ fun AccountScreen(
                                 }
                                 Text(
                                     text = label,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -430,7 +430,7 @@ fun AccountScreen(
                 Text(
                     text = "PERSONAL IDENTITY",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         letterSpacing = 1.2.sp,
                         fontWeight = FontWeight.Bold
                     ),
@@ -525,7 +525,7 @@ fun AccountScreen(
                 Text(
                     text = "LEDGER & REGIONAL PREFERENCES",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         letterSpacing = 1.2.sp,
                         fontWeight = FontWeight.Bold
                     ),
@@ -578,7 +578,7 @@ fun AccountScreen(
                                     ) {
                                         Text(
                                             text = label,
-                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                             color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                                         )
@@ -611,7 +611,7 @@ fun AccountScreen(
                 Text(
                     text = "CONTACT CREDENTIALS",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         letterSpacing = 1.2.sp,
                         fontWeight = FontWeight.Bold
                     ),

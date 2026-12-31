@@ -53,6 +53,7 @@ fun InviteMemberScreen(
 
     WalletoBackground {
         Scaffold(
+            containerColor = Color.Transparent,
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
                 TopAppBar(
@@ -175,7 +176,7 @@ fun InviteMemberScreen(
                                         Text(
                                             text = "INVITE CODE",
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                fontSize = 9.sp,
+                                                fontSize = 12.sp,
                                                 letterSpacing = 1.8.sp,
                                                 fontWeight = FontWeight.Bold
                                             ),

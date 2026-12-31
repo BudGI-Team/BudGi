@@ -28,8 +28,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.app.R
-import com.app.presentation.ui.theme.DarkColors
-import com.app.presentation.ui.theme.Dimens
+import com.app.presentation.ui.theme.AmbientPreset
+import com.app.presentation.ui.theme.BillabongFont
+import com.app.presentation.ui.theme.BudgiAmbientCanvas
+import com.app.presentation.ui.theme.BudgiSpace
+import com.app.presentation.ui.theme.BudgiType
+import com.app.presentation.ui.theme.GlassTier
+import com.app.presentation.ui.theme.LocalIsDarkTheme
+import com.app.presentation.ui.theme.liquidGlass
 import kotlinx.coroutines.delay
 
 /**
@@ -135,137 +141,76 @@ fun AnimatedSplashScreen(onSplashComplete: () -> Unit) {
         label = "text_y"
     )
 
-    val primaryColor = MaterialTheme.colorScheme.primary
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val baseBg = MaterialTheme.colorScheme.background
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(baseBg),
-        contentAlignment = Alignment.Center
+    BudgiAmbientCanvas(
+        preset = AmbientPreset.Auth,
+        extraCenterGlowAlpha = ambientAlpha
     ) {
-        // ── Layer 1: Natural Cinematic Depth ──────────────────────────────────
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val cx = size.width / 2f
-            val cy = size.height / 2f - 24.dp.toPx()
-            val maxRadius = size.width * 0.85f
-
-            // Bottom-left cyan ambient light
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFF0284C7).copy(alpha = (if (isDark) 0.20f else 0.08f) * ambientAlpha),
-                        Color.Transparent
-                    ),
-                    center = Offset(0f, size.height),
-                    radius = size.width * 0.95f
-                ),
-                radius = size.width * 0.95f,
-                center = Offset(0f, size.height)
-            )
-            // Bottom-right warm amber ambient light
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFFEA580C).copy(alpha = (if (isDark) 0.16f else 0.06f) * ambientAlpha),
-                        Color.Transparent
-                    ),
-                    center = Offset(size.width, size.height),
-                    radius = size.width * 0.95f
-                ),
-                radius = size.width * 0.95f,
-                center = Offset(size.width, size.height)
-            )
-
-            // Center brand bloom
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colorStops = arrayOf(
-                        0.0f to primaryColor.copy(alpha = (if (isDark) 0.18f else 0.08f) * ambientAlpha),
-                        0.40f to primaryColor.copy(alpha = (if (isDark) 0.06f else 0.02f) * ambientAlpha),
-                        0.85f to Color.Transparent
-                    ),
-                    center = Offset(cx, cy),
-                    radius = maxRadius
-                ),
-                radius = maxRadius,
-                center = Offset(cx, cy)
-            )
-        }
-
-        // ── Layer 2: Hero Emblem & Brand Typography ─────────────────
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier = Modifier
-                .offset(y = (-16).dp)
-                .graphicsLayer {
-                    scaleX = logoScale
-                    scaleY = logoScale
-                    alpha = logoAlpha
-                }
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
         ) {
-            // Standalone Hero Emblem
-            Box(
-                modifier = Modifier
-                    .size(92.dp)
-                    .shadow(
-                        elevation = 16.dp,
-                        shape = CircleShape,
-                        spotColor = Color.Black.copy(alpha = 0.45f),
-                        ambientColor = Color.Black.copy(alpha = 0.25f)
-                    )
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surface)
-                    .border(
-                        width = 1.dp,
-                        color = if (isDark) Color.White.copy(alpha = 0.15f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                        shape = CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.budgi_logo),
-                    contentDescription = "BudGi Logo",
-                    modifier = Modifier
-                        .size(86.dp)
-                        .clip(CircleShape)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Typographic Hierarchy (Confident, clean brand identity)
+            // ── Hero Emblem & Brand Typography ─────────────────
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.graphicsLayer {
-                    alpha = textAlpha
-                    translationY = textTranslationY
-                }
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier
+                    .offset(y = (-16).dp)
+                    .graphicsLayer {
+                        scaleX = logoScale
+                        scaleY = logoScale
+                        alpha = logoAlpha
+                    }
             ) {
-                Text(
-                    text = "BudGi",
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        fontFamily = com.app.presentation.ui.theme.BillabongFont,
-                        fontWeight = FontWeight.Normal,
-                        letterSpacing = 0.5.sp,
-                        fontSize = 44.sp
-                    ),
-                    color = MaterialTheme.colorScheme.onBackground
-                )
+                // Standalone Frosted Glass Emblem Disc
+                Box(
+                    modifier = Modifier
+                        .size(96.dp)
+                        .liquidGlass(
+                            tier = GlassTier.Elevated,
+                            shape = CircleShape
+                        )
+                        .padding(BudgiSpace.Micro),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.budgi_logo),
+                        contentDescription = "BudGi Logo",
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape)
+                    )
+                }
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(BudgiSpace.MD))
 
-                Text(
-                    text = "Financial Intelligence",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        letterSpacing = 1.2.sp
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                // Typographic Hierarchy (Billabong brand wordmark + Caption tagline)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.graphicsLayer {
+                        alpha = textAlpha
+                        translationY = textTranslationY
+                    }
+                ) {
+                    Text(
+                        text = "BudGi",
+                        style = BudgiType.Display.copy(
+                            fontFamily = BillabongFont,
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 44.sp,
+                            lineHeight = 48.sp,
+                            letterSpacing = 0.5.sp
+                        ),
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+
+                    Spacer(modifier = Modifier.height(BudgiSpace.XS))
+
+                    Text(
+                        text = "Financial Intelligence",
+                        style = BudgiType.Overline,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }

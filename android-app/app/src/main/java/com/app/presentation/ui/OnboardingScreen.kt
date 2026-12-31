@@ -234,39 +234,10 @@ fun OnboardingScreen(
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val baseBg = MaterialTheme.colorScheme.background
 
-    // Atmospheric background with ambient corner glow (adaptive dark/light)
+    // Inherits the single root BudgiAmbientCanvas(AmbientPreset.Auth) from AppNavigation
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(baseBg)
-            .drawBehind {
-                // Bottom-left cyan ambient light
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            Color(0xFF0284C7).copy(alpha = if (isDark) 0.20f else 0.08f),
-                            Color.Transparent
-                        ),
-                        center = Offset(0f, size.height),
-                        radius = size.width * 0.95f
-                    ),
-                    radius = size.width * 0.95f,
-                    center = Offset(0f, size.height)
-                )
-                // Bottom-right warm amber ambient light
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            Color(0xFFEA580C).copy(alpha = if (isDark) 0.16f else 0.06f),
-                            Color.Transparent
-                        ),
-                        center = Offset(size.width, size.height),
-                        radius = size.width * 0.95f
-                    ),
-                    radius = size.width * 0.95f,
-                    center = Offset(size.width, size.height)
-                )
-            }
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding(),
@@ -588,7 +559,7 @@ private fun StepWelcomeGateway(
         Text(
             text = "Walk With",
             style = MaterialTheme.typography.headlineLarge.copy(
-                fontSize = 38.sp,
+                fontSize = 32.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onBackground
             )
@@ -633,7 +604,7 @@ private fun StepWelcomeGateway(
                 Text(
                     "Walk with BudGi",
                     color = if (isDark) Color.Black else Color.White,
-                    fontSize = 16.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.width(10.dp))
@@ -729,12 +700,12 @@ private fun StepWelcomeGateway(
                 modifier = Modifier.padding(bottom = 24.dp),
                 horizontalArrangement = Arrangement.Center
             ) {
-                Text("Already have an account? ", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+                Text("Already have an account? ", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp)
                 Text(
                     "Log In",
                     color = if (isDark) Color(0xFF38BDF8) else Color(0xFF0284C7),
                     fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
+                    fontSize = 15.sp,
                     modifier = Modifier.clickable { onNavigateToLogin() }
                 )
             }
@@ -768,7 +739,7 @@ private fun StepEmail(
         Text(
             text = "Enter Your Email:",
             style = MaterialTheme.typography.headlineMedium.copy(
-                fontSize = 28.sp,
+                fontSize = 32.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
             )
@@ -805,7 +776,7 @@ private fun StepEmail(
                     modifier = Modifier.weight(1f),
                     textStyle = TextStyle(
                         color = MaterialTheme.colorScheme.onBackground,
-                        fontSize = 16.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.Normal
                     ),
                     cursorBrush = SolidColor(Color(0xFF38BDF8)),
@@ -814,7 +785,7 @@ private fun StepEmail(
                     singleLine = true,
                     decorationBox = { innerTextField ->
                         if (email.isEmpty()) {
-                            Text("john.doe@example.com", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f), fontSize = 16.sp)
+                            Text("john.doe@example.com", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f), fontSize = 15.sp)
                         }
                         innerTextField()
                     }
@@ -850,7 +821,7 @@ private fun StepEmail(
                     Text(
                         domain,
                         color = MaterialTheme.colorScheme.onBackground,
-                        fontSize = 14.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -896,7 +867,7 @@ private fun StepPassword(
         Text(
             text = "Create Password:",
             style = MaterialTheme.typography.headlineMedium.copy(
-                fontSize = 28.sp,
+                fontSize = 32.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
             )
@@ -940,7 +911,7 @@ private fun StepPassword(
                     modifier = Modifier.weight(1f),
                     textStyle = TextStyle(
                         color = MaterialTheme.colorScheme.onBackground,
-                        fontSize = 16.sp
+                        fontSize = 15.sp
                     ),
                     visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     cursorBrush = SolidColor(Color(0xFF38BDF8)),
@@ -949,7 +920,7 @@ private fun StepPassword(
                     singleLine = true,
                     decorationBox = { innerTextField ->
                         if (password.isEmpty()) {
-                            Text("Enter password", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f), fontSize = 16.sp)
+                            Text("Enter password", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f), fontSize = 15.sp)
                         }
                         innerTextField()
                     }
@@ -1005,7 +976,7 @@ private fun StepFirstName(
         Text(
             text = "Your First Name:",
             style = MaterialTheme.typography.titleMedium.copy(
-                fontSize = 18.sp,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1019,7 +990,7 @@ private fun StepFirstName(
                 Text(
                     text = firstName.ifBlank { "" },
                     style = MaterialTheme.typography.headlineLarge.copy(
-                        fontSize = 42.sp,
+                        fontSize = 32.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onBackground
                     )
@@ -1088,7 +1059,7 @@ private fun StepLastName(
         Text(
             text = "Your Last Name:",
             style = MaterialTheme.typography.titleMedium.copy(
-                fontSize = 18.sp,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1102,7 +1073,7 @@ private fun StepLastName(
                 Text(
                     text = lastName.ifBlank { "" },
                     style = MaterialTheme.typography.headlineLarge.copy(
-                        fontSize = 42.sp,
+                        fontSize = 32.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onBackground
                     )
@@ -1176,7 +1147,7 @@ private fun StepUsername(
         Text(
             text = "Choose a Username",
             style = MaterialTheme.typography.titleMedium.copy(
-                fontSize = 18.sp,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1193,7 +1164,7 @@ private fun StepUsername(
             Text(
                 text = "@",
                 style = MaterialTheme.typography.headlineLarge.copy(
-                    fontSize = 36.sp,
+                    fontSize = 32.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -1206,7 +1177,7 @@ private fun StepUsername(
                     onUsernameChange("@$sanitized")
                 },
                 textStyle = MaterialTheme.typography.headlineLarge.copy(
-                    fontSize = 36.sp,
+                    fontSize = 32.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onBackground
                 ),
@@ -1225,13 +1196,13 @@ private fun StepUsername(
 
         // Live availability badge
         if (isOwnUsername) {
-            Text("✓ Your current username", color = Color(0xFF34D399), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text("✓ Your current username", color = Color(0xFF34D399), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         } else if (available == true) {
-            Text("✓ Available", color = Color(0xFF34D399), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text("✓ Available", color = Color(0xFF34D399), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         } else if (error != null) {
-            Text(error, color = Color(0xFFF87171), fontSize = 14.sp)
+            Text(error, color = Color(0xFFF87171), fontSize = 15.sp)
         } else if (clean.length >= 3) {
-            Text("✓ Valid handle format", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+            Text("✓ Valid handle format", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp)
         }
 
         Spacer(modifier = Modifier.weight(1f))
@@ -1312,7 +1283,7 @@ private fun StepDateOfBirth(
         Text(
             text = "Your Date of Birth",
             style = MaterialTheme.typography.headlineMedium.copy(
-                fontSize = 26.sp,
+                fontSize = 32.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
             )
@@ -1323,7 +1294,7 @@ private fun StepDateOfBirth(
         Text(
             text = "Used to calibrate your financial life-stage and retirement projections.",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 13.sp,
+            fontSize = 15.sp,
             textAlign = TextAlign.Center,
             lineHeight = 18.sp
         )
@@ -1341,7 +1312,7 @@ private fun StepDateOfBirth(
             Text(
                 text = "${day.toString().padStart(2, '0')} ${months[(month - 1).coerceIn(0, 11)]} $year • $age years old",
                 color = Color(0xFF38BDF8),
-                fontSize = 14.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.Bold
             )
         }
@@ -1368,7 +1339,7 @@ private fun StepDateOfBirth(
                 Text(
                     text = "DAY",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp
                 )
@@ -1407,7 +1378,7 @@ private fun StepDateOfBirth(
                     Text(
                         text = day.toString().padStart(2, '0'),
                         color = if (isDark) Color.White else Color(0xFF0F172A),
-                        fontSize = 30.sp,
+                        fontSize = 32.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
                 }
@@ -1437,7 +1408,7 @@ private fun StepDateOfBirth(
                 Text(
                     text = "MONTH",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp
                 )
@@ -1476,7 +1447,7 @@ private fun StepDateOfBirth(
                     Text(
                         text = months[(month - 1).coerceIn(0, 11)],
                         color = if (isDark) Color.White else Color(0xFF0F172A),
-                        fontSize = 28.sp,
+                        fontSize = 32.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
                 }
@@ -1506,7 +1477,7 @@ private fun StepDateOfBirth(
                 Text(
                     text = "YEAR",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp
                 )
@@ -1545,7 +1516,7 @@ private fun StepDateOfBirth(
                     Text(
                         text = "$year",
                         color = if (isDark) Color.White else Color(0xFF0F172A),
-                        fontSize = 28.sp,
+                        fontSize = 32.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
                 }
@@ -1633,7 +1604,7 @@ private fun StepProfileAvatar(
         Text(
             text = "Choose your profile picture",
             style = MaterialTheme.typography.headlineMedium.copy(
-                fontSize = 24.sp,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
             )
@@ -1679,7 +1650,7 @@ private fun StepProfileAvatar(
         Text(
             text = userName,
             style = MaterialTheme.typography.titleMedium.copy(
-                fontSize = 18.sp,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
             )
@@ -1690,7 +1661,7 @@ private fun StepProfileAvatar(
         Text(
             text = "Personalize your financial identity across your spaces.",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 13.sp,
+            fontSize = 15.sp,
             textAlign = TextAlign.Center
         )
 
@@ -1729,7 +1700,7 @@ private fun StepCurrencyAndTarget(
         Text(
             text = "Set Monthly Target",
             style = MaterialTheme.typography.headlineMedium.copy(
-                fontSize = 24.sp,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground
             )
@@ -1821,7 +1792,7 @@ private fun StepCurrencyAndTarget(
                     Text(
                         "${amount.toInt() / 1000}k",
                         color = MaterialTheme.colorScheme.onBackground,
-                        fontSize = 13.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -1923,8 +1894,8 @@ private fun StepStreakPassportAward(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("BUDGI TREASURY PASSPORT", color = Color(0xFF38BDF8), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                    Text("SERIES 2026", color = Color.White.copy(alpha = 0.4f), fontSize = 10.sp)
+                    Text("BUDGI TREASURY PASSPORT", color = Color(0xFF38BDF8), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text("SERIES 2026", color = Color.White.copy(alpha = 0.4f), fontSize = 12.sp)
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1936,13 +1907,13 @@ private fun StepStreakPassportAward(
                         Text(
                             text = "$firstName $lastName".ifBlank { "BudGi Explorer" },
                             color = Color.White,
-                            fontSize = 16.sp,
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = username.ifBlank { "@explorer" },
                             color = Color.White.copy(alpha = 0.6f),
-                            fontSize = 13.sp
+                            fontSize = 15.sp
                         )
                     }
                 }
@@ -1951,20 +1922,20 @@ private fun StepStreakPassportAward(
                     Text(
                         text = "DOB: $dateOfBirth",
                         color = Color.White.copy(alpha = 0.7f),
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Medium
                     )
                     Text(
                         text = "TARGET: ${if (currency == "INR") "₹" else "$"}${monthlyTarget.toInt()}/mo",
                         color = Color(0xFF38BDF8),
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("CURRENCY: $currency", color = Color.White.copy(alpha = 0.5f), fontSize = 11.sp)
-                    Text("#BG-2026-8492", color = Color.White.copy(alpha = 0.5f), fontSize = 11.sp)
+                    Text("CURRENCY: $currency", color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp)
+                    Text("#BG-2026-8492", color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp)
                 }
             }
         }
@@ -2000,7 +1971,7 @@ private fun StepStreakPassportAward(
                     Text(
                         text = label,
                         color = MaterialTheme.colorScheme.onBackground,
-                        fontSize = 10.5.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -2075,7 +2046,7 @@ private fun StepSmsPermissionActivation(
                 Text(
                     text = "Allow \"BudGi\" to detect Bank SMS for automated tracking?",
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontSize = 17.sp,
+                        fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground
                     ),
@@ -2087,7 +2058,7 @@ private fun StepSmsPermissionActivation(
                 Text(
                     text = "BudGi uses on-device SMS parsing to track expenses automatically. 100% private, zero cloud exposure.",
                     style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 13.sp,
+                        fontSize = 15.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     ),
                     textAlign = TextAlign.Center,
@@ -2117,7 +2088,7 @@ private fun StepSmsPermissionActivation(
                     Text(
                         "Continue with Manual Entry",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 13.sp
+                        fontSize = 15.sp
                     )
                 }
             }

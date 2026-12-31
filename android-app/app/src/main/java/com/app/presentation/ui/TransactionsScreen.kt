@@ -164,7 +164,7 @@ fun TransactionsScreen(
     }
 
     val isExpanded = windowSizeClass.widthSizeClass == WindowWidthSizeClass.Expanded
-    val horizontalPadding = if (isExpanded) 32.dp else 20.dp
+    val horizontalPadding = if (isExpanded) BudgiSpace.LG else BudgiSpace.SM
 
     // Categories with "All" first
     val categories = remember(transactions) {
@@ -349,26 +349,26 @@ fun TransactionsScreen(
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         floatingActionButton = {
             FloatingActionButton(
                 onClick = {
                     haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                     showActionSheet = true
                 },
-                modifier = Modifier.padding(bottom = Dimens.bottomDockHeight + 12.dp),
-                shape = RoundedCornerShape(Dimens.buttonCornerRadius),
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp)
+                modifier = Modifier.padding(bottom = BudgiSpace.DockClearance - BudgiSpace.SM),
+                shape = RoundedCornerShape(BudgiRadius.Pill),
+                containerColor = if (isDark) DarkColors.TextPrimary else LightColors.TextPrimary,
+                contentColor = if (isDark) DarkColors.BgBase else Color.White,
+                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(horizontal = BudgiSpace.SM),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)
                 ) {
                     Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Text("Add", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                    Text("Add", style = BudgiType.BodyStrong)
                 }
             }
         }
@@ -378,68 +378,60 @@ fun TransactionsScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
                 .statusBarsPadding()
-                .padding(top = 10.dp)
+                .padding(top = BudgiSpace.XS)
         ) {
             // ── Clean Header Row ──
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = horizontalPadding, vertical = 6.dp),
+                    .heightIn(min = BudgiSpace.Header)
+                    .padding(horizontal = horizontalPadding),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = "Activity",
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.ExtraBold,
+                        style = BudgiType.TitleBold,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
                         text = "${filteredTransactions.size} transactions",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = BudgiType.Caption,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
                 ) {
-                    // Export CSV Button
-                    IconButton(
+                    GlassCircleButton(
                         onClick = {
                             haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                             exportLauncher.launch("budgi_transactions_${java.time.LocalDate.now()}.csv")
                         },
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surface)
-                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), CircleShape)
+                        tier = GlassTier.Base,
+                        modifier = Modifier.size(BudgiSpace.XL)
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.FileDownload,
-                            contentDescription = "Export to CSV",
-                            tint = MaterialTheme.colorScheme.onSurface,
+                            contentDescription = "Export CSV",
+                            tint = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.size(18.dp)
                         )
                     }
 
-                    // Clear Activity Button
                     if (transactions.isNotEmpty()) {
-                        IconButton(
+                        GlassCircleButton(
                             onClick = { showClearConfirmDialog = true },
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
-                                )
+                            tier = GlassTier.Base,
+                            accentTint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(BudgiSpace.XL)
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.DeleteOutline,
-                                contentDescription = "Clear All Activity",
+                                contentDescription = "Clear all activity",
                                 tint = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -460,106 +452,89 @@ fun TransactionsScreen(
                 Column {
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    // ── Dynamic Cash Flow Quick Summary Card ──
+                    // ── Dynamic Cash Flow Quick Summary Card (Frosted Elevated Glass) ──
+            val glass = LocalGlassColors.current
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = horizontalPadding)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .border(
-                        0.8.dp,
-                        if (isDark) DarkColors.Border else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                        RoundedCornerShape(20.dp)
+                    .liquidGlass(
+                        tier = GlassTier.Elevated,
+                        shape = RoundedCornerShape(BudgiRadius.Large)
                     )
-                    .padding(vertical = 14.dp, horizontal = 16.dp)
+                    .padding(BudgiSpace.SM)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Total Spent
                     Column(
                         modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = "↓ Spent",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = CategoryColors.Food
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "Spent",
+                            style = BudgiType.CaptionStrong,
+                            color = if (isDark) DarkColors.Red else LightColors.Red
+                        )
                         Text(
                             text = "₹${"%,.0f".format(totalSpent)}",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            style = BudgiType.BodyNumeric,
+                            color = MaterialTheme.colorScheme.onBackground,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
 
-                    // Divider
                     Box(
                         modifier = Modifier
                             .width(1.dp)
-                            .height(30.dp)
-                            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f))
+                            .height(BudgiSpace.LG)
+                            .background(glass.divider)
                     )
 
-                    // Total Income
                     Column(
                         modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = "↑ Income",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = CategoryColors.Groceries
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "Income",
+                            style = BudgiType.CaptionStrong,
+                            color = if (isDark) DarkColors.Green else LightColors.Green
+                        )
                         Text(
                             text = "₹${"%,.0f".format(totalIncome)}",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            style = BudgiType.BodyNumeric,
+                            color = MaterialTheme.colorScheme.onBackground,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
 
-                    // Divider
                     Box(
                         modifier = Modifier
                             .width(1.dp)
-                            .height(30.dp)
-                            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f))
+                            .height(BudgiSpace.LG)
+                            .background(glass.divider)
                     )
 
-                    // Net Flow
                     Column(
                         modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)
                     ) {
                         Text(
-                            text = "Net Flow",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
+                            text = "Net flow",
+                            style = BudgiType.CaptionStrong,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        val netColor = if (netCashFlow >= 0) DarkColors.Green else MaterialTheme.colorScheme.error
+                        val netColor = if (netCashFlow >= 0) (if (isDark) DarkColors.Green else LightColors.Green) else MaterialTheme.colorScheme.error
                         val netSign = if (netCashFlow >= 0) "+" else "-"
                         Text(
                             text = "$netSign₹${"%,.0f".format(kotlin.math.abs(netCashFlow))}",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.ExtraBold,
+                            style = BudgiType.BodyNumeric,
                             color = netColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -613,31 +588,22 @@ fun TransactionsScreen(
 
                         Box(
                             modifier = Modifier
-                                .width(54.dp)
+                                .width(BudgiSpace.Bar)
                                 .height(cardHeight)
                                 .offset(y = cardOffsetY)
-                                .shadow(
-                                    elevation = cardElevation,
-                                    shape = RoundedCornerShape(18.dp),
-                                    spotColor = MaterialTheme.colorScheme.primary.copy(alpha = if (isToday) 0.55f else 0.35f),
-                                    ambientColor = Color.Black.copy(alpha = 0.3f)
-                                )
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(
-                                    when {
-                                        isSelected -> MaterialTheme.colorScheme.primary
-                                        isToday -> MaterialTheme.colorScheme.surface
-                                        else -> MaterialTheme.colorScheme.surface
+                                .then(
+                                    if (isSelected) {
+                                        Modifier
+                                            .clip(RoundedCornerShape(BudgiRadius.Medium))
+                                            .background(MaterialTheme.colorScheme.primary)
+                                    } else {
+                                        Modifier.liquidGlass(
+                                            tier = if (isToday) GlassTier.Elevated else GlassTier.Base,
+                                            shape = RoundedCornerShape(BudgiRadius.Medium),
+                                            accentTint = if (isToday) MaterialTheme.colorScheme.primary else null,
+                                            shadowEnabled = isToday
+                                        )
                                     }
-                                )
-                                .border(
-                                    width = if (isToday || isSelected) 1.8.dp else 1.dp,
-                                    color = when {
-                                        isToday -> MaterialTheme.colorScheme.primary
-                                        isSelected -> MaterialTheme.colorScheme.primary
-                                        else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                                    },
-                                    shape = RoundedCornerShape(18.dp)
                                 )
                                 .clickable {
                                     haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
@@ -650,44 +616,19 @@ fun TransactionsScreen(
                                 verticalArrangement = Arrangement.Center,
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .padding(vertical = 5.dp)
+                                    .padding(vertical = BudgiSpace.Micro)
                             ) {
-                                // Top Micro-Badge: Today gets prominent "TODAY" pill badge; Selected gets "ACTIVE"; Regular gets Weekday "EEE"
-                                if (isToday) {
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(BudgiRadius.Pill))
-                                            .background(if (isSelected) Color.White else MaterialTheme.colorScheme.primary)
-                                            .padding(horizontal = 6.dp, vertical = 1.5.dp)
-                                    ) {
-                                        Text(
-                                            text = "TODAY",
-                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 7.5.sp),
-                                            fontWeight = FontWeight.Black,
-                                            color = if (isSelected) MaterialTheme.colorScheme.primary else Color.White
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                } else if (isSelected) {
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(BudgiRadius.Pill))
-                                            .background(Color.White)
-                                            .padding(horizontal = 5.dp, vertical = 1.5.dp)
-                                    ) {
-                                        Text(
-                                            text = "ACTIVE",
-                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 7.5.sp),
-                                            fontWeight = FontWeight.Black,
-                                            color = Color(0xFF111827)
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.height(2.dp))
+                                if (isToday || isSelected) {
+                                    Text(
+                                        text = if (isToday) "NOW" else date.format(java.time.format.DateTimeFormatter.ofPattern("EEE")).uppercase(),
+                                        style = BudgiType.CaptionStrong,
+                                        color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                                        maxLines = 1
+                                    )
                                 } else {
                                     Text(
-                                        text = date.format(java.time.format.DateTimeFormatter.ofPattern("EEE")).uppercase(),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                                        fontWeight = FontWeight.Bold,
+                                        text = date.format(java.time.format.DateTimeFormatter.ofPattern("EEE")).take(3).uppercase(),
+                                        style = BudgiType.Caption,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
@@ -1117,17 +1058,29 @@ fun TransactionsScreen(
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
                         ) {
-                            Text(
-                                text = "💳",
-                                fontSize = 42.sp
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(BudgiSpace.Header)
+                                    .liquidGlass(
+                                        tier = GlassTier.Recessed,
+                                        shape = CircleShape,
+                                        shadowEnabled = false
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Outlined.ReceiptLong,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(BudgiSpace.LG)
+                                )
+                            }
                             Text(
                                 text = if (searchQuery.isNotEmpty()) "No results for \"$searchQuery\""
                                 else "No transactions found",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
+                                style = BudgiType.BodyStrong,
                                 color = MaterialTheme.colorScheme.onBackground
                             )
                             Text(
@@ -1196,7 +1149,7 @@ fun TransactionsScreen(
                                         ) {
                                             Text(
                                                 text = "Spent ₹${"%,.0f".format(daySpent)}",
-                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                                 fontWeight = FontWeight.Medium,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
@@ -1395,43 +1348,14 @@ fun AddTransactionDialog(
             decorFitsSystemWindows = false
         )
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .statusBarsPadding()
-                .navigationBarsPadding()
-        ) {
-            // Subtle ambient glows
+        BudgiAmbientCanvas(preset = AmbientPreset.Transactions) {
             Box(
                 modifier = Modifier
-                    .size(280.dp)
-                    .offset(x = (-60).dp, y = (-40).dp)
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                                Color.Transparent
-                            )
-                        )
-                    )
-            )
-            Box(
-                modifier = Modifier
-                    .size(300.dp)
-                    .align(Alignment.BottomEnd)
-                    .offset(x = 80.dp, y = 60.dp)
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.secondary.copy(alpha = 0.10f),
-                                Color.Transparent
-                            )
-                        )
-                    )
-            )
-
-            val scrollState = rememberScrollState()
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+            ) {
+                val scrollState = rememberScrollState()
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -2000,7 +1924,7 @@ fun AddTransactionDialog(
                                 Text(
                                     text = if (split.settled) "✓ Paid" else "Unpaid",
                                     color = if (split.settled) CategoryColors.Groceries else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
                                 )
                             }
@@ -2034,8 +1958,9 @@ fun AddTransactionDialog(
                         }
                 )
 
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(BudgiSpace.LG))
             }
+        }
         }
     }
 }
@@ -2084,18 +2009,18 @@ fun TransactionActionBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = if (isDark) Color(0xFF13161C) else MaterialTheme.colorScheme.surface,
+        containerColor = glassFillColor(GlassTier.Chrome),
         dragHandle = {
             Box(
                 modifier = Modifier
-                    .padding(vertical = 10.dp)
-                    .width(36.dp)
-                    .height(4.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(if (isDark) Color(0xFF282D3C) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    .padding(vertical = BudgiSpace.XS)
+                    .width(BudgiSpace.XL)
+                    .height(BudgiSpace.Micro)
+                    .clip(RoundedCornerShape(BudgiRadius.Pill))
+                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
             )
         },
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        shape = RoundedCornerShape(topStart = BudgiRadius.Large, topEnd = BudgiRadius.Large)
     ) {
         Column(
             modifier = Modifier
@@ -2167,12 +2092,9 @@ private fun TransactionActionOptionItem(
 
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = if (isDark) Color(0xFF181C26) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        border = androidx.compose.foundation.BorderStroke(
-            0.8.dp,
-            if (isDark) Color(0xFF282D3C) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-        )
+        shape = RoundedCornerShape(BudgiRadius.Medium),
+        color = glassFillColor(GlassTier.Base),
+        border = glassBorderStroke(GlassTier.Base)
     ) {
         Row(
             modifier = Modifier

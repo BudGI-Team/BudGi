@@ -181,7 +181,7 @@ fun SettingsScreen(
                                         Text(
                                             text = "🔥 ${userStreak}d",
                                             color = CategoryColors.Housing,
-                                            fontSize = 10.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold
                                         )
                                     }
@@ -194,7 +194,7 @@ fun SettingsScreen(
                                         Text(
                                             text = userCurrency,
                                             color = MaterialTheme.colorScheme.onSurface,
-                                            fontSize = 10.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold
                                         )
                                     }

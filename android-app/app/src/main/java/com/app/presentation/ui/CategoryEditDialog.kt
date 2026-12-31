@@ -247,7 +247,7 @@ fun CategoryEditDialog(
                                 ) {
                                     Text(
                                         text = "MERCHANT / RECIPIENT NAME",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                                         letterSpacing = 0.6.sp
@@ -293,7 +293,7 @@ fun CategoryEditDialog(
                                                         style = MaterialTheme.typography.titleMedium.copy(
                                                             fontWeight = FontWeight.Normal,
                                                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                                                            fontSize = 14.sp
+                                                            fontSize = 15.sp
                                                         )
                                                     )
                                                 }
@@ -393,7 +393,7 @@ fun CategoryEditDialog(
                 ) {
                     Text(
                         text = "SELECT CATEGORY",
-                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                         letterSpacing = 1.sp
@@ -494,7 +494,7 @@ fun CategoryEditDialog(
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "Custom",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
                                 color = if (showCustomInput) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                             )
                         }
@@ -652,7 +652,7 @@ fun CategoryEditDialog(
                                         ) {
                                             Text(
                                                 text = catEmoji,
-                                                fontSize = 16.sp
+                                                fontSize = 15.sp
                                             )
                                             if (isSelected) {
                                                 Icon(
@@ -673,7 +673,7 @@ fun CategoryEditDialog(
 
                                         Text(
                                             text = catName,
-                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                             color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                                             textAlign = TextAlign.Center,
@@ -696,7 +696,7 @@ fun CategoryEditDialog(
                 // ── Smart Learning Rules Section ──
                 Text(
                     text = "SMART MERCHANT RULES",
-                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                     letterSpacing = 1.sp

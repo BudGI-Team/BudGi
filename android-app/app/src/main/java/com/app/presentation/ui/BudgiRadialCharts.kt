@@ -104,54 +104,48 @@ fun BudgiRadialRayClockChart(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
-            .background(if (isDark) Color(0xFF111317) else MaterialTheme.colorScheme.surface)
-            .border(
-                width = 0.8.dp,
-                color = if (isDark) Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
-                shape = RoundedCornerShape(28.dp)
+            .liquidGlass(
+                tier = GlassTier.Elevated,
+                shape = RoundedCornerShape(BudgiRadius.Large)
             )
-            .padding(vertical = 20.dp, horizontal = 16.dp)
+            .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.MD)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
         ) {
             // ── Top Segmented Pill Toggle: [Spending] [Income] [Net] ──
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(44.dp)
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(if (isDark) Color(0xFF1B1E24) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.50f))
-                    .border(
-                        0.8.dp,
-                        if (isDark) Color.White.copy(alpha = 0.08f) else Color.Transparent,
-                        RoundedCornerShape(22.dp)
+                    .height(BudgiSpace.XXL)
+                    .liquidGlass(
+                        tier = GlassTier.Recessed,
+                        shape = RoundedCornerShape(BudgiRadius.Pill),
+                        shadowEnabled = false
                     )
-                    .padding(3.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                    .padding(BudgiSpace.Micro),
+                horizontalArrangement = Arrangement.spacedBy(BudgiSpace.Micro),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 listOf("Spending", "Income", "Net").forEachIndexed { index, title ->
                     val isSelected = selectedTab == index
-                    val pillBg = if (isSelected) {
-                        if (isDark) Color(0xFFF5F3EF) else MaterialTheme.colorScheme.primary
-                    } else Color.Transparent
-
-                    val textColor = if (isSelected) {
-                        if (isDark) Color(0xFF121417) else Color.White
-                    } else {
-                        if (isDark) Color(0xFF9CA3AF) else MaterialTheme.colorScheme.onSurfaceVariant
-                    }
+                    val textColor = if (isSelected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant
 
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(pillBg)
+                            .then(
+                                if (isSelected) {
+                                    Modifier.liquidGlass(
+                                        tier = GlassTier.Elevated,
+                                        shape = RoundedCornerShape(BudgiRadius.Pill),
+                                        shadowEnabled = false
+                                    )
+                                } else Modifier.clip(RoundedCornerShape(BudgiRadius.Pill))
+                            )
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null
@@ -163,10 +157,7 @@ fun BudgiRadialRayClockChart(
                     ) {
                         Text(
                             text = title,
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontSize = 13.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                            ),
+                            style = if (isSelected) BudgiType.BodyStrong else BudgiType.BodyMedium,
                             color = textColor
                         )
                     }
@@ -209,7 +200,7 @@ fun BudgiRadialRayClockChart(
                     Text(
                         text = tabTitle,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.sp,
+                            fontSize = 12.sp,
                             letterSpacing = 1.2.sp,
                             fontWeight = FontWeight.SemiBold
                         ),
@@ -235,7 +226,7 @@ fun BudgiRadialRayClockChart(
                     Text(
                         text = "$displayMonth $currentYear",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.5.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Medium
                         ),
                         color = if (isDark) Color(0xFF9CA3AF) else MaterialTheme.colorScheme.onSurfaceVariant
@@ -278,7 +269,7 @@ fun BudgiRadialRayClockChart(
 
                 Text(
                     text = "Touch dial to scrub",
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -509,49 +500,39 @@ fun BudgiConcentricGoalsChart(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
-            .background(if (isDark) Color(0xFF111317) else MaterialTheme.colorScheme.surface)
-            .border(
-                width = 0.8.dp,
-                color = if (isDark) Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
-                shape = RoundedCornerShape(28.dp)
+            .liquidGlass(
+                tier = GlassTier.Elevated,
+                shape = RoundedCornerShape(BudgiRadius.Large),
+                accentTint = AmbientPalette.TealDepth
             )
-            .padding(vertical = 20.dp, horizontal = 16.dp)
+            .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.MD)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
         ) {
-            // ── Top Header: "< Goals" + "New" in Gold ──
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Goal Targets",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    text = "Goal targets",
+                    style = BudgiType.TitleBold,
+                    color = MaterialTheme.colorScheme.onBackground
                 )
 
                 if (goals.isNotEmpty()) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                        border = androidx.compose.foundation.BorderStroke(0.8.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
-                    ) {
-                        Text(
-                            text = "${goals.size} Active",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.5.dp)
-                        )
-                    }
+                    Text(
+                        text = "${goals.size} active",
+                        style = BudgiType.CaptionNumeric,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(BudgiRadius.Pill))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+                            .padding(horizontal = BudgiSpace.XS, vertical = BudgiSpace.Micro)
+                    )
                 }
             }
 
@@ -590,7 +571,7 @@ fun BudgiConcentricGoalsChart(
                     Text(
                         text = hubTitle,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 9.5.sp,
+                            fontSize = 12.sp,
                             letterSpacing = 1.1.sp,
                             fontWeight = FontWeight.Bold
                         ),
@@ -618,7 +599,7 @@ fun BudgiConcentricGoalsChart(
                     Text(
                         text = if (focusedGoalIndex != null) "Tap to reset" else "$overallPercentage% achieved",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 9.5.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Medium
                         ),
                         color = if (focusedGoalIndex != null) Color(0xFFF59E0B) else (if (isDark) Color(0xFF9CA3AF) else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -686,13 +667,13 @@ fun BudgiConcentricGoalsChart(
                             ) {
                                 Text(
                                     text = "$currencySymbol${"%,.0f".format(goal.currentAmount)}",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
                                     text = "$pct%",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                     fontWeight = FontWeight.ExtraBold,
                                     color = color
                                 )
@@ -916,24 +897,19 @@ fun BudgiMonthlyBudgetArcCard(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(
-                elevation = if (isDark) 4.dp else 2.dp,
-                shape = RoundedCornerShape(22.dp),
-                ambientColor = Color.Black.copy(alpha = 0.35f),
-                spotColor = Color.Transparent
+            .liquidGlass(
+                tier = GlassTier.Elevated,
+                shape = RoundedCornerShape(BudgiRadius.Large),
+                accentTint = gaugeColor
             ),
-        shape = RoundedCornerShape(22.dp),
-        color = if (isDark) Color(0xFF13161C) else Color(0xFFFFFFFF),
-        border = androidx.compose.foundation.BorderStroke(
-            0.8.dp,
-            if (isDark) Color(0xFF222630) else Color.Black.copy(alpha = 0.08f)
-        )
+        shape = RoundedCornerShape(BudgiRadius.Large),
+        color = Color.Transparent
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(BudgiSpace.SM),
+            verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
         ) {
             // Header
             Row(
@@ -943,15 +919,14 @@ fun BudgiMonthlyBudgetArcCard(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = "Monthly Budget",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
+                        text = "Monthly budget",
+                        style = BudgiType.BodyStrong,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = "Real-time burn & runway meter",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+                        text = "Daily allowance & pace",
+                        style = BudgiType.Caption,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -960,12 +935,9 @@ fun BudgiMonthlyBudgetArcCard(
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onManageBudget()
                     },
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (isDark) Color(0xFF181C26) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                    border = androidx.compose.foundation.BorderStroke(
-                        0.8.dp,
-                        if (isDark) Color(0xFF282D3C) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                    )
+                    shape = RoundedCornerShape(BudgiRadius.Pill),
+                    color = glassFillColor(GlassTier.Recessed),
+                    border = glassBorderStroke(GlassTier.Recessed)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -1128,7 +1100,7 @@ fun BudgiMonthlyBudgetArcCard(
                             BudgetGaugeMode.USAGE -> {
                                 Text(
                                     text = "USED",
-                                    fontSize = 9.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 1.1.sp,
                                     color = gaugeColor
@@ -1141,7 +1113,7 @@ fun BudgiMonthlyBudgetArcCard(
                                 )
                                 Text(
                                     text = "$currencySymbol${"%,.0f".format(spent)} / $currencySymbol${"%,.0f".format(total)}",
-                                    fontSize = 9.5.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.70f)
                                 )
@@ -1149,20 +1121,20 @@ fun BudgiMonthlyBudgetArcCard(
                             BudgetGaugeMode.RUNWAY -> {
                                 Text(
                                     text = "REMAINING",
-                                    fontSize = 9.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 1.1.sp,
                                     color = Color(0xFF10B981)
                                 )
                                 Text(
                                     text = "$currencySymbol${"%,.0f".format(remaining)}",
-                                    fontSize = 18.sp,
+                                    fontSize = 20.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = MaterialTheme.colorScheme.onBackground
                                 )
                                 Text(
                                     text = "$daysLeft days left",
-                                    fontSize = 9.5.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.70f)
                                 )
@@ -1170,20 +1142,20 @@ fun BudgiMonthlyBudgetArcCard(
                             BudgetGaugeMode.PACE -> {
                                 Text(
                                     text = "DAILY SAFE",
-                                    fontSize = 9.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 1.1.sp,
                                     color = Color(0xFF38BDF8)
                                 )
                                 Text(
                                     text = "$currencySymbol${"%,.0f".format(safeToSpendDaily)}",
-                                    fontSize = 18.sp,
+                                    fontSize = 20.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = MaterialTheme.colorScheme.onBackground
                                 )
                                 Text(
                                     text = "Today: $currencySymbol${"%,.0f".format(spentToday)}",
-                                    fontSize = 9.5.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.70f)
                                 )
@@ -1269,7 +1241,7 @@ private fun BudgetModePill(
         ) {
             Text(
                 text = title,
-                fontSize = 10.5.sp,
+                fontSize = 12.sp,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                 color = if (isSelected) {
                     if (isDark) Color(0xFFF1F5F9) else accentColor
@@ -1305,24 +1277,18 @@ fun BudgiInteractiveSpendingRingCard(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(
-                elevation = if (isDark) 4.dp else 2.dp,
-                shape = RoundedCornerShape(22.dp),
-                ambientColor = Color.Black.copy(alpha = 0.35f),
-                spotColor = Color.Transparent
+            .liquidGlass(
+                tier = GlassTier.Elevated,
+                shape = RoundedCornerShape(BudgiRadius.Large)
             ),
-        shape = RoundedCornerShape(22.dp),
-        color = if (isDark) Color(0xFF13161C) else Color(0xFFFFFFFF),
-        border = androidx.compose.foundation.BorderStroke(
-            0.8.dp,
-            if (isDark) Color(0xFF222630) else Color.Black.copy(alpha = 0.08f)
-        )
+        shape = RoundedCornerShape(BudgiRadius.Large),
+        color = Color.Transparent
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(BudgiSpace.SM),
+            verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
         ) {
             // Header
             Row(
@@ -1332,15 +1298,14 @@ fun BudgiInteractiveSpendingRingCard(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = "Spending Overview",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
+                        text = "Spending breakdown",
+                        style = BudgiType.BodyStrong,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = "This Month's Breakdown",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+                        text = "By category",
+                        style = BudgiType.Caption,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -1349,12 +1314,9 @@ fun BudgiInteractiveSpendingRingCard(
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onSeeInsights()
                     },
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (isDark) Color(0xFF181C26) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                    border = androidx.compose.foundation.BorderStroke(
-                        0.8.dp,
-                        if (isDark) Color(0xFF282D3C) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                    )
+                    shape = RoundedCornerShape(BudgiRadius.Pill),
+                    color = glassFillColor(GlassTier.Recessed),
+                    border = glassBorderStroke(GlassTier.Recessed)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -1428,7 +1390,7 @@ fun BudgiInteractiveSpendingRingCard(
                         modifier = Modifier.size(136.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        val trackColor = if (isDark) Color(0xFF181C26) else Color(0xFFE2E8F0)
+                        val trackColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.12f)
                         val hubBg = if (isDark) Color(0xFF14161F) else Color(0xFFFFFFFF)
                         val hubBorder = if (isDark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.08f)
 
@@ -1522,7 +1484,7 @@ fun BudgiInteractiveSpendingRingCard(
                             if (focusedItem != null) {
                                 Text(
                                     text = focusedItem.first.take(9).uppercase(),
-                                    fontSize = 8.5.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.8.sp,
                                     color = getCategoryColor(focusedItem.first),
@@ -1531,33 +1493,33 @@ fun BudgiInteractiveSpendingRingCard(
                                 )
                                 Text(
                                     text = "$currencySymbol${"%,.0f".format(focusedItem.second)}",
-                                    fontSize = 14.sp,
+                                    fontSize = 15.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = MaterialTheme.colorScheme.onBackground
                                 )
                                 Text(
                                     text = "${focusedItem.third}%",
-                                    fontSize = 9.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.70f)
                                 )
                             } else {
                                 Text(
                                     text = "TOTAL",
-                                    fontSize = 8.5.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 1.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
                                     text = "$currencySymbol${"%,.0f".format(totalSpending)}",
-                                    fontSize = 14.sp,
+                                    fontSize = 15.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = MaterialTheme.colorScheme.onBackground
                                 )
                                 Text(
                                     text = "This Month",
-                                    fontSize = 9.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
                                 )
@@ -1609,7 +1571,7 @@ fun BudgiInteractiveSpendingRingCard(
                                         )
                                         Text(
                                             text = catName,
-                                            fontSize = 11.5.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = if (isFocused) FontWeight.Bold else FontWeight.Medium,
                                             color = MaterialTheme.colorScheme.onSurface,
                                             maxLines = 1,
@@ -1619,7 +1581,7 @@ fun BudgiInteractiveSpendingRingCard(
 
                                     Text(
                                         text = "$pct%",
-                                        fontSize = 10.5.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = if (isFocused) catColor else MaterialTheme.colorScheme.onSurfaceVariant
                                     )

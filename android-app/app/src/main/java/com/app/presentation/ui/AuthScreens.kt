@@ -54,41 +54,10 @@ fun AuthBackground(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val baseBg = MaterialTheme.colorScheme.background
-
+    // Inherits the single root BudgiAmbientCanvas(AmbientPreset.Auth) from AppNavigation
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(baseBg)
-            .drawBehind {
-                // Bottom-left cyan ambient light (exact Onboarding atmospheric signature)
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            Color(0xFF0284C7).copy(alpha = if (isDark) 0.20f else 0.08f),
-                            Color.Transparent
-                        ),
-                        center = Offset(0f, size.height),
-                        radius = size.width * 0.95f
-                    ),
-                    radius = size.width * 0.95f,
-                    center = Offset(0f, size.height)
-                )
-                // Bottom-right warm amber ambient light (exact Onboarding atmospheric signature)
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            Color(0xFFEA580C).copy(alpha = if (isDark) 0.16f else 0.06f),
-                            Color.Transparent
-                        ),
-                        center = Offset(size.width, size.height),
-                        radius = size.width * 0.95f
-                    ),
-                    radius = size.width * 0.95f,
-                    center = Offset(size.width, size.height)
-                )
-            }
             .statusBarsPadding()
             .navigationBarsPadding(),
         content = content
@@ -106,7 +75,8 @@ fun MinimalistTextField(
     keyboardType: KeyboardType = KeyboardType.Text,
     leadingIcon: @Composable (() -> Unit)? = null
 ) {
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val isDark = LocalIsDarkTheme.current
+    val glass = LocalGlassColors.current
 
     OutlinedTextField(
         value = value,
@@ -114,10 +84,11 @@ fun MinimalistTextField(
         placeholder = {
             Text(
                 placeholder,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
-                fontSize = 15.sp
+                style = BudgiType.Body,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
             )
         },
+        textStyle = BudgiType.Body,
         leadingIcon = leadingIcon,
         trailingIcon = {
             if (isPassword) {
@@ -133,15 +104,15 @@ fun MinimalistTextField(
         },
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp),
-        shape = RoundedCornerShape(16.dp),
+            .height(BudgiSpace.Bar),
+        shape = RoundedCornerShape(BudgiRadius.Medium),
         visualTransformation = if (isPassword && !passwordVisible) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = if (isDark) Color(0xFF131722).copy(alpha = 0.75f) else Color.White,
-            unfocusedContainerColor = if (isDark) Color(0xFF131722).copy(alpha = 0.50f) else Color.White.copy(alpha = 0.85f),
-            focusedBorderColor = if (isDark) Color.White.copy(alpha = 0.30f) else Color(0xFF0F172A).copy(alpha = 0.35f),
-            unfocusedBorderColor = if (isDark) DarkColors.GlassBorderStrong else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.50f),
+            focusedContainerColor = glass.elevated.fillTop,
+            unfocusedContainerColor = glass.recessed.fillTop,
+            focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.55f else 0.65f),
+            unfocusedBorderColor = glass.base.borderTopLeft,
             focusedTextColor = MaterialTheme.colorScheme.onBackground,
             unfocusedTextColor = MaterialTheme.colorScheme.onBackground
         ),
@@ -158,18 +129,18 @@ fun MinimalistButton(
     isLoading: Boolean = false,
     enabled: Boolean = true
 ) {
-    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val darkTheme = LocalIsDarkTheme.current
 
     Button(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .height(54.dp),
+            .height(BudgiSpace.Bar),
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (darkTheme) Color.White else Color(0xFF0F172A),
-            contentColor = if (darkTheme) Color.Black else Color.White,
-            disabledContainerColor = if (darkTheme) Color.White.copy(alpha = 0.25f) else Color(0xFF0F172A).copy(alpha = 0.20f),
-            disabledContentColor = if (darkTheme) Color.White.copy(alpha = 0.40f) else Color(0xFF0F172A).copy(alpha = 0.40f)
+            containerColor = if (darkTheme) DarkColors.TextPrimary else LightColors.TextPrimary,
+            contentColor = if (darkTheme) DarkColors.BgBase else Color.White,
+            disabledContainerColor = if (darkTheme) Color.White.copy(alpha = 0.22f) else LightColors.TextPrimary.copy(alpha = 0.18f),
+            disabledContentColor = if (darkTheme) Color.White.copy(alpha = 0.40f) else LightColors.TextPrimary.copy(alpha = 0.40f)
         ),
         shape = RoundedCornerShape(BudgiRadius.Pill),
         elevation = ButtonDefaults.buttonElevation(0.dp),
@@ -177,20 +148,19 @@ fun MinimalistButton(
     ) {
         if (isLoading) {
             CircularProgressIndicator(
-                color = if (darkTheme) Color.Black else Color.White,
+                color = if (darkTheme) DarkColors.BgBase else Color.White,
                 strokeWidth = 2.5.dp,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(20.dp)
             )
         } else {
             if (icon != null) {
                 icon()
-                Spacer(modifier = Modifier.width(10.dp))
+                Spacer(modifier = Modifier.width(BudgiSpace.XS))
             }
             Text(
                 text = text,
-                color = if (enabled) (if (darkTheme) Color.Black else Color.White) else (if (darkTheme) Color.White.copy(alpha = 0.40f) else Color(0xFF0F172A).copy(alpha = 0.40f)),
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp
+                style = BudgiType.BodyStrong,
+                color = if (enabled) (if (darkTheme) DarkColors.BgBase else Color.White) else (if (darkTheme) Color.White.copy(alpha = 0.40f) else LightColors.TextPrimary.copy(alpha = 0.40f))
             )
         }
     }
@@ -200,10 +170,8 @@ fun MinimalistButton(
 fun SocialCircularButton(iconResId: Int, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(52.dp)
-            .clip(CircleShape)
-            .background(DarkColors.BgCard.copy(alpha = 0.6f))
-            .border(1.dp, DarkColors.GlassBorderStrong, CircleShape)
+            .size(BudgiSpace.XXL)
+            .liquidGlass(tier = GlassTier.Base, shape = CircleShape)
             .clickable { onClick() },
         contentAlignment = Alignment.Center
     ) {
@@ -437,7 +405,7 @@ fun LoginScreen(
                             )
                             Text(
                                 "Change",
-                                fontSize = 13.sp,
+                                fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onBackground,
                                 textDecoration = TextDecoration.Underline,
@@ -482,7 +450,7 @@ fun LoginScreen(
                             "Resend Code",
                             color = MaterialTheme.colorScheme.onBackground,
                             textDecoration = TextDecoration.Underline,
-                            fontSize = 13.sp,
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.clickable {
                                 viewModel.phoneLoginRequest(phone)
@@ -520,13 +488,13 @@ fun LoginScreen(
                 Text(
                     "Don't have an account? ",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 14.sp
+                    fontSize = 15.sp
                 )
                 Text(
                     "Sign Up",
                     color = MaterialTheme.colorScheme.onBackground,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
+                    fontSize = 15.sp,
                     modifier = Modifier.clickable {
                         viewModel.resetOtpState()
                         onNavigateToSignUp()
@@ -764,7 +732,7 @@ fun SignUpScreen(
                             )
                             Text(
                                 "Change",
-                                fontSize = 13.sp,
+                                fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onBackground,
                                 textDecoration = TextDecoration.Underline,
@@ -808,7 +776,7 @@ fun SignUpScreen(
                             "Resend Code",
                             color = MaterialTheme.colorScheme.onBackground,
                             textDecoration = TextDecoration.Underline,
-                            fontSize = 13.sp,
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.clickable {
                                 viewModel.phoneRegisterRequest(phone, name, username.ifBlank { null })
@@ -846,13 +814,13 @@ fun SignUpScreen(
                 Text(
                     "Already have an account? ",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 14.sp
+                    fontSize = 15.sp
                 )
                 Text(
                     "Log In",
                     color = MaterialTheme.colorScheme.onBackground,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
+                    fontSize = 15.sp,
                     modifier = Modifier.clickable {
                         viewModel.resetOtpState()
                         onNavigateToLogin()
@@ -976,7 +944,7 @@ fun PhoneVerificationSheet(
                         "Resend Code",
                         color = MaterialTheme.colorScheme.onBackground,
                         textDecoration = TextDecoration.Underline,
-                        fontSize = 13.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clickable {
                             val clean = phone.filter { it.isDigit() }

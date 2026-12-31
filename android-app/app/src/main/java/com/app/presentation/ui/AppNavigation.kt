@@ -216,34 +216,49 @@ fun FinanceAppRoot(
     // Determine if we're on a main-graph screen (show bottom nav)
     val isMainScreen = currentDestination?.route !in listOf("login", "signup", "onboarding", "forgot_password", "splash")
 
-    WalletoBackground {
-        val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    // Drive single root ambient lighting engine from active route & live budget utilization
+    val ambientState = LocalAmbientState.current
+    val budgetRatio = if (state.analyticsSummary.totalBudget > 0) {
+        (state.analyticsSummary.monthlySpending / state.analyticsSummary.totalBudget).toFloat().coerceIn(0f, 1.5f)
+    } else 0f
+    LaunchedEffect(currentDestination?.route, budgetRatio) {
+        ambientState.value = AmbientLightState(
+            preset = ambientPresetForRoute(currentDestination?.route),
+            budgetUtilization = budgetRatio
+        )
+    }
+
+    BudgiAmbientCanvas(
+        preset = ambientState.value.preset,
+        budgetUtilization = ambientState.value.budgetUtilization
+    ) {
+        val isDark = LocalIsDarkTheme.current
+        val glassPalette = LocalGlassColors.current
         Row(modifier = Modifier.fillMaxSize()) {
             if (showNavigationRail && isMainScreen) {
-                val railBorderColor = if (isDark) DarkColors.Border else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
                 NavigationRail(
-                    containerColor = MaterialTheme.colorScheme.background,
+                    containerColor = glassPalette.chrome.fillTop.copy(alpha = if (isDark) 0.72f else 0.80f),
                     modifier = Modifier
                         .fillMaxHeight()
                         .drawBehind {
                             drawLine(
-                                color = railBorderColor,
+                                color = glassPalette.divider,
                                 start = Offset(size.width, 0f),
                                 end = Offset(size.width, size.height),
                                 strokeWidth = 0.8.dp.toPx()
                             )
                         },
                     header = {
-                        Spacer(modifier = Modifier.height(24.dp))
-                        BudGiLogo(iconSize = 32.dp, showText = false)
-                        Spacer(modifier = Modifier.height(24.dp))
+                        Spacer(modifier = Modifier.height(BudgiSpace.MD))
+                        BudGiLogo(iconSize = BudgiSpace.LG, showText = false)
+                        Spacer(modifier = Modifier.height(BudgiSpace.MD))
                     }
                 ) {
                     destinations.forEach { destination ->
-                        val selected = currentDestination?.hierarchy?.any { 
-                            it.route == destination.route || 
+                        val selected = currentDestination?.hierarchy?.any {
+                            it.route == destination.route ||
                             (destination.route == "profile_graph" && it.route?.startsWith("profile") == true) ||
-                            (destination.route == "spaces_graph" && it.route?.startsWith("spaces") == true) 
+                            (destination.route == "spaces_graph" && it.route?.startsWith("spaces") == true)
                         } == true
                         NavigationRailItem(
                             selected = selected,
@@ -261,7 +276,7 @@ fun FinanceAppRoot(
                             },
                             icon = {
                                 if (destination.route == "ai_chat") {
-                                    BudGiCopilotCoinIcon(selected = selected, isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f)
+                                    BudGiCopilotCoinIcon(selected = selected, isDark = isDark)
                                 } else {
                                     Icon(
                                         if (selected) destination.selectedIcon else destination.unselectedIcon,
@@ -272,16 +287,15 @@ fun FinanceAppRoot(
                             label = {
                                 Text(
                                     text = androidx.compose.ui.res.stringResource(destination.labelRes),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+                                    style = if (selected) BudgiType.CaptionStrong else BudgiType.Caption
                                 )
                             },
                             colors = NavigationRailItemDefaults.colors(
-                                selectedIconColor = MaterialTheme.colorScheme.onSurface,
+                                selectedIconColor = MaterialTheme.colorScheme.onBackground,
                                 unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                                selectedTextColor = MaterialTheme.colorScheme.onBackground,
                                 unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                indicatorColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                                indicatorColor = MaterialTheme.colorScheme.onBackground.copy(alpha = if (isDark) 0.12f else 0.08f)
                             )
                         )
                     }
@@ -315,7 +329,7 @@ fun FinanceAppRoot(
                         }
                     },
                     label = "bgCorner"
-                ) { if (it) 22.dp else 0.dp }
+                ) { if (it) BudgiRadius.Large else BudgiSpace.None }
 
                 val bgShift by drawerTransition.animateDp(
                     transitionSpec = {
@@ -658,62 +672,56 @@ fun FinanceAppRoot(
                 ) {
                     val dockHaptic = LocalHapticFeedback.current
                     var lastClickTime by remember { mutableLongStateOf(0L) }
-                    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                    val isDark = LocalIsDarkTheme.current
                     val scrimColor = MaterialTheme.colorScheme.background
 
                     Box(
                         modifier = Modifier.fillMaxWidth(),
                         contentAlignment = Alignment.BottomCenter
                     ) {
-                        // ── Clean Theme-Matching Bottom Scrim / Shadow Veil ──
-                        // Smoothly fades background content scrolling behind the dock so it never looks cluttered
+                        // Subtle edge-dissolve veil so scrolled glass cards soften behind dock
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(148.dp)
+                                .height(128.dp)
                                 .background(
                                     Brush.verticalGradient(
                                         colorStops = arrayOf(
                                             0.0f to Color.Transparent,
-                                            0.30f to (if (isDark) scrimColor.copy(alpha = 0.45f) else scrimColor.copy(alpha = 0.55f)),
-                                            0.65f to (if (isDark) scrimColor.copy(alpha = 0.88f) else scrimColor.copy(alpha = 0.92f)),
-                                            1.0f to scrimColor
+                                            0.35f to scrimColor.copy(alpha = if (isDark) 0.40f else 0.45f),
+                                            0.72f to scrimColor.copy(alpha = if (isDark) 0.80f else 0.84f),
+                                            1.0f to scrimColor.copy(alpha = if (isDark) 0.94f else 0.96f)
                                         )
                                     )
                                 )
                         )
 
-                        // ── Elevated Modern Floating Dock ──
+                        // Frosted Layered Liquid Glass Floating Dock (strict 8pt: 64dp height, 32dp radius, 16dp inset)
                         Box(
                             modifier = Modifier
                                 .navigationBarsPadding()
-                                .padding(start = 18.dp, end = 18.dp, bottom = 12.dp)
+                                .padding(
+                                    start = BudgiSpace.SM,
+                                    end = BudgiSpace.SM,
+                                    bottom = BudgiSpace.SM
+                                )
                                 .widthIn(max = 520.dp)
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(58.dp)
-                                    .shadow(
-                                        elevation = 16.dp,
-                                        shape = RoundedCornerShape(29.dp),
-                                        spotColor = Color.Black.copy(alpha = if (isDark) 0.65f else 0.16f),
-                                        ambientColor = Color.Black.copy(alpha = if (isDark) 0.50f else 0.10f)
+                                    .height(BudgiSpace.Header)
+                                    .liquidGlass(
+                                        tier = GlassTier.Chrome,
+                                        shape = RoundedCornerShape(BudgiRadius.Dock)
                                     )
-                                    .clip(RoundedCornerShape(29.dp))
-                                    .background(if (isDark) DarkColors.BgElevated else MaterialTheme.colorScheme.surface)
-                                    .border(
-                                        width = 0.8.dp,
-                                        color = if (isDark) DarkColors.Border else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                        shape = RoundedCornerShape(29.dp)
-                                    )
-                                    .padding(horizontal = 6.dp),
+                                    .padding(horizontal = BudgiSpace.XS),
                                 horizontalArrangement = Arrangement.SpaceEvenly,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                             destinations.forEach { destination ->
                                 val selected = currentDestination?.hierarchy?.any {
-                                    it.route == destination.route || 
+                                    it.route == destination.route ||
                                     (destination.route == "profile_graph" && it.route?.startsWith("profile") == true) ||
                                     (destination.route == "spaces_graph" && it.route?.startsWith("spaces") == true)
                                 } == true
@@ -721,25 +729,26 @@ fun FinanceAppRoot(
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .fillMaxHeight(),
+                                        .fillMaxHeight()
+                                        .padding(vertical = BudgiSpace.XS),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Box(
                                         modifier = Modifier
-                                            .fillMaxWidth(0.90f)
-                                            .fillMaxHeight(0.85f)
-                                            .clip(RoundedCornerShape(20.dp))
-                                            .background(
-                                                if (selected) {
-                                                    if (isDark) DarkColors.SurfaceContainerHighest
-                                                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
-                                                } else Color.Transparent
-                                            )
+                                            .fillMaxWidth(0.94f)
+                                            .fillMaxHeight()
                                             .then(
-                                                if (selected && isDark) Modifier.border(0.6.dp, DarkColors.BorderStrong, RoundedCornerShape(20.dp))
-                                                else Modifier
+                                                if (selected) {
+                                                    Modifier.liquidGlass(
+                                                        tier = GlassTier.Elevated,
+                                                        shape = RoundedCornerShape(BudgiRadius.Large),
+                                                        shadowEnabled = false
+                                                    )
+                                                } else {
+                                                    Modifier.clip(RoundedCornerShape(BudgiRadius.Large))
+                                                }
                                             )
-                                            .bouncyClick(scaleDown = 0.88f) {
+                                            .bouncyClick(scaleDown = 0.92f) {
                                                 val now = System.currentTimeMillis()
                                                 if (now - lastClickTime > 350) {
                                                     lastClickTime = now
@@ -768,7 +777,7 @@ fun FinanceAppRoot(
                                                 Icon(
                                                     imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
                                                     contentDescription = androidx.compose.ui.res.stringResource(destination.labelRes),
-                                                    tint = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                                    tint = if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
                                                     modifier = Modifier.size(20.dp)
                                                 )
                                             }
@@ -777,10 +786,11 @@ fun FinanceAppRoot(
 
                                             Text(
                                                 text = androidx.compose.ui.res.stringResource(destination.labelRes),
-                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                                color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                                maxLines = 1
+                                                style = if (selected) BudgiType.CaptionStrong else BudgiType.Caption,
+                                                color = if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                             )
                                         }
                                     }

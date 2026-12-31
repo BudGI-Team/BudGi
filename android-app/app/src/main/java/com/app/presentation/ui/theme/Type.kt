@@ -9,16 +9,20 @@ import androidx.compose.ui.unit.sp
 import com.app.R
 
 /**
- * BudGi Typography — Premium Inter font from Google Fonts.
+ * BudGi Disciplined 4-Size Type Scale.
  *
- * Inter is used by Apple, GitHub, Figma, and many A-tier products.
- * It's loaded via Android's Downloadable Fonts provider (zero APK size impact).
- * Falls back to system default gracefully if the font isn't available.
+ * Every piece of UI text sits strictly on 4 optical sizes:
+ *   - Display : 32.sp / 40.sp — Hero balance & primary KPI figures
+ *   - Title   : 20.sp / 28.sp — Screen headers, modal titles, card anchors
+ *   - Body    : 15.sp / 22.sp — Rows, amounts, prose, inputs, primary buttons
+ *   - Caption : 12.sp / 16.sp — Metadata, timestamps, chips, axis ticks, nav labels
  *
- * Typographic scale matches iOS SF Pro metrics for premium visual parity.
+ * Hierarchy is driven by weight, tracking, opacity, and tabular numerals ("tnum")
+ * rather than arbitrary font-size scatter. [BillabongFont] is strictly reserved
+ * for the BudGi graphic wordmark logo.
  */
 
-// Billabong font family strictly for Brand logos & wordmarks
+// Billabong font strictly for Brand wordmarks & logo lockups
 val BillabongFont = FontFamily(
     Font(R.font.billabong, FontWeight.Normal),
     Font(R.font.billabong, FontWeight.Medium),
@@ -27,122 +31,77 @@ val BillabongFont = FontFamily(
     Font(R.font.billabong, FontWeight.ExtraBold)
 )
 
-// Inter / System default for headings, body and UI elements
-private val InterFont = FontFamily.Default
+private val SansFont = FontFamily.Default
 
-private val DisplayFont = InterFont
-private val BodyFont = InterFont
+fun TextStyle.tabular(): TextStyle = copy(fontFeatureSettings = "tnum")
 
-val BudgiTypography = Typography(
-    // Hero / large display text
-    displayLarge = TextStyle(
-        fontFamily = DisplayFont,
+object BudgiType {
+    val Display = TextStyle(
+        fontFamily = SansFont,
         fontWeight = FontWeight.Bold,
-        fontSize = 36.sp,
-        lineHeight = 44.sp,
-        letterSpacing = (-0.5).sp
-    ),
-    // Section headings
-    displayMedium = TextStyle(
-        fontFamily = DisplayFont,
-        fontWeight = FontWeight.Bold,
-        fontSize = 30.sp,
-        lineHeight = 38.sp,
-        letterSpacing = (-0.4).sp
-    ),
-    displaySmall = TextStyle(
-        fontFamily = DisplayFont,
+        fontSize = 32.sp,
+        lineHeight = 40.sp,
+        letterSpacing = (-0.8).sp
+    )
+    val DisplayNumeric = Display.copy(fontFeatureSettings = "tnum")
+
+    val Title = TextStyle(
+        fontFamily = SansFont,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 26.sp,
-        lineHeight = 34.sp,
-        letterSpacing = (-0.25).sp
-    ),
-    // Page titles
-    headlineLarge = TextStyle(
-        fontFamily = DisplayFont,
-        fontWeight = FontWeight.Bold,
-        fontSize = 26.sp,
-        lineHeight = 34.sp,
-        letterSpacing = (-0.3).sp
-    ),
-    headlineMedium = TextStyle(
-        fontFamily = DisplayFont,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 22.sp,
+        fontSize = 20.sp,
         lineHeight = 28.sp,
-        letterSpacing = (-0.2).sp
-    ),
-    headlineSmall = TextStyle(
-        fontFamily = DisplayFont,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 19.sp,
-        lineHeight = 26.sp,
-        letterSpacing = (-0.15).sp
-    ),
-    // Card titles, section headers
-    titleLarge = TextStyle(
-        fontFamily = DisplayFont,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 18.sp,
-        lineHeight = 24.sp,
-        letterSpacing = (-0.1).sp
-    ),
-    titleMedium = TextStyle(
-        fontFamily = BodyFont,
-        fontWeight = FontWeight.SemiBold,
+        letterSpacing = (-0.3).sp
+    )
+    val TitleBold = Title.copy(fontWeight = FontWeight.Bold)
+    val TitleNumeric = TitleBold.copy(fontFeatureSettings = "tnum")
+
+    val Body = TextStyle(
+        fontFamily = SansFont,
+        fontWeight = FontWeight.Normal,
         fontSize = 15.sp,
-        lineHeight = 20.sp,
-        letterSpacing = 0.sp
-    ),
-    titleSmall = TextStyle(
-        fontFamily = BodyFont,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 13.sp,
-        lineHeight = 18.sp,
-        letterSpacing = 0.sp
-    ),
-    // Body text
-    bodyLarge = TextStyle(
-        fontFamily = BodyFont,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.sp
-    ),
-    bodyMedium = TextStyle(
-        fontFamily = BodyFont,
-        fontWeight = FontWeight.Normal,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-        letterSpacing = 0.sp
-    ),
-    bodySmall = TextStyle(
-        fontFamily = BodyFont,
-        fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.sp
-    ),
-    // Labels & buttons (website: btn font-size: 14px, font-weight: 600)
-    labelLarge = TextStyle(
-        fontFamily = BodyFont,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-        letterSpacing = (-0.16).sp
-    ),
-    labelMedium = TextStyle(
-        fontFamily = BodyFont,
+        lineHeight = 22.sp,
+        letterSpacing = (-0.1).sp
+    )
+    val BodyMedium = Body.copy(fontWeight = FontWeight.Medium)
+    val BodyStrong = Body.copy(fontWeight = FontWeight.SemiBold)
+    val BodyNumeric = BodyStrong.copy(fontFeatureSettings = "tnum")
+
+    val Caption = TextStyle(
+        fontFamily = SansFont,
         fontWeight = FontWeight.Medium,
         fontSize = 12.sp,
         lineHeight = 16.sp,
-        letterSpacing = 0.sp
-    ),
-    labelSmall = TextStyle(
-        fontFamily = BodyFont,
-        fontWeight = FontWeight.Medium,
-        fontSize = 10.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 0.sp
-    ),
+        letterSpacing = 0.1.sp
+    )
+    val CaptionStrong = Caption.copy(fontWeight = FontWeight.SemiBold)
+    val CaptionNumeric = CaptionStrong.copy(fontFeatureSettings = "tnum")
+    val Overline = CaptionStrong.copy(letterSpacing = 0.8.sp)
+}
+
+/**
+ * All 15 Material 3 Typography slots mapped cleanly onto {32, 20, 15, 12}sp.
+ */
+val BudgiTypography = Typography(
+    // Tier 1: Display (32.sp / 40.sp)
+    displayLarge = BudgiType.DisplayNumeric,
+    displayMedium = BudgiType.Display,
+    displaySmall = BudgiType.Display.copy(fontWeight = FontWeight.SemiBold),
+
+    // Tier 2: Title (20.sp / 28.sp)
+    headlineLarge = BudgiType.TitleBold,
+    headlineMedium = BudgiType.Title,
+    headlineSmall = BudgiType.Title,
+    titleLarge = BudgiType.TitleBold,
+
+    // Tier 3: Body (15.sp / 22.sp)
+    titleMedium = BudgiType.BodyStrong,
+    titleSmall = BudgiType.BodyMedium,
+    bodyLarge = BudgiType.Body,
+    bodyMedium = BudgiType.Body,
+    labelLarge = BudgiType.BodyStrong,
+
+    // Tier 4: Caption (12.sp / 16.sp)
+    bodySmall = BudgiType.Caption.copy(fontWeight = FontWeight.Normal),
+    labelMedium = BudgiType.CaptionStrong,
+    labelSmall = BudgiType.Caption,
 )

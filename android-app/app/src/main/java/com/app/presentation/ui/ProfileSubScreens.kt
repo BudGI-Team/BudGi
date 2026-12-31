@@ -620,7 +620,7 @@ private fun QuickHelpCard(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
-                    fontSize = 10.sp,
+                    fontSize = 12.sp,
                     lineHeight = 13.sp
                 )
             }
@@ -1270,7 +1270,7 @@ fun AboutScreen(onBack: () -> Unit) {
                                 Text(
                                     text = "v${com.app.BuildConfig.VERSION_NAME}",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold
                                     ),
                                     color = MaterialTheme.colorScheme.primary,
@@ -1286,7 +1286,7 @@ fun AboutScreen(onBack: () -> Unit) {
                                 Text(
                                     text = "2026 Developer Edition",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Medium
                                     ),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1311,7 +1311,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 Text(
                     text = "CORE ARCHITECTURAL PILLARS",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         letterSpacing = 1.2.sp,
                         fontWeight = FontWeight.Bold
                     ),
@@ -1364,7 +1364,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 Text(
                     text = "TECHNICAL SPECIFICATIONS",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         letterSpacing = 1.2.sp,
                         fontWeight = FontWeight.Bold
                     ),
@@ -1431,7 +1431,7 @@ fun AboutScreen(onBack: () -> Unit) {
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = "BudGi never sells financial data, embeds tracking SDKs, or runs third-party ad networks. Your ledger remains your sovereign property.",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 lineHeight = 16.sp
                             )

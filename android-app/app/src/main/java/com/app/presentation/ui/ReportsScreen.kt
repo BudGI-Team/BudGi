@@ -123,26 +123,23 @@ fun ReportsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-            contentPadding = PaddingValues(bottom = Dimens.bottomDockHeight + 24.dp)
+                .padding(horizontal = BudgiSpace.SM),
+            verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM),
+            contentPadding = PaddingValues(top = BudgiSpace.XS, bottom = BudgiSpace.DockClearance)
         ) {
             // ── Tab Pills: [Overview] [Trends] ──
             item {
-                val isDark = LocalIsDarkTheme.current
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(46.dp)
-                        .clip(RoundedCornerShape(23.dp))
-                        .background(if (isDark) DarkColors.BgElevated else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
-                        .border(
-                            width = 0.8.dp,
-                            color = if (isDark) DarkColors.Border else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
-                            shape = RoundedCornerShape(23.dp)
+                        .height(BudgiSpace.XXL)
+                        .liquidGlass(
+                            tier = GlassTier.Recessed,
+                            shape = RoundedCornerShape(BudgiRadius.Pill),
+                            shadowEnabled = false
                         )
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                        .padding(BudgiSpace.Micro),
+                    horizontalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)
                 ) {
                     listOf("Overview", "Trends").forEachIndexed { index, title ->
                         val isSelected = selectedMainTab == index
@@ -150,11 +147,14 @@ fun ReportsScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
-                                .clip(RoundedCornerShape(20.dp))
                                 .then(
                                     if (isSelected) {
-                                        Modifier.background(MaterialTheme.colorScheme.primary)
-                                    } else Modifier
+                                        Modifier.liquidGlass(
+                                            tier = GlassTier.Elevated,
+                                            shape = RoundedCornerShape(BudgiRadius.Pill),
+                                            shadowEnabled = false
+                                        )
+                                    } else Modifier.clip(RoundedCornerShape(BudgiRadius.Pill))
                                 )
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
@@ -167,9 +167,8 @@ fun ReportsScreen(
                         ) {
                             Text(
                                 text = title,
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                                style = if (isSelected) BudgiType.BodyStrong else BudgiType.BodyMedium,
+                                color = if (isSelected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -257,7 +256,7 @@ private fun SmartSummaryCard(summary: AnalyticsSummary, currencySymbol: String =
     }
 
     val isDark = LocalIsDarkTheme.current
-    val trendsCardBg = if (isDark) DarkColors.BgElevated else MaterialTheme.colorScheme.surface
+    val trendsCardBg = glassFillColor(GlassTier.Base)
     val trendsCardBorder = if (isDark) DarkColors.Border else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
 
     Box(
@@ -364,7 +363,7 @@ private fun InsightPillCard(
     subtitle: String
 ) {
     val isDark = LocalIsDarkTheme.current
-    val itemCardBg = if (isDark) DarkColors.BgElevated else MaterialTheme.colorScheme.surface
+    val itemCardBg = glassFillColor(GlassTier.Base)
     val itemCardBorder = if (isDark) DarkColors.Border else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
 
     Box(
@@ -491,13 +490,16 @@ private fun TrendsContent(summary: AnalyticsSummary, currencySymbol: String = "�
                 color = MaterialTheme.colorScheme.onBackground
             )
 
-            // Sub-tabs: [Spending] [Income] [Savings]
+            // Sub-tabs: [Spend] [Income] [Net]
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (isDark) DarkColors.BgElevated else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.40f))
-                    .padding(2.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    .liquidGlass(
+                        tier = GlassTier.Recessed,
+                        shape = RoundedCornerShape(BudgiRadius.Pill),
+                        shadowEnabled = false
+                    )
+                    .padding(BudgiSpace.Micro),
+                horizontalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)
             ) {
                 listOf("Spend", "Income", "Net").forEachIndexed { index, name ->
                     val isSelected = selectedTrendType == index
@@ -514,7 +516,7 @@ private fun TrendsContent(summary: AnalyticsSummary, currencySymbol: String = "�
                     ) {
                         Text(
                             text = name,
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -691,21 +693,21 @@ private fun TrendAreaChartCard(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = "$currencySymbol${"%,.0f".format(displayAmount)}",
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp),
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
                             text = "$displayLabel • $trendTypeName",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                             fontWeight = FontWeight.Bold,
                             color = if (activePointIndex != null) primaryColor else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         if (activePointIndex != null) {
                             Text(
                                 text = "• Tap to reset",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -873,7 +875,7 @@ private fun TrendAreaChartCard(
                             Text(
                                 text = m,
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium
                                 ),
                                 color = if (isSelected) primaryColor else MaterialTheme.colorScheme.onSurfaceVariant

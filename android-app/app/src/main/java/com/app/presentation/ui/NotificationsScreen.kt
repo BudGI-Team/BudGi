@@ -115,7 +115,7 @@ fun NotificationsScreen(
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontSize = 11.sp
+                                    fontSize = 12.sp
                                 )
                             }
                         }
@@ -233,7 +233,7 @@ fun NotificationsScreen(
                                 ) {
                                     Text(
                                         text = "$count",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                         fontWeight = FontWeight.Bold,
                                         color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -472,8 +472,8 @@ private fun PolishedNotificationCard(
     }
 
     val cardBg = when {
-        !item.isRead -> if (isDark) DarkColors.BgElevated else LightColors.BgSurface
-        else -> if (isDark) DarkColors.BgSurface else LightColors.SurfaceContainer
+        !item.isRead -> glassFillColor(GlassTier.Elevated)
+        else -> glassFillColor(GlassTier.Base)
     }
     val cardBorder = when {
         !item.isRead -> if (isDark) DarkColors.BorderStrong else LightColors.BorderStrong
@@ -545,7 +545,7 @@ private fun PolishedNotificationCard(
                         ) {
                             Text(
                                 text = categoryTag,
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                 fontWeight = FontWeight.Bold,
                                 color = accentColor,
                                 letterSpacing = 0.5.sp
@@ -560,7 +560,7 @@ private fun PolishedNotificationCard(
                                 text = timeAgo,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.70f),
-                                fontSize = 11.sp
+                                fontSize = 12.sp
                             )
                             if (!item.isRead) {
                                 Box(

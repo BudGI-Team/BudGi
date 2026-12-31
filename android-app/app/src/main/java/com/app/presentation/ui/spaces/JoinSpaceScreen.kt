@@ -41,6 +41,7 @@ fun JoinSpaceScreen(
 
     WalletoBackground {
         Scaffold(
+            containerColor = Color.Transparent,
             topBar = {
                 TopAppBar(
                     title = {
@@ -147,7 +148,7 @@ fun JoinSpaceScreen(
                                 Text(
                                     text = "INVITE TOKEN",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 10.sp,
+                                        fontSize = 12.sp,
                                         letterSpacing = 1.8.sp,
                                         fontWeight = FontWeight.Bold
                                     ),

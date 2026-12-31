@@ -13,6 +13,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -27,69 +29,66 @@ internal tailrec fun Context.findActivity(): Activity? = when (this) {
 }
 
 /**
- * BudGi Material3 Theme — Liquid Glass / Glassmorphic theme.
- * Dark theme is the primary/default — deep obsidian canvas with BudGi Cyan accents.
- * Pill-shaped, water-drop aesthetic with translucent glass surfaces.
- * Supports Material You dynamic colors on Android 12+.
+ * BudGi Material3 Theme — Frosted Layered Liquid Glass.
+ * Provides [LocalIsDarkTheme], [LocalGlassColors], and [LocalAmbientState]
+ * across the entire composition tree.
  */
-
-// Composition local to check dark theme state from anywhere in the tree
 val LocalIsDarkTheme = staticCompositionLocalOf { true }
 
 private val BudgiDarkScheme = darkColorScheme(
-    primary = DarkColors.Accent,                // BudGi Sky/Cyan #38BDF8
-    onPrimary = Color.White,                    // White on accent
+    primary = DarkColors.Accent,
+    onPrimary = Color(0xFF06131C),
     primaryContainer = DarkColors.AccentDim,
     onPrimaryContainer = DarkColors.AccentBright,
-    secondary = DarkColors.Secondary,           // Teal #60BCD4
-    onSecondary = Color.White,
+    secondary = DarkColors.Secondary,
+    onSecondary = Color(0xFF06131C),
     secondaryContainer = DarkColors.SecondaryDim,
     onSecondaryContainer = DarkColors.Secondary,
-    tertiary = DarkColors.Green,                // Green #1DBF81
-    onTertiary = Color.White,
+    tertiary = DarkColors.Green,
+    onTertiary = Color(0xFF04170F),
     tertiaryContainer = DarkColors.GreenDim,
     onTertiaryContainer = DarkColors.Green,
-    error = DarkColors.Red,                     // Red
+    error = DarkColors.Red,
     onError = Color.White,
     errorContainer = DarkColors.RedDim,
     onErrorContainer = DarkColors.Red,
-    background = DarkColors.BgBase,             // Deep obsidian canvas #08090C
-    onBackground = DarkColors.TextPrimary,      // Crisp near-white #F9FAFB
-    surface = DarkColors.BgElevated,            // Elevated charcoal card surface #13161C
-    onSurface = DarkColors.TextPrimary,         // Crisp near-white #F9FAFB
-    surfaceVariant = DarkColors.SurfaceContainerHighest, // Highest elevation pills & squircles #1E232E
-    onSurfaceVariant = DarkColors.TextSecondary, // Clean neutral slate gray #9CA3AF
-    surfaceContainer = DarkColors.SurfaceContainer,      // #0E1015
-    surfaceContainerHigh = DarkColors.SurfaceContainerHigh, // #181C24
-    surfaceContainerHighest = DarkColors.SurfaceContainerHighest, // #1E232E
-    outline = DarkColors.Border,                // Hairline crisp border #222630
-    outlineVariant = DarkColors.BorderStrong,   // Subtle border #2B313E
+    background = DarkColors.BgBase,
+    onBackground = DarkColors.TextPrimary,
+    surface = DarkColors.BgElevated,
+    onSurface = DarkColors.TextPrimary,
+    surfaceVariant = DarkColors.SurfaceContainerHighest,
+    onSurfaceVariant = DarkColors.TextSecondary,
+    surfaceContainer = DarkColors.SurfaceContainer,
+    surfaceContainerHigh = DarkColors.SurfaceContainerHigh,
+    surfaceContainerHighest = DarkColors.SurfaceContainerHighest,
+    outline = DarkColors.Border,
+    outlineVariant = DarkColors.BorderStrong,
     inverseSurface = DarkColors.TextPrimary,
     inverseOnSurface = DarkColors.BgBase,
     inversePrimary = DarkColors.AccentBright,
-    surfaceTint = Color.Transparent,            // No tint
+    surfaceTint = Color.Transparent,
 )
 
 private val BudgiLightScheme = lightColorScheme(
     primary = LightColors.Accent,
     onPrimary = Color.White,
     primaryContainer = LightColors.AccentDim,
-    onPrimaryContainer = Color(0xFF0C4A6E),     // Deep sky on light container
-    secondary = LightColors.Blue,               // Teal
+    onPrimaryContainer = Color(0xFF0C4A6E),
+    secondary = LightColors.Blue,
     onSecondary = Color.White,
     secondaryContainer = LightColors.GlassSurface,
     onSecondaryContainer = LightColors.TextPrimary,
     tertiary = LightColors.Green,
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFD4F5E4),      // Light green container
+    tertiaryContainer = Color(0xFFD4F5E4),
     onTertiaryContainer = Color(0xFF003D20),
     error = LightColors.Red,
     onError = Color.White,
     errorContainer = Color(0xFFFFDAD6),
     onErrorContainer = Color(0xFF93000A),
-    background = LightColors.BgBase,            // Light gray-blue
-    onBackground = LightColors.TextPrimary,     // Dark navy
-    surface = LightColors.BgSurface,            // White
+    background = LightColors.BgBase,
+    onBackground = LightColors.TextPrimary,
+    surface = LightColors.BgSurface,
     onSurface = LightColors.TextPrimary,
     surfaceVariant = LightColors.GlassSurface,
     onSurfaceVariant = LightColors.TextSecondary,
@@ -101,13 +100,13 @@ private val BudgiLightScheme = lightColorScheme(
     inverseSurface = LightColors.TextPrimary,
     inverseOnSurface = LightColors.BgBase,
     inversePrimary = LightColors.Accent,
-    surfaceTint = LightColors.Accent,
+    surfaceTint = Color.Transparent,
 )
 
 @Composable
 fun AppTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = false, // Set to false by default to preserve curated BudGi liquid glass palette
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
@@ -118,6 +117,9 @@ fun AppTheme(
         darkTheme -> BudgiDarkScheme
         else -> BudgiLightScheme
     }
+
+    val glassPalette = if (darkTheme) DarkGlassPalette else LightGlassPalette
+    val ambientState = remember { mutableStateOf(AmbientLightState()) }
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -133,7 +135,11 @@ fun AppTheme(
         }
     }
 
-    CompositionLocalProvider(LocalIsDarkTheme provides darkTheme) {
+    CompositionLocalProvider(
+        LocalIsDarkTheme provides darkTheme,
+        LocalGlassColors provides glassPalette,
+        LocalAmbientState provides ambientState
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = BudgiTypography,

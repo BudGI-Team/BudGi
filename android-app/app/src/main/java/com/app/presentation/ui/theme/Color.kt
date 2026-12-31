@@ -1,103 +1,240 @@
 package com.app.presentation.ui.theme
 
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 // ═══════════════════════════════════════════════════
-// BUDGI DESIGN SYSTEM — Clean Minimal Theme
-// Refined obsidian minimal theme with cyan primary,
-// teal secondary, green accent — clean developer-grade aesthetic
+// BUDGI DESIGN SYSTEM — Layered Liquid Glass Palette
+// Calm obsidian dark & cool pearl light canvases with
+// Sky Cyan primary, Emerald income, Coral expense,
+// Amber warning — calibrated for optical frosted glass.
 // ═══════════════════════════════════════════════════
 
-// ── Dark Theme Colors (Primary — Liquid Glass) ────────
+// ── Dark Theme Colors (Primary — Smoked Obsidian Glass) ────────
 
 object DarkColors {
     val BgBase = Color(0xFF08090C)           // True deep obsidian pitch dark canvas
     val BgSurface = Color(0xFF0E1015)        // Subdued surface elevation
-    val BgElevated = Color(0xFF13161C)       // Layered charcoal card surface
-    val BgOverlay = Color(0xFF181C24)        // Overlay / dialogs
-    val BgCard = Color(0xFF13161C)           // Card interior
-    val DialogBg = Color(0xFF181C24)         // Dialog background
+    val BgElevated = Color(0xFF131720)       // Base smoked slate-obsidian surface
+    val BgOverlay = Color(0xFF181D28)        // Overlay / dialogs / chrome base
+    val BgCard = Color(0xFF141822)           // Card interior fallback
+    val DialogBg = Color(0xFF161B26)         // Dialog background fallback
 
     // Surface container hierarchy (Material3 elevation levels)
     val SurfaceContainer = Color(0xFF0E1015)
-    val SurfaceContainerHigh = Color(0xFF181C24)    // For dialogs, sheets
-    val SurfaceContainerHighest = Color(0xFF1E232E)  // Highest elevation (pills, badges, squircles)
+    val SurfaceContainerHigh = Color(0xFF161B26)     // Dialogs, sheets
+    val SurfaceContainerHighest = Color(0xFF1F2634)  // Active pills, selected states
 
-    val Accent = Color(0xFF38BDF8)          // BudGi Sky/Cyan primary (replaces legacy purple)
+    val Accent = Color(0xFF38BDF8)           // BudGi Sky/Cyan primary
     val AccentBright = Color(0xFF7DD3FC)     // Light sky
-    val AccentDim = Color(0x3338BDF8)       // Sky (20% opacity)
+    val AccentDim = Color(0x2E38BDF8)        // Sky (18% opacity)
 
-    val Saffron = Color(0xFF38BDF8)         // Cyan/Sky alias
-    val SaffronDim = Color(0x3338BDF8)
+    val Saffron = Color(0xFF38BDF8)          // Cyan/Sky alias
+    val SaffronDim = Color(0x2E38BDF8)
 
     val Secondary = Color(0xFF60BCD4)        // Teal / Cyan secondary
-    val SecondaryDim = Color(0x3360BCD4)
+    val SecondaryDim = Color(0x2E60BCD4)
 
-    val Green = Color(0xFF1DBF81)           // Accent green — income / success
+    val Green = Color(0xFF1DBF81)            // Income / positive
     val GreenDim = Color(0x221DBF81)
-    val Red = Color(0xFFFF453A)             // Red — expense / error
+    val Red = Color(0xFFFF453A)              // Expense / error
     val RedDim = Color(0x22FF453A)
-    val Amber = Color(0xFFFF9F0A)           // Amber — warning
+    val Amber = Color(0xFFFF9F0A)            // Warning / spike
     val AmberDim = Color(0x22FF9F0A)
-    val Blue = Color(0xFF38BDF8)            // Sky — info (BudGi signature)
+    val Blue = Color(0xFF38BDF8)             // Info
     val BlueDim = Color(0x2238BDF8)
 
-    val TextPrimary = Color(0xFFF9FAFB)     // Clean pure near-white (Slate 50)
-    val TextSecondary = Color(0xFF9CA3AF)   // Clean neutral gray (Gray 400 - zero blue tint)
-    val TextMuted = Color(0xFF6B7280)       // Clean muted gray (Gray 500)
+    val TextPrimary = Color(0xFFF5F7FA)      // Crisp near-white
+    val TextSecondary = Color(0xFFA0A9B8)    // Balanced neutral-cool gray (high legibility on glass)
+    val TextMuted = Color(0xFF6F7A8C)        // Muted secondary label (WCAG readable)
 
-    val Border = Color(0xFF222630)          // Crisp hairline border (0.8dp)
-    val BorderStrong = Color(0xFF2B313E)    // Slightly more pronounced border (20%)
-    val BorderAccent = Color(0x3338BDF8)    // Cyan/Sky border (20%)
+    val Border = Color(0x1EFFFFFF)           // Subtle translucent specular hairline
+    val BorderStrong = Color(0x33FFFFFF)     // Elevated specular rim
+    val BorderAccent = Color(0x3D38BDF8)     // Sky accent rim
 
-    // Solid charcoal surface tokens — razor-clean rendering without milky translucency
-    val GlassBg = Color(0xFF13161C)
-    val GlassBgStrong = Color(0xFF181C24)
-    val GlassBorder = Color(0xFF222630)
-    val GlassBorderStrong = Color(0xFF2B313E)
-    val GlassCard = Color(0xFF13161C)
+    // Translucent liquid glass surface tokens
+    val GlassBg = Color(0x8F1A202D)
+    val GlassBgStrong = Color(0xD6161B26)
+    val GlassBorder = Color(0x24FFFFFF)
+    val GlassBorderStrong = Color(0x3DFFFFFF)
+    val GlassCard = Color(0x8F1A202D)
 }
 
-// ── Light Theme Colors (Clean White — Glassmorphic) ────
+// ── Light Theme Colors (Cool Pearl — Frosted Mineral Glass) ────
 
 object LightColors {
-    val BgBase = Color(0xFFF1F3F7)          // Softer, soothing light canvas tone — clean separation from white cards
-    val BgSurface = Color(0xFFFFFFFF)       // Pure White
-    val BgElevated = Color(0xFFFFFFFF)      // Pure White
-    val BgOverlay = Color(0xFFE8EBF2)       // Soft neutral light gray surface
-    val BgCard = Color(0xFFFFFFFF)          // Solid card background
-    val DialogBg = Color(0xFFFFFFFF)        // Solid dialog background
+    val BgBase = Color(0xFFECEFF5)           // Cool pearl canvas — lets white frosted glass pop cleanly
+    val BgSurface = Color(0xFFFFFFFF)        // Pure White
+    val BgElevated = Color(0xFFFFFFFF)       // Pure White
+    val BgOverlay = Color(0xFFE4E9F2)        // Recessed neutral cool surface
+    val BgCard = Color(0xFFFFFFFF)           // Card interior fallback
+    val DialogBg = Color(0xFFFFFFFF)         // Dialog background fallback
 
     // Surface container hierarchy
-    val SurfaceContainer = Color(0xFFE6E9F0) // Softer, subtle container
-    val SurfaceContainerHigh = Color(0xFFFFFFFF)
+    val SurfaceContainer = Color(0xFFE2E7F0)
+    val SurfaceContainerHigh = Color(0xFFF7F9FC)
     val SurfaceContainerHighest = Color(0xFFFFFFFF)
 
-    val Accent = Color(0xFF0284C7)          // BudGi Deep Cyan/Sky (replaces legacy purple)
-    val AccentBright = Color(0xFF38BDF8)    // Light sky
-    val AccentDim = Color(0x1A0284C7)       // Sky (10%)
+    val Accent = Color(0xFF0284C7)           // BudGi Deep Sky/Cyan
+    val AccentBright = Color(0xFF38BDF8)     // Light sky
+    val AccentDim = Color(0x1A0284C7)        // Sky (10%)
 
-    val Saffron = Color(0xFF0284C7)         // Sky alias
-    val Green = Color(0xFF1DBF81)           // Green
-    val Red = Color(0xFFFF3B30)             // Red
-    val Amber = Color(0xFFFF9500)           // Orange
-    val Blue = Color(0xFF0284C7)            // Sky
+    val Saffron = Color(0xFF0284C7)
+    val Green = Color(0xFF159B69)            // Slightly deeper emerald for light-surface contrast
+    val Red = Color(0xFFD93025)              // Crisp accessible red
+    val Amber = Color(0xFFC26D00)            // Readable amber on light glass
+    val Blue = Color(0xFF0284C7)
 
-    val TextPrimary = Color(0xFF111827)     // Clean near-black
-    val TextSecondary = Color(0xFF4B5563)   // Clean neutral gray (Gray 600)
-    val TextMuted = Color(0xFF9CA3AF)       // Clean muted gray (Gray 400)
+    val TextPrimary = Color(0xFF0F172A)      // Deep slate ink
+    val TextSecondary = Color(0xFF475569)    // Neutral slate (high legibility on frosted white)
+    val TextMuted = Color(0xFF64748B)        // Accessible muted slate
 
-    val Border = Color(0xFFE5E7EB)          // Smooth, soft slate border (Gray 200 - gentle and silky)
-    val BorderStrong = Color(0xFFD1D5DB)    // Refined subtle border accent (Gray 300)
-    val GlassBg = Color(0x99FFFFFF)         // Translucent White
+    val Border = Color(0x170F172A)           // Whisper-soft slate hairline
+    val BorderStrong = Color(0x260F172A)     // Stronger edge definition
+    val GlassBg = Color(0xBDFFFFFF)          // Translucent frosted white
 
-    val GlassSurface = Color(0xFFF5F7FA)    // Slightly off-white glass
-    val GlassSurfaceStrong = Color(0xFFECEFF4)
-    val GlassBorder = Color(0xFFE5E7EB)     // Soft smooth border
-    val GlassBorderStrong = Color(0xFFD1D5DB)
+    val GlassSurface = Color(0xCCF4F7FB)
+    val GlassSurfaceStrong = Color(0xE0FFFFFF)
+    val GlassBorder = Color(0xEBFFFFFF)      // Bright white top-catching edge
+    val GlassBorderStrong = Color(0x240F172A)
 }
 
+// ── Layered Optical Glass Token Spec ─────────────────────────────────
 
+@Immutable
+data class GlassTierSpec(
+    val fillTop: Color,
+    val fillBottom: Color,
+    val borderTopLeft: Color,
+    val borderBottomRight: Color,
+    val innerSheen: Color,
+    val shadowColor: Color,
+    val shadowElevationDp: Float,
+    val grainAlpha: Float
+)
+
+@Immutable
+data class BudgiGlassPalette(
+    val isDark: Boolean,
+    val recessed: GlassTierSpec,
+    val base: GlassTierSpec,
+    val elevated: GlassTierSpec,
+    val chrome: GlassTierSpec,
+    val divider: Color,
+    val cardHeroTop: Color,
+    val cardHeroBottom: Color
+)
+
+val DarkGlassPalette = BudgiGlassPalette(
+    isDark = true,
+    recessed = GlassTierSpec(
+        fillTop = Color(0x9E0B0E14),         // ~62% obsidian inset
+        fillBottom = Color(0x7A0F131B),      // ~48%
+        borderTopLeft = Color(0x0DFFFFFF),   // 5% recessed top
+        borderBottomRight = Color(0x4D000000), // 30% recessed shadow
+        innerSheen = Color.Transparent,
+        shadowColor = Color.Transparent,
+        shadowElevationDp = 0f,
+        grainAlpha = 0.014f
+    ),
+    base = GlassTierSpec(
+        fillTop = Color(0x8F1A202D),         // ~56% smoked glass
+        fillBottom = Color(0x7010141D),      // ~44%
+        borderTopLeft = Color(0x24FFFFFF),   // 14% Fresnel top-left rim
+        borderBottomRight = Color(0x0AFFFFFF), // 4% receding bottom-right rim
+        innerSheen = Color(0x0AFFFFFF),      // Subtle top caustic
+        shadowColor = Color(0x52000000),     // Soft grounded black shadow
+        shadowElevationDp = 6f,
+        grainAlpha = 0.022f
+    ),
+    elevated = GlassTierSpec(
+        fillTop = Color(0xAD222A3A),         // ~68% brighter smoked glass
+        fillBottom = Color(0x8F141923),      // ~56%
+        borderTopLeft = Color(0x38FFFFFF),   // 22% crisp specular rim
+        borderBottomRight = Color(0x0FFFFFFF), // 6%
+        innerSheen = Color(0x14FFFFFF),      // Clean upper-lip catchlight
+        shadowColor = Color(0x73000000),
+        shadowElevationDp = 12f,
+        grainAlpha = 0.026f
+    ),
+    chrome = GlassTierSpec(
+        fillTop = Color(0xD6181E2B),         // ~84% dense frosted dock/drawer/modal
+        fillBottom = Color(0xC70E121A),      // ~78%
+        borderTopLeft = Color(0x3DFFFFFF),   // 24% specular edge
+        borderBottomRight = Color(0x14FFFFFF), // 8%
+        innerSheen = Color(0x17FFFFFF),
+        shadowColor = Color(0x99000000),
+        shadowElevationDp = 20f,
+        grainAlpha = 0.028f
+    ),
+    divider = Color(0x14FFFFFF),
+    cardHeroTop = Color(0xE6182030),
+    cardHeroBottom = Color(0xE60D111A)
+)
+
+val LightGlassPalette = BudgiGlassPalette(
+    isDark = false,
+    recessed = GlassTierSpec(
+        fillTop = Color(0x85DCE3EE),         // ~52% cool frosted groove
+        fillBottom = Color(0x66E6ECF4),      // ~40%
+        borderTopLeft = Color(0x120F172A),   // 7% subtle inset
+        borderBottomRight = Color(0x80FFFFFF), // 50% lower highlight
+        innerSheen = Color.Transparent,
+        shadowColor = Color.Transparent,
+        shadowElevationDp = 0f,
+        grainAlpha = 0.010f
+    ),
+    base = GlassTierSpec(
+        fillTop = Color(0xBDFFFFFF),         // ~74% frosted mineral white
+        fillBottom = Color(0x94FFFFFF),      // ~58%
+        borderTopLeft = Color(0xEBFFFFFF),   // 92% crisp white edge
+        borderBottomRight = Color(0x140F172A), // 8% grounded bottom edge
+        innerSheen = Color(0x4DFFFFFF),
+        shadowColor = Color(0x140F172A),     // Soft slate ambient shadow
+        shadowElevationDp = 4f,
+        grainAlpha = 0.016f
+    ),
+    elevated = GlassTierSpec(
+        fillTop = Color(0xDBFFFFFF),         // ~86% crisp elevated glass
+        fillBottom = Color(0xBDF8FAFC),      // ~74%
+        borderTopLeft = Color(0xFAFFFFFF),   // 98% bright mineral edge
+        borderBottomRight = Color(0x1A0F172A), // 10%
+        innerSheen = Color(0x66FFFFFF),
+        shadowColor = Color(0x1C0F172A),
+        shadowElevationDp = 8f,
+        grainAlpha = 0.018f
+    ),
+    chrome = GlassTierSpec(
+        fillTop = Color(0xE6FFFFFF),         // ~90% dense frosted overlay chrome
+        fillBottom = Color(0xD6F3F6FB),      // ~84%
+        borderTopLeft = Color(0xFFFFFFFF),   // 100% pure rim
+        borderBottomRight = Color(0x1F0F172A), // 12%
+        innerSheen = Color(0x80FFFFFF),
+        shadowColor = Color(0x260F172A),
+        shadowElevationDp = 16f,
+        grainAlpha = 0.020f
+    ),
+    divider = Color(0x120F172A),
+    cardHeroTop = Color(0xF21B2436),         // Rich physical smoked-slate bank card (light mode contrast anchor)
+    cardHeroBottom = Color(0xF5111827)
+)
+
+val LocalGlassColors = staticCompositionLocalOf { DarkGlassPalette }
+
+// ── Ambient Lighting Palette ─────────────────────────────────────────
+
+object AmbientPalette {
+    val CyanKey = Color(0xFF0284C7)          // Primary BudGi sky key light
+    val CyanBright = Color(0xFF38BDF8)       // Crisp analytical highlight
+    val CyanTeal = Color(0xFF06B6D4)         // Copilot focus tint
+    val AmberCounter = Color(0xFFEA580C)     // Signature warm counter-light
+    val AmberWarn = Color(0xFFD97706)        // Budget caution tint
+    val EmeraldGrowth = Color(0xFF1DBF81)    // Goals / healthy budget tint
+    val TealDepth = Color(0xFF0D9488)        // Secondary analytics depth
+    val CoralAlert = Color(0xFFDC2626)       // Budget overrun tint
+    val SlateQuiet = Color(0xFF475569)       // Low-distraction ledger anchor
+}
 
 // ── Gradient Helpers ─────────────────────────────────────────────────
 
@@ -105,7 +242,7 @@ val AccentGradient = listOf(Color(0xFF0284C7), Color(0xFF38BDF8), Color(0xFF60BC
 val AccentGradientLight = listOf(Color(0xFFF0F2F7), Color(0xFFE8EAF0), Color(0xFFD8DBE5))
 val SaffronGradient = listOf(Color(0xFF0284C7), Color(0xFF38BDF8), Color(0xFF7DD3FC))
 val GreenGradient = listOf(Color(0xFF1DBF81), Color(0xFF2DD4A0), Color(0xFF0EA672))
-val GlassGradient = listOf(Color(0x33FFFFFF), Color(0x1AFFFFFF), Color(0x05FFFFFF))
+val GlassGradient = listOf(Color(0x28FFFFFF), Color(0x12FFFFFF), Color(0x04FFFFFF))
 val PurpleTealGradient = listOf(Color(0xFF0284C7), Color(0xFF60BCD4))
 
 // ── BudGi Core Semantic Tokens ─────────────────────────────────────────

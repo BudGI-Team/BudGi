@@ -3,43 +3,64 @@ package com.app.presentation.ui.theme
 import androidx.compose.ui.unit.dp
 
 /**
- * BudGi Spacing System — matched to website's space tokens.
- * Website: --space-1: 4px through --space-24: 96px
+ * BudGi Strict 8-Point Grid Spacing System.
+ *
+ * All layout gutters, card paddings, gaps, headers, and touch targets align
+ * to multiples of 8.dp. [BudgiSpace.Micro] (4.dp) is the single half-grid
+ * exception strictly reserved for optical spacing inside tight inline pills,
+ * progress tracks, and icon-to-label pairs.
+ */
+object BudgiSpace {
+    val None = 0.dp
+    val Micro = 4.dp          // Half-grid optical exception only
+    val XS = 8.dp             // 1u — list item gaps, compact inline spacing
+    val SM = 16.dp            // 2u — standard screen gutter & card padding
+    val MD = 24.dp            // 3u — section gap, hero/modal padding
+    val LG = 32.dp            // 4u — expanded screen gutter, major breaks
+    val XL = 40.dp            // 5u — compact icon container visual size
+    val XXL = 48.dp           // 6u — minimum touch target, primary avatar
+    val Bar = 56.dp           // 7u — primary pill CTA & text field height
+    val Header = 64.dp        // 8u — top app bar & floating dock height
+    val DockClearance = 112.dp // 14u — 64dp dock + 16dp margin + 32dp breathing room
+}
+
+/**
+ * Legacy-compatible aliases mapped directly onto the strict 8-point grid.
  */
 object Dimens {
-    // Spacing scale (matches website --space-N)
-    val space1 = 4.dp        // --space-1
-    val space2 = 8.dp        // --space-2
-    val space3 = 12.dp       // --space-3
-    val space4 = 16.dp       // --space-4
-    val space5 = 20.dp       // --space-5
-    val space6 = 24.dp       // --space-6
-    val space8 = 32.dp       // --space-8
-    val space10 = 40.dp      // --space-10
-    val space12 = 48.dp      // --space-12
-    val space16 = 64.dp      // --space-16
-    val space20 = 80.dp      // --space-20
+    val space1 = BudgiSpace.Micro        // 4.dp  (micro exception)
+    val space2 = BudgiSpace.XS           // 8.dp
+    val space3 = 12.dp                   // Retained only for legacy callers; prefer SM/XS
+    val space4 = BudgiSpace.SM           // 16.dp
+    val space5 = BudgiSpace.MD           // 24.dp (snapped from 20dp -> 8pt grid)
+    val space6 = BudgiSpace.MD           // 24.dp
+    val space8 = BudgiSpace.LG           // 32.dp
+    val space10 = BudgiSpace.XL          // 40.dp
+    val space12 = BudgiSpace.XXL         // 48.dp
+    val space16 = BudgiSpace.Header      // 64.dp
+    val space20 = 80.dp                  // 10u
 
-    // Semantic aliases
-    val paddingSmall = space2     // 8dp
-    val paddingMedium = space4    // 16dp
-    val paddingLarge = space6     // 24dp
-    val paddingExtraLarge = space8 // 32dp
+    // Semantic aliases (strict 8pt)
+    val paddingSmall = BudgiSpace.XS        // 8.dp
+    val paddingMedium = BudgiSpace.SM       // 16.dp
+    val paddingLarge = BudgiSpace.MD        // 24.dp
+    val paddingExtraLarge = BudgiSpace.LG   // 32.dp
 
-    val spacingSmall = space1     // 4dp
-    val spacingMedium = space2    // 8dp
-    val spacingLarge = space4     // 16dp
-    val spacingExtraLarge = space6 // 24dp
+    val spacingSmall = BudgiSpace.Micro     // 4.dp
+    val spacingMedium = BudgiSpace.XS       // 8.dp
+    val spacingLarge = BudgiSpace.SM        // 16.dp
+    val spacingExtraLarge = BudgiSpace.MD   // 24.dp
 
-    val cardCornerRadius = 16.dp  // Clean, professional card corners
-    val buttonCornerRadius = 9999.dp // --radius-full (pill buttons)
+    val cardCornerRadius = BudgiRadius.Medium  // 16.dp
+    val heroCornerRadius = BudgiRadius.Large   // 24.dp
+    val buttonCornerRadius = BudgiRadius.Pill
 
-    val iconSizeSmall = 20.dp
+    val iconSizeSmall = 16.dp
     val iconSizeMedium = 24.dp
     val iconSizeLarge = 32.dp
 
-    val topAppBarHeight = 60.dp   // --topbar-h
-
-    // Bottom floating dock clearance — keeps content above the nav bar
-    val bottomDockHeight = 104.dp
+    val topAppBarHeight = BudgiSpace.Header     // 64.dp
+    val dockBarHeight = BudgiSpace.Header       // 64.dp
+    val dockBottomMargin = BudgiSpace.SM        // 16.dp
+    val bottomDockHeight = BudgiSpace.DockClearance // 112.dp
 }

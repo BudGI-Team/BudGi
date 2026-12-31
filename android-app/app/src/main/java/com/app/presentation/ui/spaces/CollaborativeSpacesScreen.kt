@@ -68,6 +68,7 @@ fun CollaborativeSpacesScreen(
 
     WalletoBackground {
         Scaffold(
+            containerColor = Color.Transparent,
             topBar = {
                 CenterAlignedTopAppBar(
                     title = {
@@ -209,7 +210,7 @@ fun CollaborativeSpacesScreen(
                                             Text(
                                                 text = "TOTAL POOLED FUNDS",
                                                 style = MaterialTheme.typography.labelSmall.copy(
-                                                    fontSize = 11.sp,
+                                                    fontSize = 12.sp,
                                                     letterSpacing = 1.2.sp,
                                                     fontWeight = FontWeight.Bold
                                                 ),
@@ -298,7 +299,7 @@ fun CollaborativeSpacesScreen(
                                         ) {
                                             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                                             Spacer(modifier = Modifier.width(6.dp))
-                                            Text("New Space", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                            Text("New Space", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                                         }
 
                                         OutlinedButton(
@@ -317,7 +318,7 @@ fun CollaborativeSpacesScreen(
                                         ) {
                                             Icon(Icons.Default.GroupAdd, contentDescription = null, modifier = Modifier.size(16.dp))
                                             Spacer(modifier = Modifier.width(6.dp))
-                                            Text("Join Code", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                            Text("Join Code", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                                         }
                                     }
                                 }
@@ -346,7 +347,7 @@ fun CollaborativeSpacesScreen(
                                     Text(
                                         text = "ACTIVE VAULTS",
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             letterSpacing = 1.2.sp,
                                             fontWeight = FontWeight.Bold
                                         ),
@@ -508,7 +509,7 @@ fun SpaceCard(space: SharedSpaceEntity, onClick: () -> Unit) {
                             ) {
                                 Text(
                                     text = typeLabel,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
@@ -536,7 +537,7 @@ fun SpaceCard(space: SharedSpaceEntity, onClick: () -> Unit) {
                         ) {
                             Text(
                                 text = if (space.syncStatus == "PENDING_CREATE") "DRAFT" else "SYNCING",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onErrorContainer
                             )
