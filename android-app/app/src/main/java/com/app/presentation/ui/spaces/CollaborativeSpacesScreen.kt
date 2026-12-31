@@ -68,7 +68,6 @@ fun CollaborativeSpacesScreen(
 
     WalletoBackground {
         Scaffold(
-            containerColor = Color.Transparent,
             topBar = {
                 CenterAlignedTopAppBar(
                     title = {

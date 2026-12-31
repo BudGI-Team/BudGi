@@ -41,7 +41,6 @@ fun JoinSpaceScreen(
 
     WalletoBackground {
         Scaffold(
-            containerColor = Color.Transparent,
             topBar = {
                 TopAppBar(
                     title = {

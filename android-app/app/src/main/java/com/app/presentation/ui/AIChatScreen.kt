@@ -669,7 +669,6 @@ fun CopilotActionCard(
 
     val cardBg = glassFillColor(GlassTier.Base)
     val cardBorder = glassBorderStroke(GlassTier.Base)
-    val telemetryBg = glassFillColor(GlassTier.Recessed)
 
     Card(
         shape = RoundedCornerShape(BudgiRadius.Medium),
@@ -753,10 +752,12 @@ fun CopilotActionCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(telemetryBg)
-                    .border(0.6.dp, cardBorder, RoundedCornerShape(10.dp))
-                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                    .liquidGlass(
+                        tier = GlassTier.Recessed,
+                        shape = RoundedCornerShape(BudgiRadius.Small),
+                        shadowEnabled = false
+                    )
+                    .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.XS)
             ) {
                 when (intent) {
                     is CopilotActionIntent.AdjustBudget -> {

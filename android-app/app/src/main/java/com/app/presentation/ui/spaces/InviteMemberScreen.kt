@@ -53,7 +53,6 @@ fun InviteMemberScreen(
 
     WalletoBackground {
         Scaffold(
-            containerColor = Color.Transparent,
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
                 TopAppBar(

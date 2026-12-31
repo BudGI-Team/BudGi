@@ -118,7 +118,6 @@ fun SpaceDetailScreen(
 
     WalletoBackground {
         Scaffold(
-            containerColor = Color.Transparent,
             topBar = {
                 CenterAlignedTopAppBar(
                     title = {
