@@ -43,7 +43,7 @@ fun BanksScreen(
     val detectedBanks by viewModel.detectedBanks.collectAsStateWithLifecycle()
     val totalLiquidity by viewModel.totalLiquidity.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val isDark = com.app.presentation.ui.theme.LocalIsDarkTheme.current
 
     val cardBg = MaterialTheme.colorScheme.surface
     val cardBorder = if (isDark) DarkColors.Border else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
@@ -75,11 +75,19 @@ fun BanksScreen(
                             onClick = { viewModel.refreshAccounts() },
                             enabled = !uiState.isSyncing
                         ) {
-                            Icon(
-                                imageVector = if (uiState.isSyncing) Icons.Outlined.Sync else Icons.Default.Refresh,
-                                contentDescription = "Sync Accounts",
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
+                            if (uiState.isSyncing) {
+                                CircularProgressIndicator(
+                                    color = MaterialTheme.colorScheme.primary,
+                                    strokeWidth = 2.dp,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.Refresh,
+                                    contentDescription = "Sync Accounts",
+                                    tint = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
                         }
                     },
                     colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -246,14 +254,22 @@ fun BanksScreen(
                                     contentColor = MaterialTheme.colorScheme.onPrimary
                                 )
                             ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Sync,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
+                                if (uiState.isSyncing) {
+                                    CircularProgressIndicator(
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                        strokeWidth = 2.dp,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Sync,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = if (uiState.isSyncing) "Syncing..." else "Scan Transaction SMS",
+                                    text = if (uiState.isSyncing) "Scanning SMS..." else "Scan Transaction SMS",
                                     fontWeight = FontWeight.Bold
                                 )
                             }

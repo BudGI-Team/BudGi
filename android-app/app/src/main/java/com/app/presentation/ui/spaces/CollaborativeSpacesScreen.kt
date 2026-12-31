@@ -1,5 +1,15 @@
 package com.app.presentation.ui.spaces
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,27 +30,24 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.app.data.local.SpaceJsonCodec
 import com.app.data.local.entity.SharedSpaceEntity
-import com.app.presentation.ui.LiquidProgressIndicator
+import com.app.presentation.ui.SkeletonList
 import com.app.presentation.ui.WalletoBackground
+import com.app.presentation.ui.bouncyClick
 import com.app.presentation.ui.theme.*
 import com.app.presentation.viewmodel.SpacesViewModel
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -54,7 +61,8 @@ fun CollaborativeSpacesScreen(
     val spaces by viewModel.spaces.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val haptic = LocalHapticFeedback.current
-    
+    val snackbarHostState = remember { SnackbarHostState() }
+
     var showCreateDialog by remember { mutableStateOf(false) }
     var showJoinDialog by remember { mutableStateOf(false) }
 
@@ -62,78 +70,132 @@ fun CollaborativeSpacesScreen(
     LaunchedEffect(pullToRefreshState.isRefreshing) {
         if (pullToRefreshState.isRefreshing) {
             viewModel.refreshSpaces()
+        }
+    }
+    LaunchedEffect(uiState.isRefreshing) {
+        if (!uiState.isRefreshing && pullToRefreshState.isRefreshing) {
             pullToRefreshState.endRefresh()
         }
     }
+    LaunchedEffect(uiState.error, uiState.message) {
+        val text = uiState.error ?: uiState.message
+        if (!text.isNullOrBlank()) {
+            snackbarHostState.showSnackbar(text)
+            viewModel.clearFeedback()
+        }
+    }
+
+    val spinTransition = rememberInfiniteTransition(label = "spaces_sync_spin")
+    val syncRotation by spinTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart),
+        label = "spaces_sync_angle"
+    )
 
     WalletoBackground {
         Scaffold(
+            snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
-                CenterAlignedTopAppBar(
-                    title = {
-                        Text(
-                            text = "Shared Spaces",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onBack()
-                        }) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .height(BudgiSpace.Header)
+                        .padding(horizontal = BudgiSpace.SM),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
+                    ) {
+                        GlassCircleButton(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onBack()
+                            },
+                            modifier = Modifier.size(BudgiSpace.XL)
+                        ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Back",
-                                tint = MaterialTheme.colorScheme.onBackground
+                                tint = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
-                    },
-                    actions = {
-                        IconButton(onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            showJoinDialog = true
-                        }) {
+                        Text(
+                            text = "Shared Spaces",
+                            style = BudgiType.TitleBold,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
+                        GlassCircleButton(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                showJoinDialog = true
+                            },
+                            modifier = Modifier.size(BudgiSpace.XL)
+                        ) {
                             Icon(
                                 imageVector = Icons.Default.GroupAdd,
-                                contentDescription = "Join with Code",
-                                tint = MaterialTheme.colorScheme.onSurface
+                                contentDescription = "Join with code",
+                                tint = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
-                        IconButton(onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            viewModel.refreshSpaces()
-                        }) {
+                        GlassCircleButton(
+                            onClick = {
+                                if (!uiState.isRefreshing) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    viewModel.refreshSpaces()
+                                }
+                            },
+                            modifier = Modifier.size(BudgiSpace.XL)
+                        ) {
                             Icon(
                                 imageVector = Icons.Default.Sync,
-                                contentDescription = "Sync Spaces",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                contentDescription = "Sync spaces",
+                                tint = if (uiState.isRefreshing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .then(if (uiState.isRefreshing) Modifier.rotate(syncRotation) else Modifier)
                             )
                         }
-                    },
-                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.Transparent)
-                )
+                    }
+                }
             },
             floatingActionButton = {
                 FloatingActionButton(
                     onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        showCreateDialog = true
+                        if (!uiState.isCreating) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            showCreateDialog = true
+                        }
                     },
-                    modifier = Modifier.padding(bottom = Dimens.bottomDockHeight + 12.dp),
+                    modifier = Modifier.padding(bottom = BudgiSpace.DockClearance + BudgiSpace.XS),
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
-                    shape = RoundedCornerShape(Dimens.buttonCornerRadius),
-                    elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp)
+                    shape = RoundedCornerShape(BudgiRadius.Pill),
+                    elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.Micro),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = "Create Space", modifier = Modifier.size(20.dp))
-                        Text("New Space", fontWeight = FontWeight.Bold)
+                        if (uiState.isCreating) {
+                            CircularProgressIndicator(
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        } else {
+                            Icon(Icons.Default.Add, contentDescription = "Create Space", modifier = Modifier.size(20.dp))
+                        }
+                        Text(if (uiState.isCreating) "Creating..." else "New Space", style = BudgiType.BodyStrong)
                     }
                 }
             },
@@ -144,123 +206,121 @@ fun CollaborativeSpacesScreen(
                     .fillMaxSize()
                     .nestedScroll(pullToRefreshState.nestedScrollConnection)
             ) {
-                if (spaces.isEmpty() && !uiState.isLoading) {
-                    EmptySpacesView(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(padding)
-                            .padding(bottom = Dimens.bottomDockHeight),
-                        onCreateClick = { showCreateDialog = true },
-                        onJoinClick = { showJoinDialog = true }
-                    )
-                } else {
-                    val gson = remember { Gson() }
-                    val mapType = remember { object : TypeToken<List<Map<String, Any>>>() {}.type }
-
-                    // Aggregate stats for developer-ready Vault Portfolio Overview
-                    val totalPooledSavings = remember(spaces) {
-                        spaces.sumOf { space ->
-                            try {
-                                val goals: List<Map<String, Any>> = gson.fromJson(space.goalsJson, mapType) ?: emptyList()
-                                goals.sumOf { (it["currentAmount"] as? Number)?.toDouble() ?: 0.0 }
-                            } catch (_: Exception) { 0.0 }
+                AnimatedContent(
+                    targetState = Triple(spaces.isEmpty(), uiState.isLoading, spaces.size),
+                    transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
+                    label = "spaces_content_state"
+                ) { (isEmpty, isLoading, _) ->
+                    if (isEmpty && isLoading) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(padding)
+                                .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.XS)
+                        ) {
+                            SkeletonList(count = 4)
                         }
-                    }
-                    val totalPooledTarget = remember(spaces) {
-                        spaces.sumOf { space ->
-                            try {
-                                val goals: List<Map<String, Any>> = gson.fromJson(space.goalsJson, mapType) ?: emptyList()
-                                goals.sumOf { (it["targetAmount"] as? Number)?.toDouble() ?: 0.0 }
-                            } catch (_: Exception) { 0.0 }
+                    } else if (isEmpty) {
+                        EmptySpacesView(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(padding)
+                                .padding(bottom = BudgiSpace.DockClearance),
+                            isCreating = uiState.isCreating,
+                            isJoining = uiState.isJoining,
+                            onCreateClick = { showCreateDialog = true },
+                            onJoinClick = { showJoinDialog = true }
+                        )
+                    } else {
+                        val totalPooledSavings = remember(spaces) {
+                            spaces.sumOf { space ->
+                                SpaceJsonCodec.parseList(space.goalsJson)
+                                    .sumOf { (it["currentAmount"] as? Number)?.toDouble() ?: 0.0 }
+                            }
                         }
-                    }
-                    val overallProgress = if (totalPooledTarget > 0) (totalPooledSavings / totalPooledTarget).toFloat().coerceIn(0f, 1f) else 0f
+                        val totalPooledTarget = remember(spaces) {
+                            spaces.sumOf { space ->
+                                SpaceJsonCodec.parseList(space.goalsJson)
+                                    .sumOf { (it["targetAmount"] as? Number)?.toDouble() ?: 0.0 }
+                            }
+                        }
+                        val overallProgress = if (totalPooledTarget > 0) {
+                            (totalPooledSavings / totalPooledTarget).toFloat().coerceIn(0f, 1f)
+                        } else 0f
 
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(padding)
-                            .padding(horizontal = 20.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
-                        contentPadding = PaddingValues(top = 8.dp, bottom = Dimens.bottomDockHeight + 84.dp)
-                    ) {
-                        // ── Developer-grade Vault Portfolio Card ──
-                        item {
-                            val isDark = LocalIsDarkTheme.current
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(Dimens.cardCornerRadius))
-                                    .background(MaterialTheme.colorScheme.surface)
-                                    .border(
-                                        0.8.dp,
-                                        if (isDark) DarkColors.Border else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                                        RoundedCornerShape(Dimens.cardCornerRadius)
-                                    )
-                                    .padding(20.dp)
-                            ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(padding)
+                                .padding(horizontal = BudgiSpace.SM),
+                            verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM),
+                            contentPadding = PaddingValues(top = BudgiSpace.XS, bottom = BudgiSpace.DockClearance + BudgiSpace.Header + BudgiSpace.MD)
+                        ) {
+                            item {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .liquidGlass(
+                                            tier = GlassTier.Elevated,
+                                            shape = RoundedCornerShape(BudgiRadius.Large),
+                                            accentTint = AmbientPalette.EmeraldGrowth
+                                        )
+                                        .padding(BudgiSpace.MD),
+                                    verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
+                                ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Column {
+                                        Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)) {
                                             Text(
                                                 text = "TOTAL POOLED FUNDS",
-                                                style = MaterialTheme.typography.labelSmall.copy(
-                                                    fontSize = 12.sp,
-                                                    letterSpacing = 1.2.sp,
-                                                    fontWeight = FontWeight.Bold
-                                                ),
+                                                style = BudgiType.Overline,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
-                                            Spacer(modifier = Modifier.height(2.dp))
                                             Text(
                                                 text = "₹${"%,.0f".format(totalPooledSavings)}",
-                                                style = MaterialTheme.typography.headlineMedium,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                color = MaterialTheme.colorScheme.onSurface
+                                                style = BudgiType.DisplayNumeric,
+                                                color = MaterialTheme.colorScheme.onBackground
                                             )
                                         }
 
                                         Box(
                                             modifier = Modifier
-                                                .size(46.dp)
-                                                .clip(RoundedCornerShape(14.dp))
-                                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-                                                .border(
-                                                    1.dp,
-                                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
-                                                    RoundedCornerShape(14.dp)
+                                                .size(BudgiSpace.XXL)
+                                                .liquidGlass(
+                                                    tier = GlassTier.Recessed,
+                                                    shape = RoundedCornerShape(BudgiRadius.Medium),
+                                                    accentTint = AmbientPalette.EmeraldGrowth,
+                                                    shadowEnabled = false
                                                 ),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.Savings,
                                                 contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.onSurface,
+                                                tint = AmbientPalette.EmeraldGrowth,
                                                 modifier = Modifier.size(24.dp)
                                             )
                                         }
                                     }
 
                                     if (totalPooledTarget > 0) {
-                                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
                                             Row(
                                                 modifier = Modifier.fillMaxWidth(),
                                                 horizontalArrangement = Arrangement.SpaceBetween
                                             ) {
                                                 Text(
                                                     text = "Target: ₹${"%,.0f".format(totalPooledTarget)}",
-                                                    style = MaterialTheme.typography.bodySmall,
+                                                    style = BudgiType.CaptionNumeric,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                                 Text(
                                                     text = "${(overallProgress * 100).roundToInt()}% achieved",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.onSurface
+                                                    style = BudgiType.CaptionNumeric,
+                                                    color = AmbientPalette.EmeraldGrowth
                                                 )
                                             }
                                             LinearProgressIndicator(
@@ -268,102 +328,99 @@ fun CollaborativeSpacesScreen(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .height(6.dp)
-                                                    .clip(RoundedCornerShape(3.dp)),
-                                                color = MaterialTheme.colorScheme.primary,
-                                                trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+                                                    .clip(RoundedCornerShape(BudgiRadius.Pill)),
+                                                color = AmbientPalette.EmeraldGrowth,
+                                                trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
                                             )
                                         }
                                     }
 
-                                    HorizontalDivider(
-                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                                        thickness = 1.dp
-                                    )
+                                    HorizontalDivider(color = LocalGlassColors.current.divider)
 
-                                    // Quick action buttons adhering to design system tokens
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
                                     ) {
                                         Button(
                                             onClick = { showCreateDialog = true },
+                                            enabled = !uiState.isCreating,
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(42.dp),
-                                            shape = RoundedCornerShape(Dimens.buttonCornerRadius),
+                                                .height(BudgiSpace.XXL),
+                                            shape = RoundedCornerShape(BudgiRadius.Pill),
                                             colors = ButtonDefaults.buttonColors(
                                                 containerColor = MaterialTheme.colorScheme.primary,
                                                 contentColor = MaterialTheme.colorScheme.onPrimary
                                             )
                                         ) {
-                                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Text("New Space", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                            if (uiState.isCreating) {
+                                                CircularProgressIndicator(
+                                                    color = MaterialTheme.colorScheme.onPrimary,
+                                                    strokeWidth = 2.dp,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            } else {
+                                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            }
+                                            Spacer(modifier = Modifier.width(BudgiSpace.Micro))
+                                            Text("New Space", style = BudgiType.BodyStrong)
                                         }
 
                                         OutlinedButton(
                                             onClick = { showJoinDialog = true },
+                                            enabled = !uiState.isJoining,
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .height(42.dp),
-                                            shape = RoundedCornerShape(Dimens.buttonCornerRadius),
-                                            border = androidx.compose.foundation.BorderStroke(
-                                                1.dp,
-                                                MaterialTheme.colorScheme.outlineVariant
-                                            ),
+                                                .height(BudgiSpace.XXL),
+                                            shape = RoundedCornerShape(BudgiRadius.Pill),
+                                            border = glassBorderStroke(GlassTier.Base),
                                             colors = ButtonDefaults.outlinedButtonColors(
-                                                contentColor = MaterialTheme.colorScheme.onSurface
+                                                contentColor = MaterialTheme.colorScheme.onBackground
                                             )
                                         ) {
-                                            Icon(Icons.Default.GroupAdd, contentDescription = null, modifier = Modifier.size(16.dp))
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Text("Join Code", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                                            if (uiState.isJoining) {
+                                                CircularProgressIndicator(
+                                                    color = MaterialTheme.colorScheme.onBackground,
+                                                    strokeWidth = 2.dp,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            } else {
+                                                Icon(Icons.Default.GroupAdd, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            }
+                                            Spacer(modifier = Modifier.width(BudgiSpace.Micro))
+                                            Text("Join Code", style = BudgiType.BodyStrong)
                                         }
                                     }
                                 }
                             }
-                        }
 
-                        // Section Header
-                        item {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 4.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
+                            item {
                                 Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = BudgiSpace.Micro, start = BudgiSpace.Micro),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(7.dp)
-                                            .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.primary)
-                                    )
                                     Text(
                                         text = "ACTIVE VAULTS",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 12.sp,
-                                            letterSpacing = 1.2.sp,
-                                            fontWeight = FontWeight.Bold
-                                        ),
+                                        style = BudgiType.Overline,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = "${spaces.size} Active",
+                                        style = BudgiType.CaptionNumeric,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                                Text(
-                                    text = "${spaces.size} Active",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+
+                            items(spaces, key = { it.id }) { space ->
+                                SpaceCard(
+                                    space = space,
+                                    onClick = { onNavigateToSpace(space.id) }
                                 )
                             }
-                        }
-
-                        items(spaces, key = { it.id }) { space ->
-                            SpaceCard(space = space, onClick = { onNavigateToSpace(space.id) })
                         }
                     }
                 }
@@ -372,8 +429,9 @@ fun CollaborativeSpacesScreen(
                     state = pullToRefreshState,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
+                        .statusBarsPadding()
                         .scale(0.85f),
-                    containerColor = MaterialTheme.colorScheme.surface,
+                    containerColor = glassFillColor(GlassTier.Chrome),
                     contentColor = MaterialTheme.colorScheme.primary
                 )
             }
@@ -382,20 +440,22 @@ fun CollaborativeSpacesScreen(
 
     if (showCreateDialog) {
         CreateSpaceDialog(
-            onDismiss = { showCreateDialog = false },
+            isSubmitting = uiState.isCreating,
+            onDismiss = { if (!uiState.isCreating) showCreateDialog = false },
             onCreate = { name, type ->
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 viewModel.createSpace(name, type) { createdId ->
+                    showCreateDialog = false
                     onNavigateToSpace(createdId)
                 }
-                showCreateDialog = false
             }
         )
     }
 
     if (showJoinDialog) {
         JoinSpaceDialog(
-            onDismiss = { showJoinDialog = false },
+            isSubmitting = uiState.isJoining,
+            onDismiss = { if (!uiState.isJoining) showJoinDialog = false },
             onJoin = { code ->
                 viewModel.joinSpace(code) {
                     showJoinDialog = false
@@ -407,14 +467,9 @@ fun CollaborativeSpacesScreen(
 
 @Composable
 fun SpaceCard(space: SharedSpaceEntity, onClick: () -> Unit) {
-    val gson = remember { Gson() }
-    val mapType = remember { object : TypeToken<List<Map<String, Any>>>() {}.type }
-    val members: List<Map<String, Any>> = remember(space.membersJson) {
-        try { gson.fromJson<List<Map<String, Any>>>(space.membersJson, mapType) ?: emptyList() } catch (_: Exception) { emptyList() }
-    }
-    val goals: List<Map<String, Any>> = remember(space.goalsJson) {
-        try { gson.fromJson<List<Map<String, Any>>>(space.goalsJson, mapType) ?: emptyList() } catch (_: Exception) { emptyList() }
-    }
+    val members = remember(space.membersJson) { SpaceJsonCodec.parseList(space.membersJson) }
+    val goals = remember(space.goalsJson) { SpaceJsonCodec.parseList(space.goalsJson) }
+    val expenses = remember(space.expensesJson) { SpaceJsonCodec.parseList(space.expensesJson) }
 
     val totalSaved = remember(goals) {
         goals.sumOf { (it["currentAmount"] as? Number)?.toDouble() ?: 0.0 }
@@ -423,187 +478,158 @@ fun SpaceCard(space: SharedSpaceEntity, onClick: () -> Unit) {
         goals.sumOf { (it["targetAmount"] as? Number)?.toDouble() ?: 0.0 }
     }
     val progress = if (totalTarget > 0) (totalSaved / totalTarget).toFloat().coerceIn(0f, 1f) else 0f
-
-    val expenses: List<Map<String, Any>> = remember(space.expensesJson) {
-        try { gson.fromJson<List<Map<String, Any>>>(space.expensesJson, mapType) ?: emptyList() } catch (_: Exception) { emptyList() }
-    }
     val totalExpenseSum = remember(expenses) {
-        expenses.filterNot { it["isSettlement"] == true }.sumOf { (it["amount"] as? Number)?.toDouble() ?: 0.0 }
+        expenses.filterNot { it["isSettlement"] == true }
+            .sumOf { (it["amount"] as? Number)?.toDouble() ?: 0.0 }
     }
 
-    // Use strictly dashboard tokens: primary and secondary
     val spaceType = space.type.trim().uppercase()
-    val (icon, typeLabel) = when (spaceType) {
-        "COUPLE" -> Pair(Icons.Default.Favorite, "Couple")
-        "ROOMMATES" -> Pair(Icons.Default.Home, "Roommates")
-        "FAMILY" -> Pair(Icons.Default.FamilyRestroom, "Family")
-        else -> Pair(Icons.Default.Groups, if (space.type.isBlank()) "Custom" else space.type.lowercase().replaceFirstChar { it.uppercase() })
+    val (icon, typeLabel, accent) = when (spaceType) {
+        "COUPLE" -> Triple(Icons.Default.Favorite, "Couple", CategoryColors.Entertainment)
+        "ROOMMATES" -> Triple(Icons.Default.Home, "Roommates", DarkColors.Accent)
+        "FAMILY" -> Triple(Icons.Default.FamilyRestroom, "Family", AmbientPalette.EmeraldGrowth)
+        else -> Triple(
+            Icons.Default.Groups,
+            if (space.type.isBlank()) "Custom" else space.type.lowercase().replaceFirstChar { it.uppercase() },
+            DarkColors.Secondary
+        )
     }
 
-    val isDark = LocalIsDarkTheme.current
-
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(Dimens.cardCornerRadius))
-            .background(MaterialTheme.colorScheme.surface)
-            .border(
-                0.8.dp,
-                if (isDark) DarkColors.Border else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                RoundedCornerShape(Dimens.cardCornerRadius)
+            .liquidGlass(
+                tier = GlassTier.Base,
+                shape = RoundedCornerShape(BudgiRadius.Large),
+                accentTint = accent
             )
-            .clickable(onClick = onClick)
-            .padding(18.dp)
+            .bouncyClick(scaleDown = 0.975f, onClick = onClick)
+            .padding(BudgiSpace.SM),
+        verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            // Header Row: Icon, Name, Type Pill, Status
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(BudgiSpace.SM),
+                modifier = Modifier.weight(1f)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.weight(1f)
+                Box(
+                    modifier = Modifier
+                        .size(BudgiSpace.XXL)
+                        .liquidGlass(
+                            tier = GlassTier.Recessed,
+                            shape = RoundedCornerShape(BudgiRadius.Small),
+                            accentTint = accent,
+                            shadowEnabled = false
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(46.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-                            .border(
-                                1.dp,
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
-                                RoundedCornerShape(14.dp)
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            icon,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = space.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = typeLabel,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-
-                            Text(
-                                text = "• ${members.size} member${if (members.size > 1) "s" else ""}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    if (space.syncStatus != "SYNCED") {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(MaterialTheme.colorScheme.errorContainer)
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = if (space.syncStatus == "PENDING_CREATE") "DRAFT" else "SYNCING",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onErrorContainer
-                            )
-                        }
-                    }
-
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = "Open Space",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                        modifier = Modifier.size(18.dp)
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
-            }
 
-            // Shared Goals Progress Summary with Material 3 LinearProgressIndicator
-            if (goals.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)) {
+                    Text(
+                        text = space.name,
+                        style = BudgiType.BodyStrong,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
                     ) {
                         Text(
-                            text = "${goals.size} shared goal${if (goals.size > 1) "s" else ""}",
-                            style = MaterialTheme.typography.bodySmall,
+                            text = typeLabel,
+                            style = BudgiType.CaptionStrong,
+                            color = accent
+                        )
+                        Text(
+                            text = "• ${members.size} member${if (members.size == 1) "" else "s"}",
+                            style = BudgiType.CaptionNumeric,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Text(
-                            text = "₹${"%,.0f".format(totalSaved)} / ₹${"%,.0f".format(totalTarget)}",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
                     }
-
-                    LinearProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(3.dp)),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
-                    )
                 }
             }
 
-            // Split Expenses Ledger Summary
-            if (expenses.isNotEmpty()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
+            ) {
+                if (space.syncStatus != "SYNCED") {
+                    Text(
+                        text = if (space.syncStatus == "PENDING_CREATE") "DRAFT" else "SYNCING",
+                        style = BudgiType.Overline,
+                        color = DarkColors.Amber,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(BudgiRadius.Small))
+                            .background(DarkColors.Amber.copy(alpha = 0.14f))
+                            .padding(horizontal = BudgiSpace.XS, vertical = 2.dp)
+                    )
+                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = "Open Space",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+
+        if (goals.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Split Ledger",
-                        style = MaterialTheme.typography.bodySmall,
+                        text = "${goals.size} shared goal${if (goals.size == 1) "" else "s"}",
+                        style = BudgiType.Caption,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "₹${"%,.0f".format(totalExpenseSum)} (${expenses.size} entries)",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF38BDF8)
+                        text = "₹${"%,.0f".format(totalSaved)} / ₹${"%,.0f".format(totalTarget)}",
+                        style = BudgiType.CaptionNumeric,
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                 }
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(BudgiRadius.Pill)),
+                    color = accent,
+                    trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
+                )
+            }
+        }
+
+        if (expenses.isNotEmpty()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Split Ledger",
+                    style = BudgiType.Caption,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = "₹${"%,.0f".format(totalExpenseSum)} (${expenses.size})",
+                    style = BudgiType.CaptionNumeric,
+                    color = DarkColors.Accent
+                )
             }
         }
     }
@@ -612,94 +638,110 @@ fun SpaceCard(space: SharedSpaceEntity, onClick: () -> Unit) {
 @Composable
 private fun EmptySpacesView(
     modifier: Modifier = Modifier,
+    isCreating: Boolean = false,
+    isJoining: Boolean = false,
     onCreateClick: () -> Unit,
     onJoinClick: () -> Unit
 ) {
     Box(
-        modifier = modifier.padding(24.dp),
+        modifier = modifier.padding(BudgiSpace.MD),
         contentAlignment = Alignment.Center
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(Dimens.cardCornerRadius))
-                .background(MaterialTheme.colorScheme.surface)
-                .border(
-                    1.dp,
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                    RoundedCornerShape(Dimens.cardCornerRadius)
+                .liquidGlass(
+                    tier = GlassTier.Base,
+                    shape = RoundedCornerShape(BudgiRadius.Large)
                 )
-                .padding(24.dp),
+                .padding(BudgiSpace.MD),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
         ) {
             Box(
                 modifier = Modifier
-                    .size(64.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                    .size(BudgiSpace.Header)
+                    .liquidGlass(
+                        tier = GlassTier.Recessed,
+                        shape = RoundedCornerShape(BudgiRadius.Medium),
+                        accentTint = AmbientPalette.EmeraldGrowth,
+                        shadowEnabled = false
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.Groups,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(32.dp)
+                    tint = AmbientPalette.EmeraldGrowth,
+                    modifier = Modifier.size(30.dp)
                 )
             }
 
             Text(
                 text = "Collaborative Vaults",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+                style = BudgiType.TitleBold,
+                color = MaterialTheme.colorScheme.onBackground
             )
 
             Text(
-                text = "Manage joint finances, partner savings, and group expenses together in real time with end-to-end privacy.",
-                style = MaterialTheme.typography.bodyMedium,
+                text = "Manage joint budgets, shared savings, and split expenses together with instant local sync.",
+                style = BudgiType.Body,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                lineHeight = 20.sp
+                textAlign = TextAlign.Center
             )
 
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
             ) {
                 Button(
                     onClick = onCreateClick,
+                    enabled = !isCreating,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp),
-                    shape = RoundedCornerShape(Dimens.buttonCornerRadius),
+                        .height(BudgiSpace.Bar),
+                    shape = RoundedCornerShape(BudgiRadius.Pill),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Create a Space", fontWeight = FontWeight.Bold)
+                    if (isCreating) {
+                        CircularProgressIndicator(
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    } else {
+                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    }
+                    Spacer(modifier = Modifier.width(BudgiSpace.XS))
+                    Text("Create a Space", style = BudgiType.BodyStrong)
                 }
 
                 OutlinedButton(
                     onClick = onJoinClick,
+                    enabled = !isJoining,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp),
-                    shape = RoundedCornerShape(Dimens.buttonCornerRadius),
-                    border = androidx.compose.foundation.BorderStroke(
-                        1.dp,
-                        MaterialTheme.colorScheme.outlineVariant
-                    ),
+                        .height(BudgiSpace.Bar),
+                    shape = RoundedCornerShape(BudgiRadius.Pill),
+                    border = glassBorderStroke(GlassTier.Base),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = MaterialTheme.colorScheme.onSurface
+                        contentColor = MaterialTheme.colorScheme.onBackground
                     )
                 ) {
-                    Icon(Icons.Default.GroupAdd, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Join with Invite Code", fontWeight = FontWeight.SemiBold)
+                    if (isJoining) {
+                        CircularProgressIndicator(
+                            color = MaterialTheme.colorScheme.onBackground,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    } else {
+                        Icon(Icons.Default.GroupAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+                    }
+                    Spacer(modifier = Modifier.width(BudgiSpace.XS))
+                    Text("Join with Invite Code", style = BudgiType.BodyStrong)
                 }
             }
         }
@@ -708,6 +750,7 @@ private fun EmptySpacesView(
 
 @Composable
 fun CreateSpaceDialog(
+    isSubmitting: Boolean = false,
     onDismiss: () -> Unit,
     onCreate: (String, String) -> Unit
 ) {
@@ -723,104 +766,101 @@ fun CreateSpaceDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = glassFillColor(GlassTier.Chrome),
+        shape = RoundedCornerShape(BudgiRadius.Large),
         title = {
             Text(
                 text = "Create Shared Space",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+                style = BudgiType.TitleBold,
+                color = MaterialTheme.colorScheme.onBackground
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Space Name") },
-                    placeholder = { Text("e.g. Dream House, Euro Trip") },
+                    label = { Text("Space name") },
+                    placeholder = { Text("e.g. Home, Goa Trip") },
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
+                    enabled = !isSubmitting,
+                    shape = RoundedCornerShape(BudgiRadius.Small),
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 Text(
-                    text = "Space Category",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
+                    text = "CATEGORY",
+                    style = BudgiType.Overline,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
                     types.forEach { (typeId, label, icon) ->
                         val isSelected = selectedType == typeId
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                                   else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                            border = androidx.compose.foundation.BorderStroke(
-                                1.dp,
-                                if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent
-                            ),
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { selectedType = typeId }
+                                .liquidGlass(
+                                    tier = if (isSelected) GlassTier.Elevated else GlassTier.Recessed,
+                                    shape = RoundedCornerShape(BudgiRadius.Small),
+                                    accentTint = if (isSelected) MaterialTheme.colorScheme.primary else null,
+                                    shadowEnabled = false
+                                )
+                                .clickable(enabled = !isSubmitting) { selectedType = typeId }
+                                .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.XS),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = null,
-                                    tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                                )
-                            }
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = label,
+                                style = if (isSelected) BudgiType.BodyStrong else BudgiType.BodyMedium,
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground
+                            )
                         }
                     }
                 }
             }
         },
         confirmButton = {
-            val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
             Button(
                 onClick = { if (name.isNotBlank()) onCreate(name.trim(), selectedType) },
-                enabled = name.isNotBlank(),
+                enabled = name.isNotBlank() && !isSubmitting,
                 shape = RoundedCornerShape(BudgiRadius.Pill),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isDark) Color.White else Color(0xFF0F172A),
-                    contentColor = if (isDark) Color.Black else Color.White,
-                    disabledContainerColor = if (isDark) Color.White.copy(alpha = 0.25f) else Color(0xFF0F172A).copy(alpha = 0.20f),
-                    disabledContentColor = if (isDark) Color.White.copy(alpha = 0.40f) else Color(0xFF0F172A).copy(alpha = 0.40f)
-                ),
-                elevation = ButtonDefaults.buttonElevation(0.dp)
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
             ) {
-                Text("Create Space", fontWeight = FontWeight.Bold)
+                if (isSubmitting) {
+                    CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(BudgiSpace.XS))
+                    Text("Creating...", style = BudgiType.BodyStrong)
+                } else {
+                    Text("Create Space", style = BudgiType.BodyStrong)
+                }
             }
         },
         dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                colors = ButtonDefaults.textButtonColors(
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            ) {
-                Text("Cancel")
+            TextButton(onClick = onDismiss, enabled = !isSubmitting) {
+                Text("Cancel", style = BudgiType.BodyMedium)
             }
-        },
-        shape = RoundedCornerShape(20.dp)
+        }
     )
 }
 
 @Composable
 fun JoinSpaceDialog(
+    isSubmitting: Boolean = false,
     onDismiss: () -> Unit,
     onJoin: (String) -> Unit
 ) {
@@ -828,59 +868,61 @@ fun JoinSpaceDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = glassFillColor(GlassTier.Chrome),
+        shape = RoundedCornerShape(BudgiRadius.Large),
         title = {
             Text(
                 text = "Join Shared Space",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+                style = BudgiType.TitleBold,
+                color = MaterialTheme.colorScheme.onBackground
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
                 Text(
-                    text = "Enter the 6-character code or invite link shared by your partner or friend.",
-                    style = MaterialTheme.typography.bodySmall,
+                    text = "Enter the invite code shared by your partner or friend.",
+                    style = BudgiType.Body,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 OutlinedTextField(
                     value = code,
                     onValueChange = { code = it.trim().uppercase() },
-                    label = { Text("Invite Code") },
+                    label = { Text("Invite code") },
                     placeholder = { Text("e.g. 7K9P2X") },
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
+                    enabled = !isSubmitting,
+                    shape = RoundedCornerShape(BudgiRadius.Small),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
         },
         confirmButton = {
-            val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
             Button(
                 onClick = { if (code.isNotBlank()) onJoin(code) },
-                enabled = code.isNotBlank(),
+                enabled = code.isNotBlank() && !isSubmitting,
                 shape = RoundedCornerShape(BudgiRadius.Pill),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isDark) Color.White else Color(0xFF0F172A),
-                    contentColor = if (isDark) Color.Black else Color.White,
-                    disabledContainerColor = if (isDark) Color.White.copy(alpha = 0.25f) else Color(0xFF0F172A).copy(alpha = 0.20f),
-                    disabledContentColor = if (isDark) Color.White.copy(alpha = 0.40f) else Color(0xFF0F172A).copy(alpha = 0.40f)
-                ),
-                elevation = ButtonDefaults.buttonElevation(0.dp)
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
             ) {
-                Text("Join", fontWeight = FontWeight.Bold)
+                if (isSubmitting) {
+                    CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(BudgiSpace.XS))
+                    Text("Joining...", style = BudgiType.BodyStrong)
+                } else {
+                    Text("Join", style = BudgiType.BodyStrong)
+                }
             }
         },
         dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                colors = ButtonDefaults.textButtonColors(
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            ) {
-                Text("Cancel")
+            TextButton(onClick = onDismiss, enabled = !isSubmitting) {
+                Text("Cancel", style = BudgiType.BodyMedium)
             }
-        },
-        shape = RoundedCornerShape(20.dp)
+        }
     )
 }

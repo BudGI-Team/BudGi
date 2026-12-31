@@ -21,6 +21,9 @@ import javax.inject.Inject
 
 data class GoalUiState(
     val isLoading: Boolean = false,
+    val isCreating: Boolean = false,
+    val isDepositingGoalId: Long? = null,
+    val isDeletingGoalId: Long? = null,
     val error: String? = null,
     val message: String? = null
 )
@@ -98,7 +101,7 @@ class GoalViewModel @Inject constructor(
             return
         }
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, error = null) }
+            _uiState.update { it.copy(isLoading = true, isCreating = true, error = null) }
             val clientId = UUID.randomUUID().toString()
             val nowIso = java.time.Instant.now().toString()
             val entity = GoalEntity(
@@ -120,7 +123,7 @@ class GoalViewModel @Inject constructor(
             try {
                 categoryDao.insertCategory(com.app.data.local.entity.CategoryEntity(name = entity.category, keywordsCsv = ""))
             } catch (_: Exception) {}
-            _uiState.update { it.copy(message = "Goal created!", isLoading = false) }
+            _uiState.update { it.copy(message = "Goal created", isLoading = false, isCreating = false) }
 
             // 2. Sync to server in background
             try {
@@ -149,6 +152,7 @@ class GoalViewModel @Inject constructor(
             return
         }
         viewModelScope.launch {
+            _uiState.update { it.copy(isDepositingGoalId = goal.id, error = null) }
             val newAmount = goal.currentAmount + amount
             val isNowCompleted = newAmount >= goal.targetAmount
             val completedAt = if (isNowCompleted && !goal.isCompleted) {
@@ -169,9 +173,9 @@ class GoalViewModel @Inject constructor(
             // 1. Update in local Room DB immediately
             goalDao.update(updatedGoal)
             if (isNowCompleted && !goal.isCompleted) {
-                _uiState.update { it.copy(message = "🎉 Goal '${goal.title}' reached!") }
+                _uiState.update { it.copy(message = "Goal '${goal.title}' reached", isDepositingGoalId = null) }
             } else {
-                _uiState.update { it.copy(message = "Added ₹${"%,.0f".format(amount)} to ${goal.title}") }
+                _uiState.update { it.copy(message = "Added ₹${"%,.0f".format(amount)} to ${goal.title}", isDepositingGoalId = null) }
             }
 
             // 2. Sync to server in background if available
@@ -192,16 +196,15 @@ class GoalViewModel @Inject constructor(
 
     fun deleteGoal(goal: GoalEntity) {
         viewModelScope.launch {
-            // 1. Delete from local Room DB immediately
+            _uiState.update { it.copy(isDeletingGoalId = goal.id, error = null) }
             if (goal.id != 0L) {
                 goalDao.deleteById(goal.id)
             }
             goal.clientId?.let { goalDao.deleteByClientId(it) }
             goal.serverId?.let { goalDao.deleteByServerId(it) }
             goalDao.delete(goal)
-            _uiState.update { it.copy(message = "Goal '${goal.title}' removed") }
+            _uiState.update { it.copy(message = "Goal '${goal.title}' removed", isDeletingGoalId = null) }
 
-            // 2. Sync deletion to server if it exists remotely
             val serverId = goal.serverId
             if (serverId != null) {
                 try {

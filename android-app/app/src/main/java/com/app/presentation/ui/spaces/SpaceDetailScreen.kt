@@ -40,9 +40,9 @@ import com.app.presentation.ui.WalletoBackground
 import com.app.presentation.ui.theme.BudgiRadius
 import com.app.presentation.ui.theme.DarkColors
 import com.app.presentation.ui.theme.Dimens
+import com.app.presentation.ui.theme.LocalIsDarkTheme
+import com.app.data.local.SpaceJsonCodec
 import com.app.presentation.viewmodel.SpacesViewModel
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -77,10 +77,11 @@ fun SpaceDetailScreen(
 ) {
     val space by viewModel.getSpaceById(spaceId).collectAsStateWithLifecycle()
     val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val haptic = LocalHapticFeedback.current
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val isDark = LocalIsDarkTheme.current
 
     var selectedTab by remember { mutableIntStateOf(0) }
 
@@ -220,20 +221,17 @@ fun SpaceDetailScreen(
             },
             containerColor = Color.Transparent
         ) { padding ->
-            if (space == null) {
+            val currentSpace = space
+            if (currentSpace == null) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 }
             } else {
-                val currentSpace = space!!
-                val gson = remember { Gson() }
-                val mapType = remember { object : TypeToken<List<Map<String, Any>>>() {}.type }
-
-                // Parse Members
+                // Reflection-free R8-safe parsing (zero TypeToken crashes)
                 val parsedMembers: List<SpaceMember> = remember(currentSpace.membersJson) {
                     val list = mutableListOf<SpaceMember>()
                     try {
-                        val rawList = gson.fromJson<List<Map<String, Any>>>(currentSpace.membersJson, mapType) ?: emptyList()
+                        val rawList = SpaceJsonCodec.parseList(currentSpace.membersJson)
                         rawList.forEach { m ->
                             val role = m["role"] as? String ?: "MEMBER"
                             val userMap = m["userId"] as? Map<*, *>
@@ -255,7 +253,7 @@ fun SpaceDetailScreen(
                                 list.add(SpaceMember(id = id.ifBlank { name }, name = name, role = role, email = email))
                             }
                         }
-                    } catch (_: Exception) {}
+                    } catch (_: Throwable) {}
                     list
                 }
 
@@ -283,31 +281,26 @@ fun SpaceDetailScreen(
                     } ?: effectiveMembers.first()
                 }
 
-                // Parse Expenses
+                // Parse Expenses safely
                 val expenses: List<SpaceExpenseItem> = remember(currentSpace.expensesJson) {
-                    try {
-                        val rawList = gson.fromJson<List<Map<String, Any>>>(currentSpace.expensesJson, mapType) ?: emptyList()
-                        rawList.mapNotNull { exp ->
-                            val id = exp["id"] as? String ?: return@mapNotNull null
-                            val desc = exp["description"] as? String ?: "Expense"
-                            val amt = (exp["amount"] as? Number)?.toDouble() ?: 0.0
-                            val pId = exp["paidById"] as? String ?: ""
-                            val pName = exp["paidByName"] as? String ?: "Someone"
-                            val splitList = (exp["splitWithMemberIds"] as? List<*>)?.mapNotNull { it?.toString() } ?: emptyList()
-                            val cat = exp["category"] as? String ?: "General"
-                            val dt = exp["date"] as? String ?: ""
-                            val ts = (exp["timestamp"] as? Number)?.toLong() ?: 0L
-                            val isSettle = exp["isSettlement"] as? Boolean ?: false
-                            SpaceExpenseItem(id, desc, amt, pId, pName, splitList, cat, dt, ts, isSettle)
-                        }
-                    } catch (_: Exception) {
-                        emptyList()
+                    SpaceJsonCodec.parseList(currentSpace.expensesJson).mapNotNull { exp ->
+                        val id = exp["id"] as? String ?: return@mapNotNull null
+                        val desc = exp["description"] as? String ?: "Expense"
+                        val amt = (exp["amount"] as? Number)?.toDouble() ?: 0.0
+                        val pId = exp["paidById"] as? String ?: ""
+                        val pName = exp["paidByName"] as? String ?: "Someone"
+                        val splitList = (exp["splitWithMemberIds"] as? List<*>)?.mapNotNull { it?.toString() } ?: emptyList()
+                        val cat = exp["category"] as? String ?: "General"
+                        val dt = exp["date"] as? String ?: ""
+                        val ts = (exp["timestamp"] as? Number)?.toLong() ?: 0L
+                        val isSettle = exp["isSettlement"] as? Boolean ?: false
+                        SpaceExpenseItem(id, desc, amt, pId, pName, splitList, cat, dt, ts, isSettle)
                     }
                 }
 
-                // Parse Goals
+                // Parse Goals safely
                 val goals: List<Map<String, Any>> = remember(currentSpace.goalsJson) {
-                    try { gson.fromJson(currentSpace.goalsJson, mapType) ?: emptyList() } catch (_: Exception) { emptyList() }
+                    SpaceJsonCodec.parseList(currentSpace.goalsJson)
                 }
 
                 val totalSaved = remember(goals) {

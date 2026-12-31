@@ -123,6 +123,14 @@ class TokenManager @Inject constructor(
         this.cachedUser = user
     }
 
+    fun clearAuthTokens() {
+        prefs.edit()
+            .remove(KEY_ACCESS_TOKEN)
+            .remove(KEY_REFRESH_TOKEN)
+            .remove(KEY_USER)
+            .apply()
+    }
+
     fun clearAll() {
         prefs.edit().clear().apply()
     }

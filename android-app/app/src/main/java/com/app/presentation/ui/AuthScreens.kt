@@ -1,9 +1,19 @@
 package com.app.presentation.ui
 
-import androidx.compose.animation.*
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -20,34 +30,28 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.app.R
+import com.app.presentation.ui.theme.*
+import com.app.presentation.viewmodel.AuthViewModel
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import com.app.R
-import com.app.presentation.viewmodel.AuthViewModel
-import com.app.presentation.ui.theme.*
-
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.foundation.BorderStroke
 
 @Composable
 fun AuthBackground(
@@ -73,6 +77,7 @@ fun MinimalistTextField(
     passwordVisible: Boolean = false,
     onPasswordToggle: () -> Unit = {},
     keyboardType: KeyboardType = KeyboardType.Text,
+    enabled: Boolean = true,
     leadingIcon: @Composable (() -> Unit)? = null
 ) {
     val isDark = LocalIsDarkTheme.current
@@ -81,6 +86,7 @@ fun MinimalistTextField(
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
+        enabled = enabled,
         placeholder = {
             Text(
                 placeholder,
@@ -111,6 +117,7 @@ fun MinimalistTextField(
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = glass.elevated.fillTop,
             unfocusedContainerColor = glass.recessed.fillTop,
+            disabledContainerColor = glass.recessed.fillTop.copy(alpha = 0.5f),
             focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.55f else 0.65f),
             unfocusedBorderColor = glass.base.borderTopLeft,
             focusedTextColor = MaterialTheme.colorScheme.onBackground,
@@ -124,12 +131,14 @@ fun MinimalistTextField(
 fun MinimalistButton(
     text: String,
     onClick: () -> Unit,
-    isDark: Boolean = true,
+    @Suppress("UNUSED_PARAMETER") isDark: Boolean = true,
     icon: @Composable (() -> Unit)? = null,
     isLoading: Boolean = false,
+    loadingText: String? = null,
     enabled: Boolean = true
 ) {
     val darkTheme = LocalIsDarkTheme.current
+    val contentCol = if (darkTheme) DarkColors.BgBase else Color.White
 
     Button(
         onClick = onClick,
@@ -138,9 +147,9 @@ fun MinimalistButton(
             .height(BudgiSpace.Bar),
         colors = ButtonDefaults.buttonColors(
             containerColor = if (darkTheme) DarkColors.TextPrimary else LightColors.TextPrimary,
-            contentColor = if (darkTheme) DarkColors.BgBase else Color.White,
+            contentColor = contentCol,
             disabledContainerColor = if (darkTheme) Color.White.copy(alpha = 0.22f) else LightColors.TextPrimary.copy(alpha = 0.18f),
-            disabledContentColor = if (darkTheme) Color.White.copy(alpha = 0.40f) else LightColors.TextPrimary.copy(alpha = 0.40f)
+            disabledContentColor = if (darkTheme) Color.White.copy(alpha = 0.45f) else LightColors.TextPrimary.copy(alpha = 0.45f)
         ),
         shape = RoundedCornerShape(BudgiRadius.Pill),
         elevation = ButtonDefaults.buttonElevation(0.dp),
@@ -148,10 +157,18 @@ fun MinimalistButton(
     ) {
         if (isLoading) {
             CircularProgressIndicator(
-                color = if (darkTheme) DarkColors.BgBase else Color.White,
-                strokeWidth = 2.5.dp,
-                modifier = Modifier.size(20.dp)
+                color = if (darkTheme) Color.White else LightColors.TextPrimary,
+                strokeWidth = 2.dp,
+                modifier = Modifier.size(18.dp)
             )
+            if (!loadingText.isNullOrBlank()) {
+                Spacer(modifier = Modifier.width(BudgiSpace.XS))
+                Text(
+                    text = loadingText,
+                    style = BudgiType.BodyStrong,
+                    color = if (darkTheme) Color.White.copy(alpha = 0.85f) else LightColors.TextPrimary.copy(alpha = 0.85f)
+                )
+            }
         } else {
             if (icon != null) {
                 icon()
@@ -160,9 +177,120 @@ fun MinimalistButton(
             Text(
                 text = text,
                 style = BudgiType.BodyStrong,
-                color = if (enabled) (if (darkTheme) DarkColors.BgBase else Color.White) else (if (darkTheme) Color.White.copy(alpha = 0.40f) else LightColors.TextPrimary.copy(alpha = 0.40f))
+                color = if (enabled) contentCol else (if (darkTheme) Color.White.copy(alpha = 0.45f) else LightColors.TextPrimary.copy(alpha = 0.45f))
             )
         }
+    }
+}
+
+@Composable
+private fun AuthGoogleButton(
+    text: String,
+    isLoading: Boolean,
+    enabled: Boolean = true,
+    onClick: () -> Unit
+) {
+    val isDark = LocalIsDarkTheme.current
+    val glass = LocalGlassColors.current
+
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled && !isLoading,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(BudgiSpace.Bar),
+        shape = RoundedCornerShape(BudgiRadius.Pill),
+        border = glassBorderStroke(GlassTier.Elevated),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = if (isDark) glass.base.fillTop else Color.White.copy(alpha = 0.88f),
+            disabledContainerColor = if (isDark) glass.recessed.fillTop else Color.White.copy(alpha = 0.55f)
+        )
+    ) {
+        if (isLoading) {
+            CircularProgressIndicator(
+                color = MaterialTheme.colorScheme.onBackground,
+                strokeWidth = 2.dp,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(BudgiSpace.XS))
+            Text(
+                "Connecting...",
+                style = BudgiType.BodyStrong,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+        } else {
+            Image(
+                painter = painterResource(id = R.drawable.ic_google),
+                contentDescription = "Google",
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(Modifier.width(BudgiSpace.SM))
+            Text(
+                text,
+                style = BudgiType.BodyStrong,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+        }
+    }
+}
+
+@Composable
+private fun AuthHeaderMedallion(
+    title: String,
+    subtitle: String
+) {
+    val reducedMotion = isReducedMotionEnabled()
+    val entrance = remember { Animatable(if (reducedMotion) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        if (!reducedMotion) {
+            entrance.animateTo(1f, spring(dampingRatio = 0.78f, stiffness = 280f))
+        }
+    }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.graphicsLayer {
+            alpha = entrance.value
+            translationY = (1f - entrance.value) * 28f
+            val s = 0.94f + 0.06f * entrance.value
+            scaleX = s
+            scaleY = s
+        }
+    ) {
+        Box(
+            modifier = Modifier
+                .size(BudgiSpace.Header)
+                .liquidGlass(
+                    tier = GlassTier.Elevated,
+                    shape = CircleShape,
+                    accentTint = MaterialTheme.colorScheme.primary
+                )
+                .padding(BudgiSpace.Micro),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.budgi_logo),
+                contentDescription = "BudGi Logo",
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(BudgiSpace.MD))
+
+        Text(
+            text = title,
+            style = BudgiType.Display,
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(BudgiSpace.XS))
+        Text(
+            text = subtitle,
+            style = BudgiType.Body,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
@@ -172,7 +300,7 @@ fun SocialCircularButton(iconResId: Int, onClick: () -> Unit) {
         modifier = Modifier
             .size(BudgiSpace.XXL)
             .liquidGlass(tier = GlassTier.Base, shape = CircleShape)
-            .clickable { onClick() },
+            .bouncyClick(scaleDown = 0.93f, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Image(
@@ -180,6 +308,31 @@ fun SocialCircularButton(iconResId: Int, onClick: () -> Unit) {
             contentDescription = null,
             modifier = Modifier.size(24.dp)
         )
+    }
+}
+
+@Composable
+private fun AuthErrorBanner(error: String?) {
+    AnimatedVisibility(visible = !error.isNullOrBlank()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = BudgiSpace.XS)
+                .liquidGlass(
+                    tier = GlassTier.Recessed,
+                    shape = RoundedCornerShape(BudgiRadius.Small),
+                    accentTint = MaterialTheme.colorScheme.error,
+                    shadowEnabled = false
+                )
+                .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.XS),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = error.orEmpty(),
+                style = BudgiType.Caption,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
     }
 }
 
@@ -194,18 +347,24 @@ fun LoginScreen(
     var otp by rememberSaveable { mutableStateOf("") }
     var countdown by remember { mutableIntStateOf(60) }
     var canResend by remember { mutableStateOf(false) }
+    var isGoogleLoading by remember { mutableStateOf(false) }
 
     val uiState by viewModel.uiState.collectAsState()
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val glass = LocalGlassColors.current
+    val reducedMotion = isReducedMotionEnabled()
 
     LaunchedEffect(uiState.isSuccess) {
         if (uiState.isSuccess) {
+            isGoogleLoading = false
             onLoginSuccess()
             viewModel.resetState()
         }
+    }
+    LaunchedEffect(uiState.error, uiState.isLoading) {
+        if (!uiState.isLoading) isGoogleLoading = false
     }
 
     LaunchedEffect(uiState.isOtpSent) {
@@ -213,12 +372,14 @@ fun LoginScreen(
             countdown = 60
             canResend = false
             while (countdown > 0) {
-                kotlinx.coroutines.delay(1000)
+                delay(1000)
                 countdown--
             }
             canResend = true
         }
     }
+
+    val isBusy = uiState.isLoading || isGoogleLoading
 
     AuthBackground {
         if (uiState.requiresPhoneVerification) {
@@ -231,270 +392,243 @@ fun LoginScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 24.dp)
+                .widthIn(max = 520.dp)
+                .padding(horizontal = BudgiSpace.MD)
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(48.dp))
+            Spacer(modifier = Modifier.height(BudgiSpace.XXL))
 
-            // BudGi Logo
-            Image(
-                painter = painterResource(id = R.drawable.budgi_logo),
-                contentDescription = "BudGi Logo",
-                modifier = Modifier.size(52.dp)
+            AuthHeaderMedallion(
+                title = if (!uiState.isOtpSent) "Welcome Back" else "Verify Mobile",
+                subtitle = if (!uiState.isOtpSent) "Sign in with Google or your mobile number"
+                else "Enter the 6-digit code sent to +91 $phone"
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(BudgiSpace.LG))
 
-            Text(
-                "Welcome Back",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                if (!uiState.isOtpSent) "Sign in with Google or your verified phone number" else "Enter the verification code sent to your phone",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-
-            Spacer(modifier = Modifier.height(28.dp))
-
-            if (!uiState.isOtpSent) {
-                // Google Sign In Button
-                OutlinedButton(
-                    onClick = {
-                        val credentialManager = CredentialManager.create(context)
-                        val googleIdOption = GetGoogleIdOption.Builder()
-                            .setFilterByAuthorizedAccounts(false)
-                            .setServerClientId(context.getString(R.string.google_server_client_id))
-                            .build()
-                        val request = GetCredentialRequest.Builder().addCredentialOption(googleIdOption).build()
-                        coroutineScope.launch {
-                            try {
-                                val result = credentialManager.getCredential(context, request)
-                                val credential = result.credential
-                                if (credential is GoogleIdTokenCredential) {
-                                    viewModel.handleGoogleSignIn(credential.idToken)
+            // Frosted Glass Auth Card Surface
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .liquidGlass(
+                        tier = GlassTier.Elevated,
+                        shape = RoundedCornerShape(BudgiRadius.Large)
+                    )
+                    .padding(BudgiSpace.MD)
+            ) {
+                AnimatedContent(
+                    targetState = uiState.isOtpSent,
+                    transitionSpec = {
+                        if (reducedMotion) fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                        else if (targetState) {
+                            (slideInHorizontally { it / 3 } + fadeIn(tween(220))) togetherWith
+                                (slideOutHorizontally { -it / 3 } + fadeOut(tween(150)))
+                        } else {
+                            (slideInHorizontally { -it / 3 } + fadeIn(tween(220))) togetherWith
+                                (slideOutHorizontally { it / 3 } + fadeOut(tween(150)))
+                        }
+                    },
+                    label = "login_step_anim"
+                ) { otpSent ->
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        if (!otpSent) {
+                            AuthGoogleButton(
+                                text = "Continue with Google",
+                                isLoading = isGoogleLoading,
+                                enabled = !isBusy
+                            ) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                isGoogleLoading = true
+                                val credentialManager = CredentialManager.create(context)
+                                val googleIdOption = GetGoogleIdOption.Builder()
+                                    .setFilterByAuthorizedAccounts(false)
+                                    .setServerClientId(context.getString(R.string.google_server_client_id))
+                                    .build()
+                                val request = GetCredentialRequest.Builder().addCredentialOption(googleIdOption).build()
+                                coroutineScope.launch {
+                                    try {
+                                        val result = credentialManager.getCredential(context, request)
+                                        val credential = result.credential
+                                        if (credential is GoogleIdTokenCredential) {
+                                            viewModel.handleGoogleSignIn(credential.idToken)
+                                        } else {
+                                            isGoogleLoading = false
+                                        }
+                                    } catch (e: Exception) {
+                                        isGoogleLoading = false
+                                        viewModel.setAuthError("Google Sign-In failed: ${e.localizedMessage ?: "Cancelled"}")
+                                    }
                                 }
-                            } catch (e: Exception) {
-                                viewModel.setAuthError("Google Sign-In failed: ${e.localizedMessage ?: "Operation cancelled"}")
                             }
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp),
-                    shape = RoundedCornerShape(BudgiRadius.Pill),
-                    border = BorderStroke(
-                        1.dp,
-                        if (isDark) DarkColors.GlassBorderStrong else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.60f)
-                    ),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = if (isDark) Color(0xFF131722).copy(alpha = 0.50f) else Color.White
-                    )
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.ic_google),
-                        contentDescription = "Google",
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        "Continue with Google",
-                        color = MaterialTheme.colorScheme.onBackground,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                            Spacer(modifier = Modifier.height(BudgiSpace.MD))
 
-                // Divider
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
-                ) {
-                    HorizontalDivider(
-                        modifier = Modifier.weight(1f),
-                        color = if (isDark) DarkColors.GlassBorderStrong else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                    )
-                    Text(
-                        " or continue with phone ",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(horizontal = 12.dp)
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.weight(1f),
-                        color = if (isDark) DarkColors.GlassBorderStrong else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                    )
-                }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                HorizontalDivider(modifier = Modifier.weight(1f), color = glass.divider)
+                                Text(
+                                    "OR WITH PHONE",
+                                    style = BudgiType.Overline,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = BudgiSpace.SM)
+                                )
+                                HorizontalDivider(modifier = Modifier.weight(1f), color = glass.divider)
+                            }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                            Spacer(modifier = Modifier.height(BudgiSpace.MD))
 
-                // Phone input
-                MinimalistTextField(
-                    value = phone,
-                    onValueChange = { if (it.length <= 10 && it.all { c -> c.isDigit() }) phone = it },
-                    placeholder = "10-digit mobile number",
-                    keyboardType = KeyboardType.Phone,
-                    leadingIcon = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(start = 14.dp, end = 6.dp)
-                        ) {
-                            Text("+91", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onBackground)
-                            Spacer(Modifier.width(8.dp))
-                            Box(modifier = Modifier.width(1.dp).height(20.dp).background(if (isDark) DarkColors.GlassBorderStrong else MaterialTheme.colorScheme.outlineVariant))
-                        }
-                    }
-                )
-
-                if (uiState.error != null) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        uiState.error!!,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // Send OTP Button
-                MinimalistButton(
-                    text = "Continue with Phone",
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        viewModel.phoneLoginRequest(phone)
-                    },
-                    isLoading = uiState.isLoading,
-                    enabled = phone.length == 10 && !uiState.isLoading
-                )
-            } else {
-                // OTP Step
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(if (isDark) Color(0xFF131722).copy(alpha = 0.6f) else Color(0xFFF1F5F9))
-                        .border(1.dp, if (isDark) DarkColors.GlassBorderStrong else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
-                        .padding(16.dp)
-                ) {
-                    Column {
-                        Text(
-                            "Verification code sent to",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                "+91 $phone",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                            Text(
-                                "Change",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onBackground,
-                                textDecoration = TextDecoration.Underline,
-                                modifier = Modifier.clickable {
-                                    viewModel.resetOtpState()
-                                    otp = ""
+                            MinimalistTextField(
+                                value = phone,
+                                onValueChange = { if (it.length <= 10 && it.all { c -> c.isDigit() }) phone = it },
+                                placeholder = "10-digit mobile number",
+                                keyboardType = KeyboardType.Phone,
+                                enabled = !isBusy,
+                                leadingIcon = {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(start = BudgiSpace.SM, end = BudgiSpace.XS)
+                                    ) {
+                                        Text(
+                                            "+91",
+                                            style = BudgiType.BodyNumeric,
+                                            color = MaterialTheme.colorScheme.onBackground
+                                        )
+                                        Spacer(Modifier.width(BudgiSpace.XS))
+                                        Box(
+                                            modifier = Modifier
+                                                .width(1.dp)
+                                                .height(20.dp)
+                                                .background(glass.divider)
+                                        )
+                                    }
                                 }
                             )
+
+                            AuthErrorBanner(uiState.error)
+
+                            Spacer(modifier = Modifier.height(BudgiSpace.SM))
+
+                            MinimalistButton(
+                                text = "Send Verification Code",
+                                loadingText = "Sending code...",
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    viewModel.phoneLoginRequest(phone)
+                                },
+                                isLoading = uiState.isLoading && !isGoogleLoading,
+                                enabled = phone.length == 10 && !isBusy
+                            )
+                        } else {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .liquidGlass(
+                                        tier = GlassTier.Recessed,
+                                        shape = RoundedCornerShape(BudgiRadius.Medium),
+                                        shadowEnabled = false
+                                    )
+                                    .padding(BudgiSpace.SM),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column {
+                                    Text(
+                                        "Sent to",
+                                        style = BudgiType.Caption,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        "+91 $phone",
+                                        style = BudgiType.BodyNumeric,
+                                        color = MaterialTheme.colorScheme.onBackground
+                                    )
+                                }
+                                Text(
+                                    "Change",
+                                    style = BudgiType.CaptionStrong,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    textDecoration = TextDecoration.Underline,
+                                    modifier = Modifier.clickable(enabled = !isBusy) {
+                                        viewModel.resetOtpState()
+                                        otp = ""
+                                    }
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(BudgiSpace.SM))
+
+                            MinimalistTextField(
+                                value = otp,
+                                onValueChange = { if (it.length <= 6 && it.all { c -> c.isDigit() }) otp = it },
+                                placeholder = "6-digit OTP",
+                                keyboardType = KeyboardType.NumberPassword,
+                                enabled = !isBusy
+                            )
+
+                            AuthErrorBanner(uiState.error)
+
+                            Spacer(modifier = Modifier.height(BudgiSpace.SM))
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (canResend) {
+                                    Text(
+                                        "Resend Code",
+                                        style = BudgiType.CaptionStrong,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        textDecoration = TextDecoration.Underline,
+                                        modifier = Modifier.clickable(enabled = !isBusy) {
+                                            viewModel.phoneLoginRequest(phone)
+                                        }
+                                    )
+                                } else {
+                                    Text(
+                                        "Resend in ${countdown}s",
+                                        style = BudgiType.CaptionNumeric,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(BudgiSpace.SM))
+
+                            MinimalistButton(
+                                text = "Verify & Sign In",
+                                loadingText = "Verifying...",
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    viewModel.phoneLoginVerify(phone, otp)
+                                },
+                                isLoading = uiState.isLoading,
+                                enabled = otp.length == 6 && !isBusy
+                            )
                         }
                     }
                 }
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                MinimalistTextField(
-                    value = otp,
-                    onValueChange = { if (it.length <= 6 && it.all { c -> c.isDigit() }) otp = it },
-                    placeholder = "Enter 6-digit OTP",
-                    keyboardType = KeyboardType.NumberPassword
-                )
-
-                if (uiState.error != null) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        uiState.error!!,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Resend timer
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (canResend) {
-                        Text(
-                            "Resend Code",
-                            color = MaterialTheme.colorScheme.onBackground,
-                            textDecoration = TextDecoration.Underline,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.clickable {
-                                viewModel.phoneLoginRequest(phone)
-                            }
-                        )
-                    } else {
-                        Text(
-                            "Resend code in ${countdown}s",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 12.sp
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                MinimalistButton(
-                    text = "Verify & Access Account",
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        viewModel.phoneLoginVerify(phone, otp)
-                    },
-                    isLoading = uiState.isLoading,
-                    enabled = otp.length == 6 && !uiState.isLoading
-                )
             }
 
             Spacer(modifier = Modifier.weight(1f))
 
             Row(
-                modifier = Modifier.padding(top = 24.dp, bottom = 32.dp),
+                modifier = Modifier.padding(top = BudgiSpace.MD, bottom = BudgiSpace.LG),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Don't have an account? ",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 15.sp
+                    "New to BudGi? ",
+                    style = BudgiType.Body,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    "Sign Up",
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
+                    "Create account",
+                    style = BudgiType.BodyStrong,
+                    color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.clickable {
                         viewModel.resetOtpState()
                         onNavigateToSignUp()
@@ -517,18 +651,24 @@ fun SignUpScreen(
     var otp by rememberSaveable { mutableStateOf("") }
     var countdown by remember { mutableIntStateOf(60) }
     var canResend by remember { mutableStateOf(false) }
+    var isGoogleLoading by remember { mutableStateOf(false) }
 
     val uiState by viewModel.uiState.collectAsState()
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val glass = LocalGlassColors.current
+    val reducedMotion = isReducedMotionEnabled()
 
     LaunchedEffect(uiState.isSuccess) {
         if (uiState.isSuccess) {
+            isGoogleLoading = false
             onSignUpSuccess()
             viewModel.resetState()
         }
+    }
+    LaunchedEffect(uiState.error, uiState.isLoading) {
+        if (!uiState.isLoading) isGoogleLoading = false
     }
 
     LaunchedEffect(uiState.isOtpSent) {
@@ -536,12 +676,14 @@ fun SignUpScreen(
             countdown = 60
             canResend = false
             while (countdown > 0) {
-                kotlinx.coroutines.delay(1000)
+                delay(1000)
                 countdown--
             }
             canResend = true
         }
     }
+
+    val isBusy = uiState.isLoading || isGoogleLoading
 
     AuthBackground {
         if (uiState.requiresPhoneVerification) {
@@ -554,273 +696,243 @@ fun SignUpScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 24.dp)
+                .widthIn(max = 520.dp)
+                .padding(horizontal = BudgiSpace.MD)
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(48.dp))
+            Spacer(modifier = Modifier.height(BudgiSpace.XL))
 
-            // Logo centered
-            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Image(
-                    painter = painterResource(id = R.drawable.budgi_logo),
-                    contentDescription = "Logo",
-                    modifier = Modifier.size(52.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            Text(
-                "Create Account",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                if (!uiState.isOtpSent) "Join BudGi with Google or verified mobile number" else "Enter the verification code to complete setup",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
+            AuthHeaderMedallion(
+                title = if (!uiState.isOtpSent) "Create Account" else "Confirm Phone",
+                subtitle = if (!uiState.isOtpSent) "Join BudGi with Google or your mobile number"
+                else "Enter the 6-digit code sent to +91 $phone"
             )
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(BudgiSpace.LG))
 
-            if (!uiState.isOtpSent) {
-                // Google Sign In Button
-                OutlinedButton(
-                    onClick = {
-                        val credentialManager = CredentialManager.create(context)
-                        val googleIdOption = GetGoogleIdOption.Builder()
-                            .setFilterByAuthorizedAccounts(false)
-                            .setServerClientId(context.getString(R.string.google_server_client_id))
-                            .build()
-                        val request = GetCredentialRequest.Builder().addCredentialOption(googleIdOption).build()
-                        coroutineScope.launch {
-                            try {
-                                val result = credentialManager.getCredential(context, request)
-                                val credential = result.credential
-                                if (credential is GoogleIdTokenCredential) viewModel.handleGoogleSignIn(credential.idToken)
-                            } catch (e: Exception) {
-                                viewModel.setAuthError("Google Sign-In failed: ${e.localizedMessage ?: "Operation cancelled"}")
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .liquidGlass(
+                        tier = GlassTier.Elevated,
+                        shape = RoundedCornerShape(BudgiRadius.Large)
+                    )
+                    .padding(BudgiSpace.MD)
+            ) {
+                AnimatedContent(
+                    targetState = uiState.isOtpSent,
+                    transitionSpec = {
+                        if (reducedMotion) fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                        else if (targetState) {
+                            (slideInHorizontally { it / 3 } + fadeIn(tween(220))) togetherWith
+                                (slideOutHorizontally { -it / 3 } + fadeOut(tween(150)))
+                        } else {
+                            (slideInHorizontally { -it / 3 } + fadeIn(tween(220))) togetherWith
+                                (slideOutHorizontally { it / 3 } + fadeOut(tween(150)))
+                        }
+                    },
+                    label = "signup_step_anim"
+                ) { otpSent ->
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        if (!otpSent) {
+                            AuthGoogleButton(
+                                text = "Sign up with Google",
+                                isLoading = isGoogleLoading,
+                                enabled = !isBusy
+                            ) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                isGoogleLoading = true
+                                val credentialManager = CredentialManager.create(context)
+                                val googleIdOption = GetGoogleIdOption.Builder()
+                                    .setFilterByAuthorizedAccounts(false)
+                                    .setServerClientId(context.getString(R.string.google_server_client_id))
+                                    .build()
+                                val request = GetCredentialRequest.Builder().addCredentialOption(googleIdOption).build()
+                                coroutineScope.launch {
+                                    try {
+                                        val result = credentialManager.getCredential(context, request)
+                                        val credential = result.credential
+                                        if (credential is GoogleIdTokenCredential) {
+                                            viewModel.handleGoogleSignIn(credential.idToken)
+                                        } else {
+                                            isGoogleLoading = false
+                                        }
+                                    } catch (e: Exception) {
+                                        isGoogleLoading = false
+                                        viewModel.setAuthError("Google Sign-In failed: ${e.localizedMessage ?: "Cancelled"}")
+                                    }
+                                }
                             }
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp),
-                    shape = RoundedCornerShape(BudgiRadius.Pill),
-                    border = BorderStroke(
-                        1.dp,
-                        if (isDark) DarkColors.GlassBorderStrong else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.60f)
-                    ),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = if (isDark) Color(0xFF131722).copy(alpha = 0.50f) else Color.White
-                    )
-                ) {
-                    Image(painter = painterResource(id = R.drawable.ic_google), contentDescription = "Google", modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Text("Sign up with Google", color = MaterialTheme.colorScheme.onBackground, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                            Spacer(modifier = Modifier.height(BudgiSpace.MD))
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
-                ) {
-                    HorizontalDivider(
-                        modifier = Modifier.weight(1f),
-                        color = if (isDark) DarkColors.GlassBorderStrong else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                    )
-                    Text(
-                        " or register with phone ",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(horizontal = 12.dp)
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.weight(1f),
-                        color = if (isDark) DarkColors.GlassBorderStrong else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                    )
-                }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                HorizontalDivider(modifier = Modifier.weight(1f), color = glass.divider)
+                                Text(
+                                    "OR REGISTER",
+                                    style = BudgiType.Overline,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = BudgiSpace.SM)
+                                )
+                                HorizontalDivider(modifier = Modifier.weight(1f), color = glass.divider)
+                            }
 
-                Spacer(modifier = Modifier.height(24.dp))
+                            Spacer(modifier = Modifier.height(BudgiSpace.MD))
 
-                MinimalistTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    placeholder = "Full Name"
-                )
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                MinimalistTextField(
-                    value = phone,
-                    onValueChange = { if (it.length <= 10 && it.all { c -> c.isDigit() }) phone = it },
-                    placeholder = "10-digit mobile number",
-                    keyboardType = KeyboardType.Phone,
-                    leadingIcon = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(start = 14.dp, end = 6.dp)
-                        ) {
-                            Text("+91", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onBackground)
-                            Spacer(Modifier.width(8.dp))
-                            Box(modifier = Modifier.width(1.dp).height(20.dp).background(if (isDark) DarkColors.GlassBorderStrong else MaterialTheme.colorScheme.outlineVariant))
-                        }
-                    }
-                )
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                MinimalistTextField(
-                    value = username,
-                    onValueChange = { username = it.filter { c -> c.isLetterOrDigit() || c == '_' } },
-                    placeholder = "Username (optional)"
-                )
-
-                if (uiState.error != null) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        uiState.error!!,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                MinimalistButton(
-                    text = "Continue with Phone",
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        viewModel.phoneRegisterRequest(phone, name, username.ifBlank { null })
-                    },
-                    isLoading = uiState.isLoading,
-                    enabled = name.trim().length >= 2 && phone.length == 10 && !uiState.isLoading
-                )
-            } else {
-                // OTP Step
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(if (isDark) Color(0xFF131722).copy(alpha = 0.6f) else Color(0xFFF1F5F9))
-                        .border(1.dp, if (isDark) DarkColors.GlassBorderStrong else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
-                        .padding(16.dp)
-                ) {
-                    Column {
-                        Text(
-                            "Verification code sent to",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                "+91 $phone",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onBackground
+                            MinimalistTextField(
+                                value = name,
+                                onValueChange = { name = it },
+                                placeholder = "Full name",
+                                enabled = !isBusy
                             )
-                            Text(
-                                "Change",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onBackground,
-                                textDecoration = TextDecoration.Underline,
-                                modifier = Modifier.clickable {
-                                    viewModel.resetOtpState()
-                                    otp = ""
+
+                            Spacer(modifier = Modifier.height(BudgiSpace.SM))
+
+                            MinimalistTextField(
+                                value = phone,
+                                onValueChange = { if (it.length <= 10 && it.all { c -> c.isDigit() }) phone = it },
+                                placeholder = "10-digit mobile number",
+                                keyboardType = KeyboardType.Phone,
+                                enabled = !isBusy,
+                                leadingIcon = {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(start = BudgiSpace.SM, end = BudgiSpace.XS)
+                                    ) {
+                                        Text("+91", style = BudgiType.BodyNumeric, color = MaterialTheme.colorScheme.onBackground)
+                                        Spacer(Modifier.width(BudgiSpace.XS))
+                                        Box(modifier = Modifier.width(1.dp).height(20.dp).background(glass.divider))
+                                    }
                                 }
                             )
+
+                            Spacer(modifier = Modifier.height(BudgiSpace.SM))
+
+                            MinimalistTextField(
+                                value = username,
+                                onValueChange = { username = it.filter { c -> c.isLetterOrDigit() || c == '_' } },
+                                placeholder = "Username (optional)",
+                                enabled = !isBusy
+                            )
+
+                            AuthErrorBanner(uiState.error)
+
+                            Spacer(modifier = Modifier.height(BudgiSpace.SM))
+
+                            MinimalistButton(
+                                text = "Continue with Phone",
+                                loadingText = "Sending code...",
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    viewModel.phoneRegisterRequest(phone, name, username.ifBlank { null })
+                                },
+                                isLoading = uiState.isLoading && !isGoogleLoading,
+                                enabled = name.trim().length >= 2 && phone.length == 10 && !isBusy
+                            )
+                        } else {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .liquidGlass(
+                                        tier = GlassTier.Recessed,
+                                        shape = RoundedCornerShape(BudgiRadius.Medium),
+                                        shadowEnabled = false
+                                    )
+                                    .padding(BudgiSpace.SM),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column {
+                                    Text("Sent to", style = BudgiType.Caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("+91 $phone", style = BudgiType.BodyNumeric, color = MaterialTheme.colorScheme.onBackground)
+                                }
+                                Text(
+                                    "Change",
+                                    style = BudgiType.CaptionStrong,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    textDecoration = TextDecoration.Underline,
+                                    modifier = Modifier.clickable(enabled = !isBusy) {
+                                        viewModel.resetOtpState()
+                                        otp = ""
+                                    }
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(BudgiSpace.SM))
+
+                            MinimalistTextField(
+                                value = otp,
+                                onValueChange = { if (it.length <= 6 && it.all { c -> c.isDigit() }) otp = it },
+                                placeholder = "6-digit OTP",
+                                keyboardType = KeyboardType.NumberPassword,
+                                enabled = !isBusy
+                            )
+
+                            AuthErrorBanner(uiState.error)
+
+                            Spacer(modifier = Modifier.height(BudgiSpace.SM))
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (canResend) {
+                                    Text(
+                                        "Resend Code",
+                                        style = BudgiType.CaptionStrong,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        textDecoration = TextDecoration.Underline,
+                                        modifier = Modifier.clickable(enabled = !isBusy) {
+                                            viewModel.phoneRegisterRequest(phone, name, username.ifBlank { null })
+                                        }
+                                    )
+                                } else {
+                                    Text(
+                                        "Resend in ${countdown}s",
+                                        style = BudgiType.CaptionNumeric,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(BudgiSpace.SM))
+
+                            MinimalistButton(
+                                text = "Complete Registration",
+                                loadingText = "Creating account...",
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    viewModel.phoneRegisterVerify(phone, otp, name, username.ifBlank { null })
+                                },
+                                isLoading = uiState.isLoading,
+                                enabled = otp.length == 6 && !isBusy
+                            )
                         }
                     }
                 }
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                MinimalistTextField(
-                    value = otp,
-                    onValueChange = { if (it.length <= 6 && it.all { c -> c.isDigit() }) otp = it },
-                    placeholder = "Enter 6-digit OTP",
-                    keyboardType = KeyboardType.NumberPassword
-                )
-
-                if (uiState.error != null) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        uiState.error!!,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (canResend) {
-                        Text(
-                            "Resend Code",
-                            color = MaterialTheme.colorScheme.onBackground,
-                            textDecoration = TextDecoration.Underline,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.clickable {
-                                viewModel.phoneRegisterRequest(phone, name, username.ifBlank { null })
-                            }
-                        )
-                    } else {
-                        Text(
-                            "Resend code in ${countdown}s",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 12.sp
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                MinimalistButton(
-                    text = "Complete Registration",
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        viewModel.phoneRegisterVerify(phone, otp, name, username.ifBlank { null })
-                    },
-                    isLoading = uiState.isLoading,
-                    enabled = otp.length == 6 && !uiState.isLoading
-                )
             }
 
             Spacer(modifier = Modifier.weight(1f))
 
             Row(
-                modifier = Modifier.padding(top = 24.dp, bottom = 32.dp),
+                modifier = Modifier.padding(top = BudgiSpace.MD, bottom = BudgiSpace.LG),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     "Already have an account? ",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 15.sp
+                    style = BudgiType.Body,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     "Log In",
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
+                    style = BudgiType.BodyStrong,
+                    color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.clickable {
                         viewModel.resetOtpState()
                         onNavigateToLogin()
@@ -842,14 +954,13 @@ fun PhoneVerificationSheet(
     var otp by rememberSaveable { mutableStateOf("") }
     var countdown by remember { mutableIntStateOf(60) }
     var canResend by remember { mutableStateOf(false) }
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
 
     LaunchedEffect(uiState.isOtpSent) {
         if (uiState.isOtpSent) {
             countdown = 60
             canResend = false
             while (countdown > 0) {
-                kotlinx.coroutines.delay(1000)
+                delay(1000)
                 countdown--
             }
             canResend = true
@@ -858,58 +969,50 @@ fun PhoneVerificationSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = if (isDark) Color(0xFF0F121C) else Color.White,
+        containerColor = glassFillColor(GlassTier.Chrome),
         scrimColor = Color.Black.copy(alpha = 0.65f),
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        shape = RoundedCornerShape(topStart = BudgiRadius.Large, topEnd = BudgiRadius.Large)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 20.dp)
+                .padding(horizontal = BudgiSpace.MD, vertical = BudgiSpace.SM)
                 .navigationBarsPadding(),
             horizontalAlignment = Alignment.Start
         ) {
             Text(
                 if (!uiState.isOtpSent) "Phone Verification" else "Enter Verification Code",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
+                style = BudgiType.TitleBold,
                 color = MaterialTheme.colorScheme.onBackground
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(BudgiSpace.Micro))
 
             Text(
-                if (!uiState.isOtpSent)
-                    "Link your mobile number to secure your BudGi account."
-                else
-                    "Enter the 6-digit code sent to +91 $phone",
-                style = MaterialTheme.typography.bodySmall,
+                if (!uiState.isOtpSent) "Link your mobile number to secure your BudGi account."
+                else "Enter the 6-digit code sent to +91 $phone",
+                style = BudgiType.Body,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            AuthErrorBanner(uiState.error)
 
-            if (uiState.error != null) {
-                Text(
-                    uiState.error!!,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-            }
+            Spacer(modifier = Modifier.height(BudgiSpace.MD))
 
             if (!uiState.isOtpSent) {
                 MinimalistTextField(
                     value = phone,
                     onValueChange = { if (it.length <= 10 && it.all { char -> char.isDigit() }) phone = it },
-                    placeholder = "10-digit Mobile Number",
-                    keyboardType = KeyboardType.Phone
+                    placeholder = "10-digit mobile number",
+                    keyboardType = KeyboardType.Phone,
+                    enabled = !uiState.isLoading
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(BudgiSpace.SM))
 
                 MinimalistButton(
                     text = "Send 6-Digit OTP",
+                    loadingText = "Sending...",
                     onClick = {
                         val clean = phone.filter { it.isDigit() }
                         viewModel.sendPhoneOtp("+91$clean")
@@ -921,14 +1024,16 @@ fun PhoneVerificationSheet(
                 MinimalistTextField(
                     value = otp,
                     onValueChange = { if (it.length <= 6 && it.all { char -> char.isDigit() }) otp = it },
-                    placeholder = "••••••",
-                    keyboardType = KeyboardType.NumberPassword
+                    placeholder = "6-digit OTP",
+                    keyboardType = KeyboardType.NumberPassword,
+                    enabled = !uiState.isLoading
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(BudgiSpace.SM))
 
                 MinimalistButton(
-                    text = "Verify & Access Account",
+                    text = "Verify & Continue",
+                    loadingText = "Verifying...",
                     onClick = {
                         val clean = phone.filter { it.isDigit() }
                         viewModel.verifyPhoneOtp("+91$clean", otp)
@@ -937,31 +1042,29 @@ fun PhoneVerificationSheet(
                     enabled = otp.length == 6 && !uiState.isLoading
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(BudgiSpace.SM))
 
                 if (canResend) {
                     Text(
                         "Resend Code",
-                        color = MaterialTheme.colorScheme.onBackground,
+                        style = BudgiType.CaptionStrong,
+                        color = MaterialTheme.colorScheme.primary,
                         textDecoration = TextDecoration.Underline,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clickable {
+                        modifier = Modifier.clickable(enabled = !uiState.isLoading) {
                             val clean = phone.filter { it.isDigit() }
                             viewModel.sendPhoneOtp("+91$clean")
                         }
                     )
                 } else {
                     Text(
-                        "Resend code in ${countdown}s",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 12.sp
+                        "Resend in ${countdown}s",
+                        style = BudgiType.CaptionNumeric,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(BudgiSpace.SM))
         }
     }
 }
-

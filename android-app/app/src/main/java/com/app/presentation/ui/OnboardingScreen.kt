@@ -231,8 +231,8 @@ fun OnboardingScreen(
         currentStep--
     }
 
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val baseBg = MaterialTheme.colorScheme.background
+    val isDark = LocalIsDarkTheme.current
+    val reducedMotion = isReducedMotionEnabled()
 
     // Inherits the single root BudgiAmbientCanvas(AmbientPreset.Auth) from AppNavigation
     Box(
@@ -305,16 +305,26 @@ fun OnboardingScreen(
                                     },
                                 contentAlignment = Alignment.Center
                             ) {
+                                val segHeight by animateDpAsState(
+                                    targetValue = if (isCurrent) 6.dp else 3.dp,
+                                    animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
+                                    label = "onb_seg_h_$i"
+                                )
+                                val segColor by animateColorAsState(
+                                    targetValue = when {
+                                        isCurrent -> MaterialTheme.colorScheme.primary
+                                        isCompleted -> MaterialTheme.colorScheme.onBackground
+                                        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = if (isDark) 0.18f else 0.12f)
+                                    },
+                                    animationSpec = tween(220),
+                                    label = "onb_seg_c_$i"
+                                )
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(if (isCurrent) 4.5.dp else 3.dp)
-                                        .clip(RoundedCornerShape(2.dp))
-                                        .background(
-                                            if (isCurrent) Color(0xFF38BDF8)
-                                            else if (isCompleted) (if (isDark) Color.White else Color(0xFF0F172A))
-                                            else (if (isDark) Color.White.copy(alpha = 0.2f) else Color.Black.copy(alpha = 0.12f))
-                                        )
+                                        .height(segHeight)
+                                        .clip(RoundedCornerShape(BudgiRadius.Pill))
+                                        .background(segColor)
                                 )
                             }
                         }
@@ -338,18 +348,34 @@ fun OnboardingScreen(
                 }
             }
 
-            // ── Active Screen Content ───────────────────────────────────────────
+            // ── Active Screen Content with Directional Parallax Motion ───────────
             AnimatedContent(
                 targetState = currentStep,
                 transitionSpec = {
-                    if (targetState > initialState) {
-                        (slideInHorizontally { width -> width } + fadeIn()).togetherWith(
-                            slideOutHorizontally { width -> -width } + fadeOut()
-                        )
+                    if (reducedMotion) {
+                        fadeIn(tween(120)) togetherWith fadeOut(tween(100))
+                    } else if (targetState > initialState) {
+                        (slideInHorizontally(
+                            animationSpec = tween(320, easing = CubicBezierEasing(0.16f, 1f, 0.3f, 1f))
+                        ) { width -> (width * 0.42f).toInt() } +
+                            scaleIn(initialScale = 0.97f, animationSpec = tween(320)) +
+                            fadeIn(tween(240))) togetherWith
+                            (slideOutHorizontally(
+                                animationSpec = tween(220, easing = FastOutLinearInEasing)
+                            ) { width -> -(width * 0.22f).toInt() } +
+                                scaleOut(targetScale = 0.97f, animationSpec = tween(220)) +
+                                fadeOut(tween(170)))
                     } else {
-                        (slideInHorizontally { width -> -width } + fadeIn()).togetherWith(
-                            slideOutHorizontally { width -> width } + fadeOut()
-                        )
+                        (slideInHorizontally(
+                            animationSpec = tween(320, easing = CubicBezierEasing(0.16f, 1f, 0.3f, 1f))
+                        ) { width -> -(width * 0.42f).toInt() } +
+                            scaleIn(initialScale = 0.97f, animationSpec = tween(320)) +
+                            fadeIn(tween(240))) togetherWith
+                            (slideOutHorizontally(
+                                animationSpec = tween(220, easing = FastOutLinearInEasing)
+                            ) { width -> (width * 0.22f).toInt() } +
+                                scaleOut(targetScale = 0.97f, animationSpec = tween(220)) +
+                                fadeOut(tween(170)))
                     }
                 },
                 modifier = Modifier
@@ -537,23 +563,30 @@ private fun StepWelcomeGateway(
     ) {
         Spacer(modifier = Modifier.weight(0.7f))
 
-        // BudGi Logo Emblem with subtle glow
-        Box(contentAlignment = Alignment.Center) {
-            Box(
-                modifier = Modifier
-                    .size(96.dp)
-                    .background(Color(0xFF3B82F6).copy(alpha = 0.2f), CircleShape)
-            )
+        // Frosted Glass BudGi Logo Medallion
+        Box(
+            modifier = Modifier
+                .size(104.dp)
+                .liquidGlass(
+                    tier = GlassTier.Elevated,
+                    shape = CircleShape,
+                    accentTint = MaterialTheme.colorScheme.primary
+                )
+                .padding(BudgiSpace.Micro),
+            contentAlignment = Alignment.Center
+        ) {
             Image(
                 painter = painterResource(id = R.drawable.budgi_logo),
                 contentDescription = "BudGi Logo",
-                modifier = Modifier.size(72.dp)
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
             )
         }
 
-        Spacer(modifier = Modifier.height(28.dp))
+        Spacer(modifier = Modifier.height(BudgiSpace.MD))
 
-        val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+        val isDark = LocalIsDarkTheme.current
 
         // Hero Typography
         Text(
@@ -618,9 +651,11 @@ private fun StepWelcomeGateway(
 
             Spacer(modifier = Modifier.height(36.dp))
         } else {
-            // 1. Continue with Google (Pill button matching AuthScreens)
+            var isGoogleLoading by remember { mutableStateOf(false) }
+            // 1. Continue with Google (Pill button with loading state)
             OutlinedButton(
                 onClick = {
+                    isGoogleLoading = true
                     val credentialManager = CredentialManager.create(context)
                     val googleIdOption = GetGoogleIdOption.Builder()
                         .setFilterByAuthorizedAccounts(false)
@@ -634,33 +669,43 @@ private fun StepWelcomeGateway(
                             if (credential is GoogleIdTokenCredential) {
                                 onGoogleSignIn(credential.idToken)
                             }
-                        } catch (_: Exception) { }
+                        } catch (_: Exception) {
+                        } finally {
+                            isGoogleLoading = false
+                        }
                     }
                 },
+                enabled = !isGoogleLoading,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(54.dp),
+                    .height(BudgiSpace.Bar),
                 shape = RoundedCornerShape(BudgiRadius.Pill),
-                border = BorderStroke(
-                    1.dp,
-                    if (isDark) DarkColors.GlassBorderStrong else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.60f)
-                ),
+                border = glassBorderStroke(GlassTier.Elevated),
                 colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = if (isDark) Color(0xFF131722).copy(alpha = 0.50f) else Color.White
+                    containerColor = glassFillColor(GlassTier.Base)
                 )
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_google),
-                    contentDescription = "Google",
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    "Continue with Google",
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+                if (isGoogleLoading) {
+                    CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.onBackground,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(BudgiSpace.XS))
+                    Text("Connecting...", style = BudgiType.BodyStrong, color = MaterialTheme.colorScheme.onBackground)
+                } else {
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_google),
+                        contentDescription = "Google",
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.width(BudgiSpace.SM))
+                    Text(
+                        "Continue with Google",
+                        style = BudgiType.BodyStrong,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(14.dp))

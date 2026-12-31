@@ -471,8 +471,20 @@ fun FinanceAppRoot(
                         }
                     }
 
-                    // Onboarding — top-level route accessible from auth and main
-                    composable("onboarding") {
+                    // Onboarding — smooth directional arrival from auth & release into main dashboard
+                    composable(
+                        route = "onboarding",
+                        enterTransition = {
+                            if (reducedMotion) fadeIn(tween(120))
+                            else slideInHorizontally(
+                                animationSpec = tween(360, easing = CubicBezierEasing(0.16f, 1f, 0.3f, 1f))
+                            ) { it / 3 } + fadeIn(tween(260))
+                        },
+                        exitTransition = {
+                            if (reducedMotion) fadeOut(tween(100))
+                            else fadeOut(tween(220)) + scaleOut(targetScale = 1.03f, animationSpec = tween(220))
+                        }
+                    ) {
                         OnboardingScreen(
                             onComplete = {
                                 // Mark onboarding as seen
@@ -603,28 +615,42 @@ fun FinanceAppRoot(
                         ) {
                             com.app.presentation.ui.spaces.CollaborativeSpacesScreen(
                                 windowSizeClass = windowSizeClass,
-                                onNavigateToSpace = { id -> navController.navigate("space_detail/$id") },
+                                onNavigateToSpace = { id ->
+                                    if (id.isNotBlank()) {
+                                        navController.navigate("space_detail/${android.net.Uri.encode(id)}") {
+                                            launchSingleTop = true
+                                        }
+                                    }
+                                },
                                 onBack = { navController.popBackStack() }
                             )
                         }
                         composable(route = "spaces_graph") {
                             com.app.presentation.ui.spaces.CollaborativeSpacesScreen(
                                 windowSizeClass = windowSizeClass,
-                                onNavigateToSpace = { id -> navController.navigate("space_detail/$id") },
+                                onNavigateToSpace = { id ->
+                                    if (id.isNotBlank()) {
+                                        navController.navigate("space_detail/${android.net.Uri.encode(id)}") {
+                                            launchSingleTop = true
+                                        }
+                                    }
+                                },
                                 onBack = { navController.popBackStack() }
                             )
                         }
                         composable("space_detail/{spaceId}") { backStackEntry ->
-                            val spaceId = backStackEntry.arguments?.getString("spaceId") ?: return@composable
+                            val rawSpaceId = backStackEntry.arguments?.getString("spaceId") ?: return@composable
+                            val spaceId = android.net.Uri.decode(rawSpaceId)
                             com.app.presentation.ui.spaces.SpaceDetailScreen(
                                 spaceId = spaceId,
                                 windowSizeClass = windowSizeClass,
                                 onBack = { navController.popBackStack() },
-                                onInvite = { navController.navigate("space_invite/$spaceId") }
+                                onInvite = { navController.navigate("space_invite/${android.net.Uri.encode(spaceId)}") }
                             )
                         }
                         composable("space_invite/{spaceId}") { backStackEntry ->
-                            val spaceId = backStackEntry.arguments?.getString("spaceId") ?: return@composable
+                            val rawSpaceId = backStackEntry.arguments?.getString("spaceId") ?: return@composable
+                            val spaceId = android.net.Uri.decode(rawSpaceId)
                             com.app.presentation.ui.spaces.InviteMemberScreen(
                                 spaceId = spaceId,
                                 onBack = { navController.popBackStack() }

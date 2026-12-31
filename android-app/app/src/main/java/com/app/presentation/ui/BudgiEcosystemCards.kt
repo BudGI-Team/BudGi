@@ -378,7 +378,7 @@ fun BudgiEcosystemCardsSection(
                             .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.XS)
                     ) {
                         Text(
-                            text = "http://localhost:5173",
+                            text = "https://budgi-client.vercel.app/",
                             style = BudgiType.CaptionNumeric,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -390,7 +390,7 @@ fun BudgiEcosystemCardsSection(
                     onClick = {
                         showWebPortalDialog = false
                         try {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("http://localhost:5173"))
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://budgi-client.vercel.app/"))
                             context.startActivity(intent)
                         } catch (_: Exception) {}
                     }

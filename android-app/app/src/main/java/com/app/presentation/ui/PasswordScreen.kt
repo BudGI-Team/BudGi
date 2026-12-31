@@ -15,6 +15,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
+import com.app.presentation.ui.theme.*
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PasswordScreen(onBack: () -> Unit) {
@@ -32,10 +34,20 @@ fun PasswordScreen(onBack: () -> Unit) {
                 .statusBarsPadding()
         ) {
             CenterAlignedTopAppBar(
-                title = { Text("Change Password", fontWeight = FontWeight.Bold) },
+                title = { Text("Change Password", style = BudgiType.TitleBold) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    GlassCircleButton(
+                        onClick = onBack,
+                        modifier = Modifier
+                            .padding(start = BudgiSpace.SM)
+                            .size(BudgiSpace.XL)
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -49,19 +61,26 @@ fun PasswordScreen(onBack: () -> Unit) {
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp)
+                    .padding(horizontal = BudgiSpace.MD)
             ) {
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(BudgiSpace.MD))
 
-                Text("SECURE YOUR ACCOUNT", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
+                Text(
+                    "SECURE YOUR ACCOUNT",
+                    style = BudgiType.Overline,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = BudgiSpace.XS)
+                )
 
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f), RoundedCornerShape(20.dp))
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f), RoundedCornerShape(20.dp))
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                        .liquidGlass(
+                            tier = GlassTier.Base,
+                            shape = RoundedCornerShape(BudgiRadius.Large)
+                        )
+                        .padding(BudgiSpace.SM),
+                    verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
                 ) {
                     MinimalistTextField(
                         value = currentPassword,

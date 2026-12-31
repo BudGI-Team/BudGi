@@ -145,12 +145,17 @@
 -keep class androidx.compose.** { *; }
 -dontwarn androidx.compose.**
 
-# ── Gson (used by Retrofit converter) ───────────────────────────────
--keepattributes EnclosingMethod
+# ── Gson & R8 Full-Mode Generic TypeToken Safety ────────────────────
+-keepattributes Signature, InnerClasses, EnclosingMethod, RuntimeVisibleAnnotations
 -keep class com.google.gson.** { *; }
+-keep class com.google.gson.reflect.TypeToken { *; }
+-keep class * extends com.google.gson.reflect.TypeToken
 -keep class * implements com.google.gson.TypeAdapterFactory
 -keep class * implements com.google.gson.JsonSerializer
 -keep class * implements com.google.gson.JsonDeserializer
+-keepclassmembers class * {
+    @com.google.gson.annotations.SerializedName <fields>;
+}
 -keepclassmembers,allowobfuscation class * {
     @com.google.gson.annotations.SerializedName <fields>;
 }

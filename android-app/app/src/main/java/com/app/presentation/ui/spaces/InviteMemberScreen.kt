@@ -155,9 +155,7 @@ fun InviteMemberScreen(
                                     .clickable {
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         clipboardManager.setText(AnnotatedString(currentSpace.inviteCode))
-                                        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).run {
-                                            android.widget.Toast.makeText(context, "Invite code copied to clipboard", android.widget.Toast.LENGTH_SHORT).show()
-                                        }
+                                        android.widget.Toast.makeText(context, "Invite code copied to clipboard", android.widget.Toast.LENGTH_SHORT).show()
                                     },
                                 shape = RoundedCornerShape(16.dp),
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
@@ -250,7 +248,7 @@ fun InviteMemberScreen(
                                     context.startActivity(shareIntent)
                                 },
                                 icon = {
-                                    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                                    val isDark = com.app.presentation.ui.theme.LocalIsDarkTheme.current
                                     Icon(
                                         Icons.Default.Share,
                                         contentDescription = null,

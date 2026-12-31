@@ -266,17 +266,17 @@ fun BudgetScreen(
                     .fillMaxWidth()
                     .padding(start = 20.dp, end = 20.dp, bottom = Dimens.bottomDockHeight + 12.dp)
             ) {
+                val isDark = LocalIsDarkTheme.current
                 BudgiPrimaryPillButton(
                     text = "Add Budget",
                     onClick = {
                         showAddDialog = true
                     },
                     icon = {
-                        val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
                         Icon(
                             imageVector = Icons.Default.Add,
                             contentDescription = null,
-                            tint = if (isDark) Color.Black else Color.White,
+                            tint = if (isDark) DarkColors.BgBase else Color.White,
                             modifier = Modifier.size(20.dp)
                         )
                     }

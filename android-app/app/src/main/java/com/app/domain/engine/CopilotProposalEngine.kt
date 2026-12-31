@@ -1,11 +1,10 @@
 package com.app.domain.engine
 
+import com.app.data.local.SpaceJsonCodec
 import com.app.data.local.entity.SharedSpaceEntity
 import com.app.domain.model.AutonomousActionProposal
 import com.app.domain.model.Budget
 import com.app.domain.model.Transaction
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -13,13 +12,10 @@ import javax.inject.Singleton
  * Autonomous Copilot Proposal Engine
  * Dynamically analyzes live Room DB state (Budgets, Transactions, Shared Spaces)
  * to formulate deterministic, high-impact financial action proposals.
- * Zero dummy arrays, zero mocked data.
+ * Zero dummy arrays, zero mocked data, zero R8-fragile TypeToken reflection.
  */
 @Singleton
 class CopilotProposalEngine @Inject constructor() {
-
-    private val gson = Gson()
-    private val listMapType = object : TypeToken<List<Map<String, Any>>>() {}.type
 
     fun evaluateProposals(
         budgets: List<Budget>,
@@ -112,26 +108,21 @@ class CopilotProposalEngine @Inject constructor() {
             val candidateText = (tx.sender + " " + tx.merchant.orEmpty() + " " + tx.description + " " + tx.rawSms.orEmpty()).lowercase()
 
             for (space in spaces) {
-                val members: List<Map<String, Any>> = try {
-                    gson.fromJson(space.membersJson, listMapType) ?: emptyList()
-                } catch (_: Exception) {
-                    emptyList()
-                }
-
-                val expenses: List<Map<String, Any>> = try {
-                    gson.fromJson(space.expensesJson, listMapType) ?: emptyList()
-                } catch (_: Exception) {
-                    emptyList()
-                }
+                val members = SpaceJsonCodec.parseList(space.membersJson)
+                val expenses = SpaceJsonCodec.parseList(space.expensesJson)
 
                 for (member in members) {
                     val mId = member["id"] as? String ?: continue
                     val mName = (member["name"] as? String)?.trim() ?: continue
                     if (mName.isBlank() || mName.equals("You", ignoreCase = true) || mName.equals("me", ignoreCase = true)) continue
 
-                    val cleanFirstName = mName.split(" ").first().lowercase()
-                    if (cleanFirstName.length >= 3 && candidateText.contains(cleanFirstName)) {
-                        // Calculate debt
+                    val cleanFirstName = mName.split(" ").first().trim()
+                    val namePattern = if (cleanFirstName.length >= 4) {
+                        Regex("""\b${Regex.escape(cleanFirstName)}\b""", RegexOption.IGNORE_CASE)
+                    } else if (mName.contains(" ")) {
+                        Regex("""\b${Regex.escape(mName)}\b""", RegexOption.IGNORE_CASE)
+                    } else null
+                    if (namePattern != null && namePattern.containsMatchIn(candidateText)) {
                         var memberOwedAmount = 0.0
                         for (exp in expenses) {
                             val isSettle = exp["isSettlement"] as? Boolean ?: false
@@ -149,7 +140,8 @@ class CopilotProposalEngine @Inject constructor() {
                             }
                         }
 
-                        if (memberOwedAmount > 0.0 && (Math.abs(tx.amount - memberOwedAmount) <= 50.0 || tx.amount <= memberOwedAmount * 1.1)) {
+                        val tolerance = maxOf(20.0, memberOwedAmount * 0.05)
+                        if (memberOwedAmount >= 10.0 && Math.abs(tx.amount - memberOwedAmount) <= tolerance) {
                             val proposalId = "settle_${space.id}_${tx.id}_$mId"
                             if (dismissedIds.contains(proposalId)) continue
 
@@ -180,11 +172,14 @@ class CopilotProposalEngine @Inject constructor() {
         dismissedIds: Set<String> = emptySet()
     ): AutonomousActionProposal.PaydayBlueprintProposal? {
         val fortyEightHoursAgo = System.currentTimeMillis() - (48 * 60 * 60 * 1000L)
+        val salaryRegex = Regex("""\b(salary|payroll|sal\s*cr|sal\s*credit|stipend|neft.*sal|imps.*sal)\b""", RegexOption.IGNORE_CASE)
         val salaryTx = transactions.firstOrNull { tx ->
             val txTime = tx.timestamp.takeIf { t -> t > 0L } ?: (tx.date.toEpochMilliOrNull() ?: 0L)
+            val combined = "${tx.sender} ${tx.description} ${tx.rawSms.orEmpty()}"
             (tx.type == "income" || tx.type == "credit") &&
-            txTime >= fortyEightHoursAgo &&
-            (tx.category.equals("Salary", ignoreCase = true) || tx.amount >= 20000.0 || tx.sender.contains("SALARY", ignoreCase = true))
+                txTime >= fortyEightHoursAgo &&
+                tx.amount >= 5000.0 &&
+                (tx.category.equals("Salary", ignoreCase = true) || salaryRegex.containsMatchIn(combined))
         } ?: return null
 
         val proposalId = "payday_${salaryTx.id}"

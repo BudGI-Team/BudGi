@@ -114,16 +114,16 @@ const LATEST_APK_URL = `https://github.com/${GITHUB_REPO}/releases/latest/downlo
 const RELEASES_PAGE_URL = `https://github.com/${GITHUB_REPO}/releases`;
 
 const APP_UPDATE_INFO = {
-  latestVersionCode: 12,
-  latestVersionName: '1.4.1',
+  latestVersionCode: 13,
+  latestVersionName: '1.4.2',
   minSupportedVersionCode: 1,
   forceUpdate: false,
   maintenance: false,
   apkUrl: LATEST_APK_URL,
   apkChecksumSha256: null,
   releasesUrl: RELEASES_PAGE_URL,
-  releaseNotes: '• Smarter Notification Filtering: Blocks promo/reward/failed/chat noise, gates alerts on recency, fixes salary & split matching, and stops duplicate spam\n• Cleaner Push Visuals: Monochrome BudGi status-bar icon, emoji-free copy, notification groups, cooldown deduplication, and fixed quick-categorize channel\n• Redesigned Activity Center: Liquid glass Notifications screen with TODAY/YESTERDAY/EARLIER grouping, fixed filters, directional swipe actions, and tap-to-navigate routing\n• Hard-Blurred Sidebar Drawer: Animated GPU blur and dense frosted backing keep Home cards from cluttering the drawer\n• Ecosystem Showcase Upgrade: Editorial cards with custom studio glass imagery and smooth pager parallax\n• Touch, Loading & Motion Polish: Width-aware frosted skeleton shimmers, refined spring transitions, crisp haptics, and smoother radial chart animation',
-  publishedAt: '2026-12-31T18:00:00Z',
+  releaseNotes: '• Fixed Spaces Crash & Forced Re-login: Eliminated R8 TypeToken crashes with reflection-free SpaceJsonCodec, tightened ProGuard rules, and updated TokenRefreshInterceptor so transient errors never wipe sessions\n• Complete Goals Redesign: Liquid glass KPI strip, filter rail, animated milestone cards, inline +₹500 quick deposit, and frosted Create/Deposit dialogs\n• Upgraded Splash, Auth & Onboarding: Refined optical splash ring, frosted auth cards with Google/OTP loading states, and directional parallax onboarding transitions\n• Ecosystem Web Link: Updated Web & Mobile card to https://budgi-client.vercel.app/\n• Button Loading & Consistency Polish: Added inline spinners across Spaces, Auth, Goals, Banks, and AI Copilot; replaced deprecated dividers and unified theme checks',
+  publishedAt: '2026-12-31T19:16:00Z',
 };
 
 const getAppConfig = asyncHandler(async (_req, res) => {

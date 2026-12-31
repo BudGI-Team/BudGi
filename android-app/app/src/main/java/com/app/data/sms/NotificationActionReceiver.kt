@@ -144,15 +144,9 @@ class NotificationActionReceiver : BroadcastReceiver() {
                     val spaceDao = entryPoint.spaceDao()
                     val localSpace = spaceDao.getSpaceById(spaceId)
                     if (localSpace != null) {
-                        val gson = Gson()
-                        val mapType = object : TypeToken<List<Map<String, Any>>>() {}.type
-                        val expenses: MutableList<Map<String, Any>> = try {
-                            gson.fromJson<List<Map<String, Any>>>(localSpace.expensesJson, mapType).toMutableList()
-                        } catch (_: Exception) {
-                            mutableListOf()
-                        }
+                        val expenses = com.app.data.local.SpaceJsonCodec.parseList(localSpace.expensesJson).toMutableList()
                         val dateStr = java.time.LocalDate.now().toString()
-                        val settleExpense = mapOf(
+                        val settleExpense = mapOf<String, Any>(
                             "id" to "settle_${java.util.UUID.randomUUID().toString().take(10)}",
                             "description" to "$memberName paid (Auto-Reconciled)",
                             "amount" to amount,
@@ -165,7 +159,12 @@ class NotificationActionReceiver : BroadcastReceiver() {
                             "isSettlement" to true
                         )
                         expenses.add(0, settleExpense)
-                        spaceDao.insertSpace(localSpace.copy(expensesJson = gson.toJson(expenses), syncStatus = "pending_update"))
+                        spaceDao.insertSpace(
+                            localSpace.copy(
+                                expensesJson = com.app.data.local.SpaceJsonCodec.encodeList(expenses),
+                                syncStatus = "pending_update"
+                            )
+                        )
                     }
 
                     if (txId > 0) {

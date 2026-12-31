@@ -252,9 +252,6 @@ class FinancialWatchdogWorker(
         }
         if (recentCredits.isEmpty()) return
 
-        val gson = Gson()
-        val listMapType = object : TypeToken<List<Map<String, Any>>>() {}.type
-
         for (tx in recentCredits) {
             val processedKey = "reconciled_credit_${tx.id}"
             if (prefs.getBoolean(processedKey, false)) continue
@@ -262,17 +259,8 @@ class FinancialWatchdogWorker(
             val candidateText = (tx.sender + " " + tx.merchant.orEmpty() + " " + tx.description).lowercase()
 
             for (space in spaces) {
-                val members: List<Map<String, Any>> = try {
-                    gson.fromJson(space.membersJson, listMapType) ?: emptyList()
-                } catch (_: Exception) {
-                    emptyList()
-                }
-
-                val expenses: List<Map<String, Any>> = try {
-                    gson.fromJson(space.expensesJson, listMapType) ?: emptyList()
-                } catch (_: Exception) {
-                    emptyList()
-                }
+                val members = com.app.data.local.SpaceJsonCodec.parseList(space.membersJson)
+                val expenses = com.app.data.local.SpaceJsonCodec.parseList(space.expensesJson)
 
                 for (member in members) {
                     val mId = member["id"] as? String ?: continue

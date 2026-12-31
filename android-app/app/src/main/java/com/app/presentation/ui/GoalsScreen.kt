@@ -1,9 +1,21 @@
 package com.app.presentation.ui
 
-import androidx.compose.animation.*
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -12,12 +24,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.*
@@ -25,10 +39,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -36,30 +49,33 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.R
 import com.app.data.local.entity.GoalEntity
 import com.app.presentation.ui.theme.*
 import com.app.presentation.viewmodel.GoalViewModel
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * Goals Screen
- * Clean, developer-ready implementation matching the BudGi design system:
- * - Removed all "AI Design" artifacts and artificial gradients
- * - Standard Material 3 LinearProgressIndicator with rounded ends
- * - High-quality Material SVG vector icons and genuine BudGi branding
- * - Strict adherence to theme tokens: MaterialTheme.colorScheme and DarkColors.Green
- * - Standardized buttons with Dimens.buttonCornerRadius and primary action coloring
+ * BudGi v1.4 Goals Screen — Complete redesign on the 4-tier optical liquid glass
+ * system, strict 8pt grid, disciplined 4-size type scale (32/20/15/12sp + tnum),
+ * interactive filter rail, concentric goal rings, animated milestone cards,
+ * quick-deposit actions, and proper loading feedback on every CTA.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun GoalsScreen(
     windowSizeClass: WindowSizeClass,
@@ -69,25 +85,25 @@ fun GoalsScreen(
 ) {
     val goals by viewModel.goals.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val customCategories by viewModel.customCategories.collectAsStateWithLifecycle()
+
     var showCreateDialog by remember { mutableStateOf(false) }
     var showAddSavingsDialog by remember { mutableStateOf<GoalEntity?>(null) }
     var prefillGoalTitle by remember { mutableStateOf("") }
     var prefillGoalAmount by remember { mutableStateOf("") }
     var prefillGoalCategory by remember { mutableStateOf("savings") }
+    var selectedFilter by rememberSaveable { mutableStateOf("All") }
 
     val haptic = LocalHapticFeedback.current
     val snackbarHostState = remember { SnackbarHostState() }
-    val isDark = LocalIsDarkTheme.current
+    val reducedMotion = isReducedMotionEnabled()
 
     var isButtonVisible by remember { mutableStateOf(true) }
     val nestedScrollConnection = remember {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (available.y < -8f) {
-                    if (isButtonVisible) isButtonVisible = false
-                } else if (available.y > 8f) {
-                    if (!isButtonVisible) isButtonVisible = true
-                }
+                if (available.y < -8f && isButtonVisible) isButtonVisible = false
+                else if (available.y > 8f && !isButtonVisible) isButtonVisible = true
                 return Offset.Zero
             }
         }
@@ -95,51 +111,112 @@ fun GoalsScreen(
 
     LaunchedEffect(uiState.message, uiState.error) {
         val msg = uiState.message ?: uiState.error
-        if (msg != null) {
+        if (!msg.isNullOrBlank()) {
             snackbarHostState.showSnackbar(msg)
             viewModel.clearMessage()
+        }
+    }
+
+    val activeCount = remember(goals) { goals.count { !it.isCompleted && it.currentAmount < it.targetAmount } }
+    val completedCount = remember(goals) { goals.count { it.isCompleted || it.currentAmount >= it.targetAmount } }
+    val totalSaved = remember(goals) { goals.sumOf { it.currentAmount } }
+    val totalTarget = remember(goals) { goals.sumOf { it.targetAmount } }
+    val remainingTotal = (totalTarget - totalSaved).coerceAtLeast(0.0)
+
+    val filteredGoals = remember(goals, selectedFilter) {
+        when (selectedFilter) {
+            "Active" -> goals.filter { !it.isCompleted && it.currentAmount < it.targetAmount }
+            "Completed" -> goals.filter { it.isCompleted || it.currentAmount >= it.targetAmount }
+            else -> goals
         }
     }
 
     Scaffold(
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(
-                        text = "Goals",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                },
-                navigationIcon = {
-                    if (onBack != null) {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
-                                tint = MaterialTheme.colorScheme.onBackground
-                            )
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .statusBarsPadding()
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                // ── Top Frosted Header (64dp rhythm) ──
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(BudgiSpace.Header)
+                        .padding(horizontal = BudgiSpace.SM),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
+                    ) {
+                        if (onBack != null) {
+                            GlassCircleButton(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onBack()
+                                },
+                                modifier = Modifier.size(BudgiSpace.XL)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = "Back",
+                                    tint = MaterialTheme.colorScheme.onBackground,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                        Text(
+                            text = "Goals",
+                            style = BudgiType.TitleBold,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        if (goals.isNotEmpty()) {
+                            Box(
+                                modifier = Modifier
+                                    .liquidGlass(
+                                        tier = GlassTier.Recessed,
+                                        shape = RoundedCornerShape(BudgiRadius.Pill),
+                                        accentTint = AmbientPalette.TealDepth,
+                                        shadowEnabled = false
+                                    )
+                                    .padding(horizontal = BudgiSpace.XS, vertical = BudgiSpace.Micro)
+                            ) {
+                                Text(
+                                    text = "$activeCount active",
+                                    style = BudgiType.CaptionNumeric,
+                                    color = AmbientPalette.EmeraldGrowth
+                                )
+                            }
                         }
                     }
-                },
-                actions = {
-                    IconButton(onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        prefillGoalTitle = ""
-                        prefillGoalAmount = ""
-                        prefillGoalCategory = "savings"
-                        showCreateDialog = true
-                    }) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-                            contentAlignment = Alignment.Center
-                        ) {
+
+                    GlassCircleButton(
+                        onClick = {
+                            if (!uiState.isCreating) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                prefillGoalTitle = ""
+                                prefillGoalAmount = ""
+                                prefillGoalCategory = "savings"
+                                showCreateDialog = true
+                            }
+                        },
+                        tier = GlassTier.Elevated,
+                        modifier = Modifier.size(BudgiSpace.XL)
+                    ) {
+                        if (uiState.isCreating) {
+                            CircularProgressIndicator(
+                                color = MaterialTheme.colorScheme.primary,
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        } else {
                             Icon(
                                 imageVector = Icons.Default.Add,
                                 contentDescription = "New Goal",
@@ -148,87 +225,25 @@ fun GoalsScreen(
                             )
                         }
                     }
-                },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = Color.Transparent
-                )
-            )
-        },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
-    ) { padding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .nestedScroll(nestedScrollConnection)
-                    .padding(horizontal = BudgiSpace.SM),
-                verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM),
-                contentPadding = PaddingValues(top = BudgiSpace.XS, bottom = BudgiSpace.DockClearance + BudgiSpace.Header)
-            ) {
-                // ── Hero Concentric Progress Rings Chart (Reference Image 2) ──
-                item {
-                    BudgiConcentricGoalsChart(
-                        goals = goals,
-                        currencySymbol = currencySymbol,
-                        onAddNewGoal = {
-                            prefillGoalTitle = ""
-                            prefillGoalAmount = ""
-                            prefillGoalCategory = "savings"
-                            showCreateDialog = true
-                        }
+                }
+
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .nestedScroll(nestedScrollConnection)
+                        .padding(horizontal = BudgiSpace.SM),
+                    verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM),
+                    contentPadding = PaddingValues(
+                        top = BudgiSpace.XS,
+                        bottom = BudgiSpace.DockClearance + BudgiSpace.Header + BudgiSpace.XS
                     )
-                }
-
-                // ── "Your Goals" Header ──
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Your Milestones",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        if (goals.isNotEmpty()) {
-                            Text(
-                                text = "${goals.size} Active",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-
-                // ── Goals Cards List ──
-                if (uiState.isLoading && goals.isEmpty()) {
+                ) {
+                    // ── Concentric Goals Hero Visualization ──
                     item {
-                        SkeletonList(count = 3)
-                    }
-                } else if (goals.isNotEmpty()) {
-                    items(goals, key = { it.id }) { goal ->
-                        GoalItemCard(
-                            goal = goal,
-                            onAddSavings = { showAddSavingsDialog = goal },
-                            onDelete = { viewModel.deleteGoal(goal) }
-                        )
-                    }
-                } else {
-                    item {
-                        EmptyGoalsCard(
-                            onSelectPreset = { title, amount, category ->
-                                prefillGoalTitle = title
-                                prefillGoalAmount = amount
-                                prefillGoalCategory = category
-                                showCreateDialog = true
-                            },
-                            onCreateCustom = {
+                        BudgiConcentricGoalsChart(
+                            goals = goals,
+                            currencySymbol = currencySymbol,
+                            onAddNewGoal = {
                                 prefillGoalTitle = ""
                                 prefillGoalAmount = ""
                                 prefillGoalCategory = "savings"
@@ -236,27 +251,169 @@ fun GoalsScreen(
                             }
                         )
                     }
+
+                    // ── Compact Portfolio KPI Strip ──
+                    if (goals.isNotEmpty()) {
+                        item {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
+                            ) {
+                                GoalStatTile(
+                                    label = "TOTAL SAVED",
+                                    value = "$currencySymbol${"%,.0f".format(totalSaved)}",
+                                    accent = AmbientPalette.EmeraldGrowth,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                GoalStatTile(
+                                    label = "REMAINING",
+                                    value = "$currencySymbol${"%,.0f".format(remainingTotal)}",
+                                    accent = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                GoalStatTile(
+                                    label = "COMPLETED",
+                                    value = "$completedCount / ${goals.size}",
+                                    accent = if (completedCount > 0) AmbientPalette.EmeraldGrowth else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+
+                        // ── Filter Rail ──
+                        item {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                listOf(
+                                    Triple("All", goals.size, true),
+                                    Triple("Active", activeCount, false),
+                                    Triple("Completed", completedCount, false)
+                                ).forEach { (filter, count, _) ->
+                                    val isSelected = selectedFilter == filter
+                                    val textColor by animateColorAsState(
+                                        targetValue = if (isSelected) MaterialTheme.colorScheme.onBackground
+                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        animationSpec = tween(180),
+                                        label = "goal_filter_text"
+                                    )
+                                    Row(
+                                        modifier = Modifier
+                                            .liquidGlass(
+                                                tier = if (isSelected) GlassTier.Elevated else GlassTier.Recessed,
+                                                shape = RoundedCornerShape(BudgiRadius.Pill),
+                                                accentTint = if (isSelected) MaterialTheme.colorScheme.primary else null,
+                                                shadowEnabled = isSelected
+                                            )
+                                            .bouncyClick(scaleDown = 0.95f) { selectedFilter = filter }
+                                            .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.XS),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)
+                                    ) {
+                                        Text(
+                                            text = filter,
+                                            style = if (isSelected) BudgiType.CaptionStrong else BudgiType.Caption,
+                                            color = textColor
+                                        )
+                                        Text(
+                                            text = "$count",
+                                            style = BudgiType.CaptionNumeric,
+                                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // ── Milestones List ──
+                    if (uiState.isLoading && goals.isEmpty()) {
+                        item {
+                            SkeletonList(count = 3)
+                        }
+                    } else if (filteredGoals.isNotEmpty()) {
+                        items(filteredGoals, key = { it.id }) { goal ->
+                            GoalItemCard(
+                                goal = goal,
+                                currencySymbol = currencySymbol,
+                                isDepositing = uiState.isDepositingGoalId == goal.id,
+                                isDeleting = uiState.isDeletingGoalId == goal.id,
+                                reducedMotion = reducedMotion,
+                                modifier = Modifier.animateItemPlacement(
+                                    animationSpec = spring(dampingRatio = 0.82f, stiffness = 340f)
+                                ),
+                                onQuickDeposit = { amount -> viewModel.addSavings(goal, amount) },
+                                onAddSavings = { showAddSavingsDialog = goal },
+                                onDelete = { viewModel.deleteGoal(goal) }
+                            )
+                        }
+                    } else if (goals.isEmpty()) {
+                        item {
+                            EmptyGoalsCard(
+                                currencySymbol = currencySymbol,
+                                onSelectPreset = { title, amount, category ->
+                                    prefillGoalTitle = title
+                                    prefillGoalAmount = amount
+                                    prefillGoalCategory = category
+                                    showCreateDialog = true
+                                },
+                                onCreateCustom = {
+                                    prefillGoalTitle = ""
+                                    prefillGoalAmount = ""
+                                    prefillGoalCategory = "savings"
+                                    showCreateDialog = true
+                                }
+                            )
+                        }
+                    } else {
+                        item {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .liquidGlass(tier = GlassTier.Base, shape = RoundedCornerShape(BudgiRadius.Large))
+                                    .padding(BudgiSpace.MD),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
+                            ) {
+                                Text(
+                                    text = "No ${selectedFilter.lowercase()} goals",
+                                    style = BudgiType.BodyStrong,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                Text(
+                                    text = "Switch filter tabs or create a new savings target.",
+                                    style = BudgiType.Caption,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
-            // ── Floating Bottom Button: "+ Create New Goal" (Scroll-aware) ──
+            // ── Scroll-Aware Bottom Floating CTA ──
             AnimatedVisibility(
                 visible = isButtonVisible,
                 enter = slideInVertically(
                     initialOffsetY = { it },
-                    animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 400f)
-                ) + fadeIn(),
+                    animationSpec = spring(dampingRatio = 0.82f, stiffness = 380f)
+                ) + fadeIn(tween(180)),
                 exit = slideOutVertically(
                     targetOffsetY = { it },
-                    animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 400f)
-                ) + fadeOut(),
+                    animationSpec = spring(dampingRatio = 0.82f, stiffness = 380f)
+                ) + fadeOut(tween(140)),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .padding(bottom = Dimens.bottomDockHeight + 12.dp, start = 20.dp, end = 20.dp)
+                    .padding(bottom = BudgiSpace.DockClearance + BudgiSpace.XS, start = BudgiSpace.SM, end = BudgiSpace.SM)
             ) {
+                val isDark = LocalIsDarkTheme.current
                 BudgiPrimaryPillButton(
-                    text = "Create New Goal",
+                    text = if (uiState.isCreating) "Creating Goal..." else "Create New Goal",
+                    isLoading = uiState.isCreating,
                     onClick = {
                         prefillGoalTitle = ""
                         prefillGoalAmount = ""
@@ -264,11 +421,10 @@ fun GoalsScreen(
                         showCreateDialog = true
                     },
                     icon = {
-                        val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
                         Icon(
                             imageVector = Icons.Default.Add,
                             contentDescription = null,
-                            tint = if (isDark) Color.Black else Color.White,
+                            tint = if (isDark) DarkColors.BgBase else Color.White,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -277,16 +433,16 @@ fun GoalsScreen(
         }
     }
 
-    // Create Goal Dialog
-    val customCategories by viewModel.customCategories.collectAsStateWithLifecycle()
     if (showCreateDialog) {
         CreateGoalDialog(
             initialTitle = prefillGoalTitle,
             initialAmount = prefillGoalAmount,
             initialCategory = prefillGoalCategory,
             customCategories = customCategories.map { it.name },
+            currencySymbol = currencySymbol,
+            isSubmitting = uiState.isCreating,
             onAddCustomCategory = viewModel::addCustomCategory,
-            onDismiss = { showCreateDialog = false },
+            onDismiss = { if (!uiState.isCreating) showCreateDialog = false },
             onCreate = { title, amount, deadline, category, color, icon ->
                 viewModel.createGoal(title, amount, deadline, category, color, icon)
                 showCreateDialog = false
@@ -294,12 +450,13 @@ fun GoalsScreen(
         )
     }
 
-    // Add Savings Dialog
     showAddSavingsDialog?.let { goal ->
         AddSavingsDialog(
             goalTitle = goal.title,
             currentAmount = goal.currentAmount,
             targetAmount = goal.targetAmount,
+            currencySymbol = currencySymbol,
+            isSubmitting = uiState.isDepositingGoalId == goal.id,
             onDismiss = { showAddSavingsDialog = null },
             onAdd = { amount ->
                 viewModel.addSavings(goal, amount)
@@ -309,256 +466,323 @@ fun GoalsScreen(
     }
 }
 
-// ── Goal Category Badge ──────────────────────────────────────────────────
+@Composable
+private fun GoalStatTile(
+    label: String,
+    value: String,
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .liquidGlass(
+                tier = GlassTier.Base,
+                shape = RoundedCornerShape(BudgiRadius.Medium)
+            )
+            .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.SM),
+        verticalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)
+    ) {
+        Text(
+            text = label,
+            style = BudgiType.Overline,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
+        Text(
+            text = value,
+            style = BudgiType.BodyNumeric,
+            color = accent,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+private fun goalCategoryVisual(category: String): Pair<ImageVector, Color> {
+    val normalized = category.lowercase().trim()
+    return when {
+        normalized.contains("emergency") || normalized.contains("shield") -> Icons.Default.Shield to DarkColors.Amber
+        normalized.contains("vacation") || normalized.contains("travel") || normalized.contains("trip") || normalized.contains("flight") -> Icons.Default.Flight to CategoryColors.Flight
+        normalized.contains("gadget") || normalized.contains("tech") || normalized.contains("laptop") || normalized.contains("device") -> Icons.Default.Devices to DarkColors.Accent
+        normalized.contains("vehicle") || normalized.contains("car") || normalized.contains("bike") -> Icons.Default.DirectionsCar to CategoryColors.Transport
+        normalized.contains("home") || normalized.contains("house") -> Icons.Default.Home to CategoryColors.Housing
+        normalized.contains("education") || normalized.contains("school") || normalized.contains("college") -> Icons.Default.School to CategoryColors.Education
+        normalized.contains("investment") || normalized.contains("stock") -> Icons.AutoMirrored.Filled.TrendingUp to AmbientPalette.EmeraldGrowth
+        normalized.contains("shopping") -> Icons.Default.ShoppingBag to CategoryColors.Shopping
+        else -> Icons.Default.Savings to AmbientPalette.TealDepth
+    }
+}
 
 @Composable
 private fun GoalCategoryBadge(
     category: String,
     isCompleted: Boolean,
     modifier: Modifier = Modifier,
-    size: Dp = 46.dp
+    size: Dp = BudgiSpace.XXL
 ) {
-    val icon = remember(category) {
-        val normalized = category.lowercase().trim()
-        when {
-            normalized.contains("saving") -> Icons.Default.Savings
-            normalized.contains("emergency") || normalized.contains("shield") -> Icons.Default.Shield
-            normalized.contains("vacation") || normalized.contains("travel") || normalized.contains("trip") || normalized.contains("flight") -> Icons.Default.Flight
-            normalized.contains("gadget") || normalized.contains("tech") || normalized.contains("device") || normalized.contains("laptop") -> Icons.Default.Devices
-            normalized.contains("vehicle") || normalized.contains("car") || normalized.contains("bike") -> Icons.Default.DirectionsCar
-            normalized.contains("home") || normalized.contains("house") -> Icons.Default.Home
-            normalized.contains("education") || normalized.contains("school") || normalized.contains("college") -> Icons.Default.School
-            normalized.contains("investment") || normalized.contains("stock") -> Icons.AutoMirrored.Filled.TrendingUp
-            normalized.contains("shopping") -> Icons.Default.ShoppingBag
-            else -> Icons.Default.Savings
-        }
-    }
-    val badgeColor = if (isCompleted) DarkColors.Green else MaterialTheme.colorScheme.primary
+    val (icon, baseAccent) = remember(category) { goalCategoryVisual(category) }
+    val badgeColor = if (isCompleted) AmbientPalette.EmeraldGrowth else baseAccent
 
     Box(
         modifier = modifier
             .size(size)
-            .clip(RoundedCornerShape(14.dp))
-            .background(badgeColor.copy(alpha = 0.12f))
-            .border(1.dp, badgeColor.copy(alpha = 0.35f), RoundedCornerShape(14.dp)),
+            .liquidGlass(
+                tier = GlassTier.Recessed,
+                shape = RoundedCornerShape(BudgiRadius.Small),
+                accentTint = badgeColor,
+                shadowEnabled = false
+            ),
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            imageVector = icon,
+            imageVector = if (isCompleted) Icons.Default.CheckCircle else icon,
             contentDescription = category,
             tint = badgeColor,
-            modifier = Modifier.size((size.value * 0.48f).dp)
+            modifier = Modifier.size(22.dp)
         )
     }
 }
 
-// ── Smart & Robust Goal Item Card ───────────────────────────────────────
-
 @Composable
 private fun GoalItemCard(
     goal: GoalEntity,
+    currencySymbol: String,
+    isDepositing: Boolean,
+    isDeleting: Boolean,
+    reducedMotion: Boolean,
+    modifier: Modifier = Modifier,
+    onQuickDeposit: (Double) -> Unit,
     onAddSavings: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val progress = (goal.currentAmount / goal.targetAmount.coerceAtLeast(1.0)).toFloat().coerceIn(0f, 1f)
-    val percentage = (progress * 100).roundToInt()
+    val rawProgress = (goal.currentAmount / goal.targetAmount.coerceAtLeast(1.0)).toFloat().coerceIn(0f, 1f)
+    val animatedProgress by animateFloatAsState(
+        targetValue = rawProgress,
+        animationSpec = if (reducedMotion) tween(0) else spring(dampingRatio = 0.80f, stiffness = 260f),
+        label = "goal_progress_${goal.id}"
+    )
+    val percentage = (rawProgress * 100).roundToInt()
     val isCompleted = goal.isCompleted || goal.currentAmount >= goal.targetAmount
+    val (_, catAccent) = remember(goal.category) { goalCategoryVisual(goal.category) }
+    val cardAccent = if (isCompleted) AmbientPalette.EmeraldGrowth else catAccent
     var showDeleteConfirm by remember { mutableStateOf(false) }
-    val isDark = LocalIsDarkTheme.current
 
-    // Smart Deadline & Savings Rate Calculation
-    val smartProjectionText = remember(goal.deadline, goal.currentAmount, goal.targetAmount, isCompleted) {
+    val pacingText = remember(goal.deadline, goal.currentAmount, goal.targetAmount, isCompleted, currencySymbol) {
         if (isCompleted) {
-            "Target Achieved! Outstanding discipline"
+            "Target reached"
         } else if (!goal.deadline.isNullOrBlank()) {
             try {
-                val deadlineDate = java.time.LocalDate.parse(goal.deadline)
-                val today = java.time.LocalDate.now()
-                val daysLeft = java.time.temporal.ChronoUnit.DAYS.between(today, deadlineDate)
+                val deadlineDate = LocalDate.parse(goal.deadline)
+                val today = LocalDate.now()
+                val daysLeft = ChronoUnit.DAYS.between(today, deadlineDate)
                 val remaining = (goal.targetAmount - goal.currentAmount).coerceAtLeast(0.0)
-
                 when {
-                    daysLeft > 30 -> {
-                        val months = (daysLeft / 30.0).coerceAtLeast(1.0)
-                        val monthlyReq = remaining / months
-                        "Need ₹${"%,.0f".format(monthlyReq)}/mo • $daysLeft days left"
-                    }
-                    daysLeft > 0 -> {
-                        val dailyReq = remaining / daysLeft.coerceAtLeast(1)
-                        "Need ₹${"%,.0f".format(dailyReq)}/day • $daysLeft days left"
-                    }
-                    daysLeft == 0L -> "Target deadline is today!"
-                    else -> "Deadline passed by ${kotlin.math.abs(daysLeft)} days • ₹${"%,.0f".format(remaining)} remaining"
+                    daysLeft > 30 -> "$currencySymbol${"%,.0f".format(remaining / (daysLeft / 30.0))}/mo needed • ${daysLeft}d left"
+                    daysLeft > 0 -> "$currencySymbol${"%,.0f".format(remaining / daysLeft)}/day needed • ${daysLeft}d left"
+                    daysLeft == 0L -> "Target date is today"
+                    else -> "${abs(daysLeft)}d overdue • $currencySymbol${"%,.0f".format(remaining)} left"
                 }
             } catch (_: Exception) {
-                val remaining = (goal.targetAmount - goal.currentAmount).coerceAtLeast(0.0)
-                "₹${"%,.0f".format(remaining)} remaining to target"
+                "$currencySymbol${"%,.0f".format((goal.targetAmount - goal.currentAmount).coerceAtLeast(0.0))} remaining"
             }
         } else {
-            val remaining = (goal.targetAmount - goal.currentAmount).coerceAtLeast(0.0)
-            "₹${"%,.0f".format(remaining)} remaining to reach goal"
+            "$currencySymbol${"%,.0f".format((goal.targetAmount - goal.currentAmount).coerceAtLeast(0.0))} remaining"
         }
     }
 
-    Box(
-        modifier = Modifier
+    Column(
+        modifier = modifier
             .fillMaxWidth()
             .liquidGlass(
-                tier = GlassTier.Base,
+                tier = if (isCompleted) GlassTier.Elevated else GlassTier.Base,
                 shape = RoundedCornerShape(BudgiRadius.Large),
-                accentTint = if (isCompleted) DarkColors.Green else null
+                accentTint = cardAccent
             )
-            .padding(BudgiSpace.SM)
+            .padding(BudgiSpace.SM),
+        verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)) {
-            // Top Row: Category Icon, Title, Status & Menu
+        // Header Row
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(BudgiSpace.SM),
+                modifier = Modifier.weight(1f)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    GoalCategoryBadge(
-                        category = goal.category,
-                        isCompleted = isCompleted,
-                        size = 46.dp
+                GoalCategoryBadge(category = goal.category, isCompleted = isCompleted)
+                Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)) {
+                    Text(
+                        text = goal.title,
+                        style = BudgiType.BodyStrong,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
+                    ) {
                         Text(
-                            text = goal.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            text = goal.category.replaceFirstChar { it.uppercase() },
+                            style = BudgiType.Caption,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
+                        if (isCompleted) {
                             Text(
-                                text = goal.category.replaceFirstChar { it.uppercase() },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = "REACHED",
+                                style = BudgiType.Overline,
+                                color = AmbientPalette.EmeraldGrowth,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(BudgiRadius.Small))
+                                    .background(AmbientPalette.EmeraldGrowth.copy(alpha = 0.14f))
+                                    .padding(horizontal = BudgiSpace.XS, vertical = 2.dp)
                             )
-                            if (isCompleted) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(Dimens.buttonCornerRadius))
-                                        .background(DarkColors.Green.copy(alpha = 0.15f))
-                                        .padding(horizontal = 7.dp, vertical = 2.dp)
-                                ) {
-                                    Text(
-                                        text = "DONE",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
-                                        fontWeight = FontWeight.Bold,
-                                        color = DarkColors.Green
-                                    )
-                                }
-                            }
                         }
                     }
                 }
+            }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)
+            ) {
+                AnimatedContent(
+                    targetState = "$percentage%",
+                    transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+                    label = "goal_pct_${goal.id}"
+                ) { pctText ->
                     Text(
-                        text = "$percentage%",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = if (isCompleted) DarkColors.Green else MaterialTheme.colorScheme.primary
+                        text = pctText,
+                        style = BudgiType.TitleNumeric,
+                        color = cardAccent
                     )
-                    IconButton(
-                        onClick = { showDeleteConfirm = true },
-                        modifier = Modifier.size(32.dp)
-                    ) {
+                }
+                IconButton(
+                    onClick = { showDeleteConfirm = true },
+                    enabled = !isDeleting,
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    if (isDeleting) {
+                        CircularProgressIndicator(
+                            color = MaterialTheme.colorScheme.error,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    } else {
                         Icon(
-                            imageVector = Icons.Default.DeleteOutline,
-                            contentDescription = "Delete",
-                            tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f),
+                            imageVector = Icons.Outlined.DeleteOutline,
+                            contentDescription = "Delete goal",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)
                         )
                     }
                 }
             }
+        }
 
-            // Amount Progress Row
+        // Amount Row + Animated Bar
+        Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "₹${"%,.0f".format(goal.currentAmount)}",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    text = "$currencySymbol${"%,.0f".format(goal.currentAmount)}",
+                    style = BudgiType.BodyNumeric,
+                    color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
-                    text = "Goal: ₹${"%,.0f".format(goal.targetAmount)}",
-                    style = MaterialTheme.typography.bodySmall,
+                    text = "Target $currencySymbol${"%,.0f".format(goal.targetAmount)}",
+                    style = BudgiType.CaptionNumeric,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
-            // Progress Bar
             LinearProgressIndicator(
-                progress = { progress },
+                progress = { animatedProgress },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(8.dp)
-                    .clip(RoundedCornerShape(4.dp)),
-                color = if (isCompleted) DarkColors.Green else MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+                    .clip(RoundedCornerShape(BudgiRadius.Pill)),
+                color = cardAccent,
+                trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+            )
+        }
+
+        // Pacing + Quick Deposit Controls
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = pacingText,
+                style = BudgiType.Caption,
+                color = if (isCompleted) AmbientPalette.EmeraldGrowth else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
 
-            // Smart Helper Text & Quick Add Button Row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = smartProjectionText,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (isCompleted) DarkColors.Green else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+            if (!isCompleted) {
+                Spacer(modifier = Modifier.width(BudgiSpace.XS))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .liquidGlass(
+                                tier = GlassTier.Recessed,
+                                shape = RoundedCornerShape(BudgiRadius.Pill),
+                                accentTint = cardAccent,
+                                shadowEnabled = false
+                            )
+                            .bouncyClick(scaleDown = 0.94f) {
+                                if (!isDepositing) onQuickDeposit(500.0)
+                            }
+                            .padding(horizontal = BudgiSpace.XS, vertical = BudgiSpace.Micro + 2.dp)
+                    ) {
+                        Text(
+                            text = "+${currencySymbol}500",
+                            style = BudgiType.CaptionNumeric,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                    }
 
-                if (!isCompleted) {
-                    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
                     Button(
                         onClick = onAddSavings,
+                        enabled = !isDepositing,
                         shape = RoundedCornerShape(BudgiRadius.Pill),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isDark) Color.White else Color(0xFF0F172A),
-                            contentColor = if (isDark) Color.Black else Color.White
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
                         ),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                        contentPadding = PaddingValues(horizontal = BudgiSpace.SM, vertical = 0.dp),
                         modifier = Modifier.height(34.dp),
                         elevation = ButtonDefaults.buttonElevation(0.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(14.dp),
-                            tint = if (isDark) Color.Black else Color.White
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
+                        if (isDepositing) {
+                            CircularProgressIndicator(
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(BudgiSpace.Micro))
                         Text(
-                            text = "Deposit",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isDark) Color.Black else Color.White
+                            text = if (isDepositing) "Saving" else "Deposit",
+                            style = BudgiType.CaptionStrong
                         )
                     }
                 }
@@ -568,34 +792,43 @@ private fun GoalItemCard(
 
     if (showDeleteConfirm) {
         AlertDialog(
-            onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Delete Goal", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface) },
-            text = { Text("Are you sure you want to remove \"${goal.title}\"? This cannot be undone.", color = MaterialTheme.colorScheme.onSurfaceVariant) },
+            onDismissRequest = { if (!isDeleting) showDeleteConfirm = false },
+            containerColor = glassFillColor(GlassTier.Chrome),
+            shape = RoundedCornerShape(BudgiRadius.Large),
+            title = {
+                Text("Delete goal?", style = BudgiType.TitleBold, color = MaterialTheme.colorScheme.onBackground)
+            },
+            text = {
+                Text(
+                    "Remove \"${goal.title}\" permanently? This cannot be undone.",
+                    style = BudgiType.Body,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
             confirmButton = {
                 Button(
                     onClick = {
                         showDeleteConfirm = false
                         onDelete()
                     },
-                    shape = RoundedCornerShape(Dimens.buttonCornerRadius),
+                    enabled = !isDeleting,
+                    shape = RoundedCornerShape(BudgiRadius.Pill),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError
                     )
                 ) {
-                    Text("Delete", color = MaterialTheme.colorScheme.onError, fontWeight = FontWeight.Bold)
+                    Text("Delete", style = BudgiType.BodyStrong)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Cancel", style = BudgiType.BodyMedium)
                 }
             }
         )
     }
 }
-
-// ── Dialogs & Components ──────────────────────────────────────────
 
 private data class GoalCategoryOption(
     val name: String,
@@ -606,14 +839,14 @@ private data class GoalCategoryOption(
 
 private val GOAL_CATEGORY_OPTIONS = listOf(
     GoalCategoryOption("Savings", "savings", Icons.Default.Savings),
-    GoalCategoryOption("Emergency", "emergency", Icons.Default.Shield),
-    GoalCategoryOption("Vacation", "vacation", Icons.Default.Flight),
-    GoalCategoryOption("Gadget", "gadget", Icons.Default.Devices),
-    GoalCategoryOption("Vehicle", "vehicle", Icons.Default.DirectionsCar),
-    GoalCategoryOption("Home", "home", Icons.Default.Home),
-    GoalCategoryOption("Education", "education", Icons.Default.School),
-    GoalCategoryOption("Investment", "investment", Icons.AutoMirrored.Filled.TrendingUp),
-    GoalCategoryOption("Shopping", "shopping", Icons.Default.ShoppingBag)
+    GoalCategoryOption("Emergency", "emergency", Icons.Default.Shield, "#D97706"),
+    GoalCategoryOption("Vacation", "vacation", Icons.Default.Flight, "#3A9AB7"),
+    GoalCategoryOption("Gadget", "gadget", Icons.Default.Devices, "#38BDF8"),
+    GoalCategoryOption("Vehicle", "vehicle", Icons.Default.DirectionsCar, "#4A90E2"),
+    GoalCategoryOption("Home", "home", Icons.Default.Home, "#D97706"),
+    GoalCategoryOption("Education", "education", Icons.Default.School, "#2563EB"),
+    GoalCategoryOption("Investment", "investment", Icons.AutoMirrored.Filled.TrendingUp, "#1DBF81"),
+    GoalCategoryOption("Shopping", "shopping", Icons.Default.ShoppingBag, "#0284C7")
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -623,6 +856,8 @@ private fun CreateGoalDialog(
     initialAmount: String = "",
     initialCategory: String = "savings",
     customCategories: List<String> = emptyList(),
+    currencySymbol: String = "₹",
+    isSubmitting: Boolean = false,
     onAddCustomCategory: (String) -> Unit = {},
     onDismiss: () -> Unit,
     onCreate: (title: String, amount: Double, deadline: String?, category: String, color: String, icon: String) -> Unit
@@ -632,12 +867,12 @@ private fun CreateGoalDialog(
     var deadline by rememberSaveable { mutableStateOf("") }
     var selectedCategory by rememberSaveable {
         mutableStateOf(
-            GOAL_CATEGORY_OPTIONS.find { it.id.equals(initialCategory, ignoreCase = true) }?.id ?: initialCategory.ifBlank { "savings" }
+            GOAL_CATEGORY_OPTIONS.find { it.id.equals(initialCategory, ignoreCase = true) }?.id
+                ?: initialCategory.ifBlank { "savings" }
         )
     }
     var showCustomCategoryInput by rememberSaveable { mutableStateOf(false) }
     var customCategoryText by rememberSaveable { mutableStateOf("") }
-
     val datePickerState = rememberDatePickerState()
     var showDatePicker by remember { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
@@ -648,19 +883,16 @@ private fun CreateGoalDialog(
             confirmButton = {
                 TextButton(onClick = {
                     datePickerState.selectedDateMillis?.let { millis ->
-                        val date = java.time.Instant.ofEpochMilli(millis)
-                            .atZone(java.time.ZoneId.of("UTC"))
-                            .toLocalDate()
-                        deadline = date.toString()
+                        deadline = Instant.ofEpochMilli(millis).atZone(ZoneId.of("UTC")).toLocalDate().toString()
                     }
                     showDatePicker = false
                 }) {
-                    Text("OK", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                    Text("OK", style = BudgiType.BodyStrong)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDatePicker = false }) {
-                    Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Cancel", style = BudgiType.BodyMedium)
                 }
             }
         ) {
@@ -672,532 +904,252 @@ private fun CreateGoalDialog(
         val builtIn = GOAL_CATEGORY_OPTIONS.toMutableList()
         val custom = customCategories
             .filter { name -> name.isNotBlank() && builtIn.none { it.id.equals(name, ignoreCase = true) } }
-            .map { name ->
-                GoalCategoryOption(
-                    name = name.trim().replaceFirstChar { it.uppercase() },
-                    id = name.trim().lowercase(),
-                    icon = getCategoryIcon(name)
-                )
-            }
-        val customSelected = if (selectedCategory.isNotBlank() &&
-            builtIn.none { it.id.equals(selectedCategory, ignoreCase = true) } &&
-            custom.none { it.id.equals(selectedCategory, ignoreCase = true) }) {
-            listOf(
-                GoalCategoryOption(
-                    name = selectedCategory.trim().replaceFirstChar { it.uppercase() },
-                    id = selectedCategory.trim().lowercase(),
-                    icon = getCategoryIcon(selectedCategory)
-                )
-            )
-        } else emptyList()
-        builtIn + custom + customSelected
+            .map { name -> GoalCategoryOption(name.trim().replaceFirstChar { it.uppercase() }, name.trim().lowercase(), getCategoryIcon(name)) }
+        builtIn + custom
     }
 
     val currentCategoryOption = remember(selectedCategory, allCategoryOptions) {
         allCategoryOptions.find { it.id.equals(selectedCategory, ignoreCase = true) }
-            ?: GoalCategoryOption(
-                name = selectedCategory.ifBlank { "Savings" }.replaceFirstChar { it.uppercase() },
-                id = selectedCategory.ifBlank { "savings" }.lowercase(),
-                icon = getCategoryIcon(selectedCategory)
-            )
+            ?: GoalCategoryOption(selectedCategory.ifBlank { "Savings" }.replaceFirstChar { it.uppercase() }, selectedCategory.ifBlank { "savings" }.lowercase(), getCategoryIcon(selectedCategory))
     }
 
-    androidx.compose.ui.window.Dialog(
+    Dialog(
         onDismissRequest = onDismiss,
-        properties = androidx.compose.ui.window.DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
-        )
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .statusBarsPadding()
-                .navigationBarsPadding()
-        ) {
-            val scrollState = rememberScrollState()
+        BudgiAmbientCanvas(preset = AmbientPreset.Goals) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 22.dp)
-                    .verticalScroll(scrollState)
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = BudgiSpace.MD)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(BudgiSpace.MD)
             ) {
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Top Bar with Back Icon and Selected Category Badge
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = BudgiSpace.SM),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    IconButton(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onDismiss()
-                        },
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surface)
-                            .border(
-                                1.dp,
-                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                                CircleShape
-                            )
+                    GlassCircleButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.size(BudgiSpace.XL)
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = MaterialTheme.colorScheme.onSurface,
+                            tint = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.size(20.dp)
                         )
                     }
+                    GoalCategoryBadge(category = currentCategoryOption.id, isCompleted = false)
+                }
 
-                    // Category Visual Icon Avatar
+                Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)) {
+                    Text("Create savings goal", style = BudgiType.Display, color = MaterialTheme.colorScheme.onBackground)
+                    Text("Set a realistic milestone and track steady progress over time.", style = BudgiType.Body, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
+                    Text("GOAL NAME", style = BudgiType.Overline, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Box(
                         modifier = Modifier
-                            .size(46.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .border(
-                                1.dp,
-                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                                RoundedCornerShape(14.dp)
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = currentCategoryOption.icon,
-                            contentDescription = currentCategoryOption.name,
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                // Title & Subtitle
-                Text(
-                    text = "Create Savings Goal",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "Track your savings progress with real-time milestones and projections.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Section 1: Goal Name
-                Text(
-                    text = "Goal Name",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.surface)
-                        .border(
-                            1.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                            RoundedCornerShape(16.dp)
-                        )
-                        .padding(horizontal = 18.dp, vertical = 14.dp)
-                ) {
-                    androidx.compose.foundation.text.BasicTextField(
-                        value = title,
-                        onValueChange = { title = it },
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        ),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        decorationBox = { innerTextField ->
-                            if (title.isEmpty()) {
-                                Text(
-                                    text = "e.g. Emergency Fund, Trip to Japan",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                                )
-                            }
-                            innerTextField()
-                        }
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // Section 2: Category Selector Chips
-                Text(
-                    text = "Category",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    items(allCategoryOptions, key = { it.id }) { opt ->
-                        val isSelected = selectedCategory.equals(opt.id, ignoreCase = true)
-
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(Dimens.buttonCornerRadius))
-                                .background(
-                                    if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-                                    else MaterialTheme.colorScheme.surface
-                                )
-                                .border(
-                                    1.dp,
-                                    if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                                    RoundedCornerShape(Dimens.buttonCornerRadius)
-                                )
-                                .clickable {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    selectedCategory = opt.id
-                                    if (title.isBlank()) {
-                                        title = "${opt.name} Goal"
-                                    }
-                                }
-                                .padding(horizontal = 14.dp, vertical = 9.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(
-                                    imageVector = opt.icon,
-                                    contentDescription = opt.name,
-                                    tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = opt.name,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
-                    }
-
-                    // "+ Custom" Category Chip
-                    item {
-                        val isCustomActive = showCustomCategoryInput || !GOAL_CATEGORY_OPTIONS.any { it.id.equals(selectedCategory, ignoreCase = true) }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(Dimens.buttonCornerRadius))
-                                .background(
-                                    if (isCustomActive) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-                                    else MaterialTheme.colorScheme.surface
-                                )
-                                .border(
-                                    1.dp,
-                                    if (isCustomActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                                    RoundedCornerShape(Dimens.buttonCornerRadius)
-                                )
-                                .clickable {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    showCustomCategoryInput = !showCustomCategoryInput
-                                }
-                                .padding(horizontal = 14.dp, vertical = 9.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Add,
-                                    contentDescription = "Custom Category",
-                                    tint = if (isCustomActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = "Custom",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (isCustomActive) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isCustomActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Inline Custom Category Input
-                AnimatedVisibility(visible = showCustomCategoryInput) {
-                    Column(
-                        modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 10.dp)
+                            .liquidGlass(tier = GlassTier.Recessed, shape = RoundedCornerShape(BudgiRadius.Medium), shadowEnabled = false)
+                            .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.SM)
                     ) {
-                        Box(
+                        BasicTextField(
+                            value = title,
+                            onValueChange = { title = it },
+                            textStyle = BudgiType.BodyStrong.copy(color = MaterialTheme.colorScheme.onBackground),
+                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            decorationBox = { inner ->
+                                if (title.isEmpty()) {
+                                    Text("e.g. Emergency Fund, Trip to Goa", style = BudgiType.Body, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+                                }
+                                inner()
+                            }
+                        )
+                    }
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
+                    Text("CATEGORY", style = BudgiType.Overline, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
+                        items(allCategoryOptions, key = { it.id }) { opt ->
+                            val isSelected = selectedCategory.equals(opt.id, ignoreCase = true)
+                            Row(
+                                modifier = Modifier
+                                    .liquidGlass(
+                                        tier = if (isSelected) GlassTier.Elevated else GlassTier.Recessed,
+                                        shape = RoundedCornerShape(BudgiRadius.Pill),
+                                        accentTint = if (isSelected) MaterialTheme.colorScheme.primary else null,
+                                        shadowEnabled = false
+                                    )
+                                    .bouncyClick(scaleDown = 0.95f) {
+                                        selectedCategory = opt.id
+                                        if (title.isBlank()) title = "${opt.name} Goal"
+                                    }
+                                    .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.XS),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)
+                            ) {
+                                Icon(opt.icon, contentDescription = null, tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                                Text(opt.name, style = if (isSelected) BudgiType.CaptionStrong else BudgiType.Caption, color = MaterialTheme.colorScheme.onBackground)
+                            }
+                        }
+                        item {
+                            Row(
+                                modifier = Modifier
+                                    .liquidGlass(
+                                        tier = if (showCustomCategoryInput) GlassTier.Elevated else GlassTier.Recessed,
+                                        shape = RoundedCornerShape(BudgiRadius.Pill),
+                                        shadowEnabled = false
+                                    )
+                                    .bouncyClick(scaleDown = 0.95f) { showCustomCategoryInput = !showCustomCategoryInput }
+                                    .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.XS),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                                Text("Custom", style = BudgiType.CaptionStrong, color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                    }
+
+                    AnimatedVisibility(visible = showCustomCategoryInput, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(MaterialTheme.colorScheme.surface)
-                                .border(
-                                    1.dp,
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
-                                    RoundedCornerShape(16.dp)
-                                )
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                                .padding(top = BudgiSpace.XS)
+                                .liquidGlass(tier = GlassTier.Recessed, shape = RoundedCornerShape(BudgiRadius.Medium), accentTint = MaterialTheme.colorScheme.primary, shadowEnabled = false)
+                                .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.XS),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                androidx.compose.foundation.text.BasicTextField(
-                                    value = customCategoryText,
-                                    onValueChange = { customCategoryText = it },
-                                    textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    ),
-                                    singleLine = true,
-                                    modifier = Modifier.weight(1f),
-                                    decorationBox = { inner ->
-                                        if (customCategoryText.isEmpty()) {
-                                            Text(
-                                                text = "e.g. Wedding, Freelance, Gym...",
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                                            )
-                                        }
-                                        inner()
-                                    }
-                                )
-                                Button(
-                                    onClick = {
-                                        val trimmed = customCategoryText.trim()
-                                        if (trimmed.isNotBlank()) {
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            selectedCategory = trimmed.lowercase()
-                                            onAddCustomCategory(trimmed)
-                                            if (title.isBlank()) {
-                                                title = "${trimmed.replaceFirstChar { it.uppercase() }} Goal"
-                                            }
-                                            showCustomCategoryInput = false
-                                            customCategoryText = ""
-                                        }
-                                    },
-                                    shape = RoundedCornerShape(BudgiRadius.Pill),
-                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                                    modifier = Modifier.height(34.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = MaterialTheme.colorScheme.primary,
-                                        contentColor = MaterialTheme.colorScheme.onPrimary
-                                    )
-                                ) {
-                                    Text("Apply", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                            BasicTextField(
+                                value = customCategoryText,
+                                onValueChange = { customCategoryText = it },
+                                textStyle = BudgiType.Body.copy(color = MaterialTheme.colorScheme.onBackground),
+                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                                decorationBox = { inner ->
+                                    if (customCategoryText.isEmpty()) Text("e.g. Wedding, Laptop", style = BudgiType.Body, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+                                    inner()
                                 }
+                            )
+                            TextButton(onClick = {
+                                val trimmed = customCategoryText.trim()
+                                if (trimmed.isNotBlank()) {
+                                    selectedCategory = trimmed.lowercase()
+                                    onAddCustomCategory(trimmed)
+                                    if (title.isBlank()) title = "${trimmed.replaceFirstChar { it.uppercase() }} Goal"
+                                    showCustomCategoryInput = false
+                                    customCategoryText = ""
+                                }
+                            }) {
+                                Text("Apply", style = BudgiType.CaptionStrong)
                             }
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // Section 3: Target Amount
-                Text(
-                    text = "Target Amount (₹)",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.surface)
-                        .border(
-                            1.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                            RoundedCornerShape(16.dp)
-                        )
-                        .padding(horizontal = 18.dp, vertical = 14.dp)
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
+                    Text("TARGET AMOUNT ($currencySymbol)", style = BudgiType.Overline, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .liquidGlass(tier = GlassTier.Recessed, shape = RoundedCornerShape(BudgiRadius.Medium), shadowEnabled = false)
+                            .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.SM),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "₹ ",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        androidx.compose.foundation.text.BasicTextField(
+                        Text("$currencySymbol ", style = BudgiType.TitleNumeric, color = MaterialTheme.colorScheme.onBackground)
+                        BasicTextField(
                             value = amount,
-                            onValueChange = { input ->
-                                amount = input.filter { it.isDigit() }
-                            },
-                            textStyle = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            ),
+                            onValueChange = { amount = it.filter { ch -> ch.isDigit() } },
+                            textStyle = BudgiType.TitleNumeric.copy(color = MaterialTheme.colorScheme.onBackground),
+                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier.weight(1f),
-                            decorationBox = { innerTextField ->
-                                if (amount.isEmpty()) {
-                                    Text(
-                                        text = "50,000",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                                    )
-                                }
-                                innerTextField()
+                            decorationBox = { inner ->
+                                if (amount.isEmpty()) Text("50,000", style = BudgiType.TitleNumeric, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f))
+                                inner()
                             }
                         )
                     }
-                }
 
-                Spacer(modifier = Modifier.height(10.dp))
-
-                // Quick Amount Chips
-                val quickAmounts = listOf("10000" to "10K", "25000" to "25K", "50000" to "50K", "100000" to "1L", "250000" to "2.5L")
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    quickAmounts.forEach { (value, label) ->
-                        val isPicked = amount == value
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(Dimens.buttonCornerRadius))
-                                .background(
-                                    if (isPicked) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-                                    else MaterialTheme.colorScheme.surface
-                                )
-                                .border(
-                                    1.dp,
-                                    if (isPicked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                                    RoundedCornerShape(Dimens.buttonCornerRadius)
-                                )
-                                .clickable {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    amount = value
-                                }
-                                .padding(vertical = 8.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "₹$label",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = if (isPicked) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isPicked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
+                        listOf("10000" to "10K", "25000" to "25K", "50000" to "50K", "100000" to "1L", "250000" to "2.5L").forEach { (value, label) ->
+                            val isPicked = amount == value
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .liquidGlass(
+                                        tier = if (isPicked) GlassTier.Elevated else GlassTier.Recessed,
+                                        shape = RoundedCornerShape(BudgiRadius.Pill),
+                                        accentTint = if (isPicked) MaterialTheme.colorScheme.primary else null,
+                                        shadowEnabled = false
+                                    )
+                                    .bouncyClick(scaleDown = 0.94f) { amount = value }
+                                    .padding(vertical = BudgiSpace.XS),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("$currencySymbol$label", style = BudgiType.CaptionNumeric, color = if (isPicked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // Section 4: Target Date
-                Text(
-                    text = "Target Date (Optional)",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.surface)
-                        .border(
-                            1.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                            RoundedCornerShape(16.dp)
-                        )
-                        .clickable { showDatePicker = true }
-                        .padding(horizontal = 18.dp, vertical = 14.dp)
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
+                    Text("TARGET DATE (OPTIONAL)", style = BudgiType.Overline, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .liquidGlass(tier = GlassTier.Recessed, shape = RoundedCornerShape(BudgiRadius.Medium), shadowEnabled = false)
+                            .clickable { showDatePicker = true }
+                            .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.SM),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.CalendarToday,
-                                contentDescription = "Date",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
+                            Icon(Icons.Outlined.CalendarToday, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                             Text(
-                                text = if (deadline.isNotBlank()) deadline else "Select target deadline",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (deadline.isNotBlank()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                                text = deadline.ifBlank { "Choose deadline" },
+                                style = BudgiType.BodyMedium,
+                                color = if (deadline.isNotBlank()) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         if (deadline.isNotBlank()) {
-                            IconButton(
-                                onClick = { deadline = "" },
-                                modifier = Modifier.size(24.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = "Clear Date",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(16.dp)
-                                )
+                            IconButton(onClick = { deadline = "" }, modifier = Modifier.size(24.dp)) {
+                                Icon(Icons.Default.Close, contentDescription = "Clear", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
                             }
                         } else {
-                            Icon(
-                                imageVector = Icons.Default.ChevronRight,
-                                contentDescription = "Choose Date",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp)
-                            )
+                            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(36.dp))
-
-                // Bottom CTA: Create Goal
                 val parsedAmount = amount.toDoubleOrNull() ?: 0.0
                 val canSubmit = title.isNotBlank() && parsedAmount > 0.0
-
                 BudgiPrimaryPillButton(
-                    text = "Create Goal",
+                    text = if (isSubmitting) "Creating Goal..." else "Create Goal",
+                    isLoading = isSubmitting,
                     enabled = canSubmit,
                     onClick = {
                         if (canSubmit) {
-                            onCreate(
-                                title.trim(),
-                                parsedAmount,
-                                deadline.ifBlank { null },
-                                currentCategoryOption.id,
-                                currentCategoryOption.fallbackHex,
-                                currentCategoryOption.id
-                            )
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onCreate(title.trim(), parsedAmount, deadline.ifBlank { null }, currentCategoryOption.id, currentCategoryOption.fallbackHex, currentCategoryOption.id)
                         }
                     }
                 )
-
-                Spacer(modifier = Modifier.height(28.dp))
+                Spacer(modifier = Modifier.height(BudgiSpace.MD))
             }
         }
     }
@@ -1208,173 +1160,109 @@ private fun AddSavingsDialog(
     goalTitle: String,
     currentAmount: Double,
     targetAmount: Double,
+    currencySymbol: String = "₹",
+    isSubmitting: Boolean = false,
     onDismiss: () -> Unit,
     onAdd: (Double) -> Unit
 ) {
     var amount by rememberSaveable { mutableStateOf("") }
     val remaining = (targetAmount - currentAmount).coerceAtLeast(0.0)
-    val haptic = LocalHapticFeedback.current
+    val parsedAmt = amount.toDoubleOrNull() ?: 0.0
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!isSubmitting) onDismiss() },
+        containerColor = glassFillColor(GlassTier.Chrome),
+        shape = RoundedCornerShape(BudgiRadius.Large),
         title = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = "Deposit to Goal",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = goalTitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)) {
+                Text("Deposit to goal", style = BudgiType.TitleBold, color = MaterialTheme.colorScheme.onBackground)
+                Text(goalTitle, style = BudgiType.Caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                // Milestone Info Box
-                Box(
+            Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)) {
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                        .border(
-                            1.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                            RoundedCornerShape(14.dp)
-                        )
-                        .padding(14.dp)
+                        .liquidGlass(tier = GlassTier.Recessed, shape = RoundedCornerShape(BudgiRadius.Small), shadowEnabled = false)
+                        .padding(BudgiSpace.SM),
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                text = "Current Saved",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = "₹${"%,.0f".format(currentAmount)}",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(
-                                text = "Remaining",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = "₹${"%,.0f".format(remaining)}",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
+                    Column {
+                        Text("SAVED", style = BudgiType.Overline, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("$currencySymbol${"%,.0f".format(currentAmount)}", style = BudgiType.BodyNumeric, color = MaterialTheme.colorScheme.onBackground)
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("REMAINING", style = BudgiType.Overline, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("$currencySymbol${"%,.0f".format(remaining)}", style = BudgiType.BodyNumeric, color = MaterialTheme.colorScheme.primary)
                     }
                 }
 
-                // Amount Input Field
                 OutlinedTextField(
                     value = amount,
                     onValueChange = { amount = it.filter { ch -> ch.isDigit() } },
-                    label = { Text("Deposit Amount (₹)") },
-                    prefix = { Text("₹ ", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface) },
+                    label = { Text("Amount ($currencySymbol)") },
+                    prefix = { Text("$currencySymbol ", style = BudgiType.BodyNumeric) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
+                    enabled = !isSubmitting,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(BudgiRadius.Small)
                 )
 
-                // Quick Suggestions Chips
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    val presets = listOf("500", "1000", "2000", "5000")
-                    presets.forEach { presetVal ->
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
+                    listOf("500", "1000", "2000", "5000").forEach { preset ->
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(Dimens.buttonCornerRadius))
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-                                .border(
-                                    1.dp,
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
-                                    RoundedCornerShape(Dimens.buttonCornerRadius)
-                                )
-                                .clickable {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    val currentParsed = amount.toDoubleOrNull() ?: 0.0
-                                    amount = (currentParsed + presetVal.toDouble()).toInt().toString()
+                                .liquidGlass(tier = GlassTier.Recessed, shape = RoundedCornerShape(BudgiRadius.Pill), shadowEnabled = false)
+                                .bouncyClick(scaleDown = 0.94f) {
+                                    amount = ((amount.toDoubleOrNull() ?: 0.0) + preset.toDouble()).toInt().toString()
                                 }
-                                .padding(vertical = 7.dp),
+                                .padding(vertical = BudgiSpace.XS),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = "+₹$presetVal",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
+                            Text("+$currencySymbol$preset", style = BudgiType.CaptionNumeric, color = MaterialTheme.colorScheme.onBackground)
                         }
                     }
                 }
 
                 if (remaining > 0.0) {
                     TextButton(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            amount = remaining.toInt().toString()
-                        },
-                        modifier = Modifier.align(Alignment.End),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                        onClick = { amount = remaining.toInt().toString() },
+                        modifier = Modifier.align(Alignment.End)
                     ) {
-                        Text(
-                            text = "Deposit Full Remaining (₹${"%,.0f".format(remaining)})",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
+                        Text("Fill remaining ($currencySymbol${"%,.0f".format(remaining)})", style = BudgiType.CaptionStrong)
                     }
                 }
             }
         },
         confirmButton = {
-            val amt = amount.toDoubleOrNull() ?: 0.0
-            val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
             Button(
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onAdd(amt)
-                },
-                enabled = amt > 0.0,
+                onClick = { onAdd(parsedAmt) },
+                enabled = parsedAmt > 0.0 && !isSubmitting,
                 shape = RoundedCornerShape(BudgiRadius.Pill),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isDark) Color.White else Color(0xFF0F172A),
-                    contentColor = if (isDark) Color.Black else Color.White,
-                    disabledContainerColor = if (isDark) Color.White.copy(alpha = 0.25f) else Color(0xFF0F172A).copy(alpha = 0.20f),
-                    disabledContentColor = if (isDark) Color.White.copy(alpha = 0.40f) else Color(0xFF0F172A).copy(alpha = 0.40f)
-                ),
-                elevation = ButtonDefaults.buttonElevation(0.dp)
-            ) {
-                Text(
-                    "Deposit", 
-                    fontWeight = FontWeight.Bold, 
-                    color = if (amt > 0.0) (if (isDark) Color.Black else Color.White) else (if (isDark) Color.White.copy(alpha = 0.40f) else Color(0xFF0F172A).copy(alpha = 0.40f))
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 )
+            ) {
+                if (isSubmitting) {
+                    CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(BudgiSpace.XS))
+                    Text("Saving...", style = BudgiType.BodyStrong)
+                } else {
+                    Text("Deposit", style = BudgiType.BodyStrong)
+                }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(onClick = onDismiss, enabled = !isSubmitting) {
+                Text("Cancel", style = BudgiType.BodyMedium)
             }
         }
     )
@@ -1385,154 +1273,101 @@ private data class GoalPresetItem(
     val amount: String,
     val category: String,
     val subtitle: String,
-    val icon: ImageVector
+    val icon: ImageVector,
+    val accent: Color
 )
 
 @Composable
 private fun EmptyGoalsCard(
+    currencySymbol: String,
     onSelectPreset: (title: String, amount: String, category: String) -> Unit,
     onCreateCustom: () -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(Dimens.cardCornerRadius))
-            .background(MaterialTheme.colorScheme.surface)
-            .border(
-                1.dp,
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                RoundedCornerShape(Dimens.cardCornerRadius)
-            )
-            .padding(22.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+            .liquidGlass(tier = GlassTier.Base, shape = RoundedCornerShape(BudgiRadius.Large))
+            .padding(BudgiSpace.MD),
+        verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
         ) {
             Box(
                 modifier = Modifier
-                    .size(60.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-                    .border(
-                        1.dp,
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
-                        CircleShape
-                    ),
+                    .size(BudgiSpace.Header)
+                    .liquidGlass(tier = GlassTier.Recessed, shape = CircleShape, accentTint = AmbientPalette.TealDepth, shadowEnabled = false),
                 contentAlignment = Alignment.Center
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.budgi_logo),
                     contentDescription = "BudGi Logo",
-                    modifier = Modifier.size(36.dp)
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
                 )
             }
+            Text("Start your first goal", style = BudgiType.TitleBold, color = MaterialTheme.colorScheme.onBackground)
             Text(
-                text = "Start Your First Goal",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = "Pick a popular savings milestone or create a custom goal.",
-                style = MaterialTheme.typography.bodySmall,
+                "Pick a starter milestone below or build a custom savings plan.",
+                style = BudgiType.Body,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                textAlign = TextAlign.Center
             )
         }
 
-        // Quick Preset Cards
-        val presets = listOf(
-            GoalPresetItem("Emergency Fund", "50000", "emergency", "3-6 months safety buffer", Icons.Default.Shield),
-            GoalPresetItem("Vacation Trip", "75000", "vacation", "Flights, hotel & memories", Icons.Default.Flight),
-            GoalPresetItem("Tech Gadget", "100000", "gadget", "New laptop or mobile", Icons.Default.Devices),
-            GoalPresetItem("Vehicle Downpayment", "200000", "vehicle", "Auto milestone fund", Icons.Default.DirectionsCar)
-        )
+        val presets = remember {
+            listOf(
+                GoalPresetItem("Emergency Fund", "50000", "emergency", "3–6 months buffer", Icons.Default.Shield, DarkColors.Amber),
+                GoalPresetItem("Vacation Trip", "75000", "vacation", "Flights and stay", Icons.Default.Flight, CategoryColors.Flight),
+                GoalPresetItem("Tech Upgrade", "100000", "gadget", "Laptop or phone", Icons.Default.Devices, DarkColors.Accent),
+                GoalPresetItem("Vehicle Fund", "200000", "vehicle", "Downpayment target", Icons.Default.DirectionsCar, CategoryColors.Transport)
+            )
+        }
 
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
             presets.forEach { item ->
-                Box(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
-                        .border(
-                            1.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                            RoundedCornerShape(16.dp)
-                        )
-                        .clickable { onSelectPreset(item.title, item.amount, item.category) }
-                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                        .liquidGlass(tier = GlassTier.Recessed, shape = RoundedCornerShape(BudgiRadius.Medium), accentTint = item.accent, shadowEnabled = false)
+                        .bouncyClick(scaleDown = 0.975f) { onSelectPreset(item.title, item.amount, item.category) }
+                        .padding(BudgiSpace.SM),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(BudgiSpace.SM),
+                        modifier = Modifier.weight(1f)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier.weight(1f)
+                        Box(
+                            modifier = Modifier
+                                .size(BudgiSpace.XL)
+                                .liquidGlass(tier = GlassTier.Base, shape = RoundedCornerShape(BudgiRadius.Small), accentTint = item.accent, shadowEnabled = false),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                                    .border(
-                                        1.dp,
-                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                                        RoundedCornerShape(12.dp)
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = item.icon,
-                                    contentDescription = item.title,
-                                    tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                            Column {
-                                Text(
-                                    text = item.title,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = item.subtitle,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+                            Icon(item.icon, contentDescription = null, tint = item.accent, modifier = Modifier.size(20.dp))
                         }
-
-                        Text(
-                            text = "₹${"%,.0f".format(item.amount.toDouble())}",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
+                        Column {
+                            Text(item.title, style = BudgiType.BodyStrong, color = MaterialTheme.colorScheme.onBackground)
+                            Text(item.subtitle, style = BudgiType.Caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
+                    Text(
+                        "$currencySymbol${"%,.0f".format(item.amount.toDouble())}",
+                        style = BudgiType.BodyNumeric,
+                        color = item.accent
+                    )
                 }
             }
         }
 
         BudgiPrimaryPillButton(
             text = "Create Custom Goal",
-            onClick = onCreateCustom,
-            icon = {
-                val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    tint = if (isDark) Color.Black else Color.White
-                )
-            }
+            onClick = onCreateCustom
         )
     }
 }

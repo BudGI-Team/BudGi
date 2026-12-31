@@ -580,7 +580,7 @@ fun ProfileScreen(
                                     showMoodSheet = false
                                 },
                                 icon = {
-                                    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                                    val isDark = LocalIsDarkTheme.current
                                     Icon(
                                         imageVector = Icons.Outlined.PhotoCamera,
                                         contentDescription = null,

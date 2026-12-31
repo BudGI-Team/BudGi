@@ -179,15 +179,9 @@ class DashboardViewModel @Inject constructor(
                     is AutonomousActionProposal.SpaceDebtSettlementProposal -> {
                         val localSpace = spaceDao.getSpaceById(proposal.spaceId)
                         if (localSpace != null) {
-                            val gson = com.google.gson.Gson()
-                            val mapType = object : com.google.gson.reflect.TypeToken<List<Map<String, Any>>>() {}.type
-                            val expenses: MutableList<Map<String, Any>> = try {
-                                gson.fromJson<List<Map<String, Any>>>(localSpace.expensesJson, mapType).toMutableList()
-                            } catch (_: Exception) {
-                                mutableListOf()
-                            }
+                            val expenses = com.app.data.local.SpaceJsonCodec.parseList(localSpace.expensesJson).toMutableList()
                             val dateStr = java.time.LocalDate.now().toString()
-                            val settleExpense = mapOf(
+                            val settleExpense = mapOf<String, Any>(
                                 "id" to "settle_${UUID.randomUUID().toString().take(10)}",
                                 "description" to "${proposal.memberName} paid (Auto-Reconciled)",
                                 "amount" to proposal.amount,
@@ -200,7 +194,12 @@ class DashboardViewModel @Inject constructor(
                                 "isSettlement" to true
                             )
                             expenses.add(0, settleExpense)
-                            spaceDao.insertSpace(localSpace.copy(expensesJson = gson.toJson(expenses), syncStatus = "pending_update"))
+                            spaceDao.insertSpace(
+                                localSpace.copy(
+                                    expensesJson = com.app.data.local.SpaceJsonCodec.encodeList(expenses),
+                                    syncStatus = "pending_update"
+                                )
+                            )
                             SyncWorkScheduler.scheduleImmediateSync(context)
                         }
                     }

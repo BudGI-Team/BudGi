@@ -32,7 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.app.presentation.ui.theme.BudgiRadius
+import com.app.presentation.ui.theme.*
 import com.app.presentation.ui.theme.DarkColors
 import com.app.presentation.ui.theme.Dimens
 import com.app.presentation.viewmodel.ProfileViewModel
@@ -138,7 +138,7 @@ fun AccountScreen(
         formatDobYMD(dateOfBirth) != initialDob
     }
 
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val isDark = LocalIsDarkTheme.current
     val cardBorder = if (isDark) DarkColors.Border else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
     val cardBg = MaterialTheme.colorScheme.surface
 
@@ -165,20 +165,30 @@ fun AccountScreen(
                         }
                     },
                     actions = {
-                        // Streak Badge Pill
-                        Box(
+                        // Streak Badge Pill (vector icon, no emoji clutter)
+                        Row(
                             modifier = Modifier
-                                .padding(end = 16.dp)
-                                .clip(RoundedCornerShape(BudgiRadius.Pill))
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-                                .border(0.8.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), RoundedCornerShape(BudgiRadius.Pill))
-                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                                .padding(end = BudgiSpace.SM)
+                                .liquidGlass(
+                                    tier = GlassTier.Recessed,
+                                    shape = RoundedCornerShape(BudgiRadius.Pill),
+                                    accentTint = MaterialTheme.colorScheme.primary,
+                                    shadowEnabled = false
+                                )
+                                .padding(horizontal = BudgiSpace.XS, vertical = BudgiSpace.Micro),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)
                         ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Bolt,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(14.dp)
+                            )
                             Text(
-                                "⚡ ${streakCount}d streak",
-                                color = MaterialTheme.colorScheme.primary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
+                                "${streakCount}d streak",
+                                style = BudgiType.CaptionNumeric,
+                                color = MaterialTheme.colorScheme.primary
                             )
                         }
                     },
@@ -196,7 +206,7 @@ fun AccountScreen(
                         .padding(horizontal = 20.dp, vertical = 14.dp)
                 ) {
                     BudgiPrimaryPillButton(
-                        text = "Save Changes",
+                        text = if (uiState.isUpdating) "Saving..." else "Save Changes",
                         onClick = {
                             val cleanUser = username.trim().removePrefix("@").lowercase()
                             val incomeDouble = monthlyIncome.toDoubleOrNull()

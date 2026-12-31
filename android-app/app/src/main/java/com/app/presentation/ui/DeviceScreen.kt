@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.app.presentation.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,10 +79,12 @@ fun DeviceScreen(onBack: () -> Unit) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f), RoundedCornerShape(20.dp))
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f), RoundedCornerShape(20.dp))
-                        .padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                        .liquidGlass(
+                            tier = GlassTier.Base,
+                            shape = RoundedCornerShape(BudgiRadius.Large)
+                        )
+                        .padding(BudgiSpace.SM),
+                    verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
                 ) {
                     EngineFeatureRow(
                         title = "Bank Template Engine",
@@ -89,28 +92,28 @@ fun DeviceScreen(onBack: () -> Unit) {
                         status = "Active",
                         badgeColor = Color(0xFF10B981)
                     )
-                    Divider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
                     EngineFeatureRow(
                         title = "UPI Merchant Intelligence",
                         subtitle = "300+ Verified Merchant Brands & QR Resolvers",
                         status = "Active",
                         badgeColor = Color(0xFF10B981)
                     )
-                    Divider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
                     EngineFeatureRow(
                         title = "Multi-Signal Categorizer",
                         subtitle = "Weighted keywords, time-of-day & amount brackets",
                         status = "Active",
                         badgeColor = Color(0xFF10B981)
                     )
-                    Divider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
                     EngineFeatureRow(
                         title = "Cross-App Payment Fusion",
                         subtitle = "GPay, Paytm, PhonePe, CRED auto-deduplication",
                         status = "Active",
                         badgeColor = Color(0xFF10B981)
                     )
-                    Divider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
                     EngineFeatureRow(
                         title = "100% On-Device Privacy",
                         subtitle = "Zero bank SMS or payment data leaves your device",

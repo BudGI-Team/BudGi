@@ -2251,9 +2251,15 @@ fun BudgiPrimaryPillButton(
     ) {
         if (isLoading) {
             CircularProgressIndicator(
-                color = if (darkTheme) DarkColors.BgBase else Color.White,
-                strokeWidth = 2.5.dp,
-                modifier = Modifier.size(20.dp)
+                color = if (darkTheme) Color.White else LightColors.TextPrimary,
+                strokeWidth = 2.dp,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(BudgiSpace.XS))
+            Text(
+                text = text,
+                style = BudgiType.BodyStrong,
+                color = if (darkTheme) Color.White.copy(alpha = 0.85f) else LightColors.TextPrimary.copy(alpha = 0.85f)
             )
         } else {
             Row(
