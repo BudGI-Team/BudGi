@@ -1,11 +1,13 @@
-/* SIDEBAR — Sleek, Minimal, Completely Blended into Dashboard Canvas */
+/* SIDEBAR — Translucent Frosted Rail Blended into Ambient Canvas */
 .sidebar {
   display: flex;
   flex-direction: column;
   height: 100dvh;
   margin: 0;
   border-radius: 0;
-  background: var(--bg-base);
+  background: var(--glass-bg-recessed);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
   border: none;
   border-right: 1px solid var(--border);
   position: relative;
@@ -14,7 +16,7 @@
   overflow-x: hidden;
   overflow-y: auto;
   flex-shrink: 0;
-  padding: 18px 12px 16px;
+  padding: 16px 12px;
   box-shadow: none;
   cursor: default;
   transition: width 0.28s cubic-bezier(0.16, 1, 0.3, 1);
@@ -38,18 +40,18 @@
 }
 
 .sidebar-open {
-  background: var(--bg-base);
+  background: var(--glass-bg-recessed);
   box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
 }
 
 [data-theme='light'] .sidebar {
-  background: var(--bg-base);
+  background: rgba(255, 255, 255, 0.56);
   border-right: 1px solid var(--border);
-  box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
 }
 
 .sidebar-logo {

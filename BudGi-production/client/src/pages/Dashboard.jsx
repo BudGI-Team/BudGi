@@ -44,26 +44,29 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import useStore from '../store/useStore';
 import StatCard from '../components/ui/StatCard';
 import ConfirmModal from '../components/ui/ConfirmModal';
+import heroObsidian from '../assets/hero-obsidian.jpg';
+import heroPearl from '../assets/hero-pearl.jpg';
 import toast from 'react-hot-toast';
 import './Dashboard.css';
 import { fmt, getCategoryMeta } from '../lib/utils';
 
-// BudGi signature minimal calm category palette
+// BudGi signature minimal calm category palette (60-30-10 harmonized — zero stray purple)
 const CATEGORY_COLORS = [
-  '#5E72E4',
-  '#38A169',
+  '#0284C7',
+  '#1DBF81',
   '#E07A5F',
-  '#4A90E2',
-  '#8E7CC3',
+  '#38BDF8',
+  '#0D9488',
   '#D97706',
   '#2A9D8F',
   '#D95D74',
-  '#3A9AB7',
+  '#60BCD4',
   '#5C768D',
 ];
 
 export default function Dashboard() {
-  const { user } = useStore();
+  const { user, theme } = useStore();
+  const isDark = (theme || 'dark') === 'dark';
   const queryClient = useQueryClient();
   const currency = user?.currency || 'INR';
 
@@ -330,27 +333,49 @@ export default function Dashboard() {
 
   return (
     <div className="dashboard">
-      {/* ── Dashboard Header with Month Selector ── */}
-      <div className="dash-header">
-        <div />
-
-        <div className="month-selector">
-          <button onClick={handlePrevMonth} className="month-nav-btn">
-            <TrendingDown size={18} style={{ transform: 'rotate(90deg)' }} />
-          </button>
-          <span className="month-selector-label">{monthName}</span>
-          <button onClick={handleNextMonth} className="month-nav-btn" disabled={isCurrentMonth}>
-            <TrendingUp size={18} style={{ transform: 'rotate(-90deg)', opacity: isCurrentMonth ? 0.3 : 1 }} />
-          </button>
-          {!isCurrentMonth && (
-            <button onClick={handleCurrentMonth} className="month-current-btn">
-              Current
-            </button>
-          )}
+      {/* ── Full-Bleed Atmospheric Balance Hero + Scrim ── */}
+      <section className="dash-hero-band">
+        <div className="dash-hero-media" aria-hidden="true">
+          <img src={isDark ? heroObsidian : heroPearl} alt="" className="dash-hero-img" decoding="async" />
         </div>
-      </div>
+        <div className="dash-hero-scrim" aria-hidden="true" />
+        <div className="dash-header">
+          <div className="dash-hero-copy">
+            <span className="dash-hero-eyebrow">
+              {isCurrentMonth ? 'Current Cycle Overview' : 'Historical Snapshot'} · {monthName}
+            </span>
+            <h2 className="dash-hero-balance">
+              {summaryLoading || txLoading ? (
+                <span className="shimmer" style={{ display: 'inline-block', width: 220, height: 40, borderRadius: 10 }} />
+              ) : (
+                fmt(kpiBalance, currency)
+              )}
+            </h2>
+            <p className="dash-hero-meta">
+              Net remaining balance
+              {kpiSavingsRate != null ? ` · ${kpiSavingsRate}% savings rate` : ''}
+            </p>
+          </div>
 
-      {/* ── KPI Cards ── */}
+          <div className="month-selector">
+            <button onClick={handlePrevMonth} className="month-nav-btn" aria-label="Previous month">
+              <TrendingDown size={18} style={{ transform: 'rotate(90deg)' }} />
+            </button>
+            <span className="month-selector-label">{monthName}</span>
+            <button onClick={handleNextMonth} className="month-nav-btn" disabled={isCurrentMonth} aria-label="Next month">
+              <TrendingUp size={18} style={{ transform: 'rotate(-90deg)', opacity: isCurrentMonth ? 0.3 : 1 }} />
+            </button>
+            {!isCurrentMonth && (
+              <button onClick={handleCurrentMonth} className="month-current-btn">
+                Current
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <div className="dash-content">
+      {/* ── KPI Cards (Tucked cleanly into the hero bottom scrim lip) ── */}
       <div className="dashboard-stats">
         <StatCard
           title="Income"
@@ -1041,6 +1066,7 @@ export default function Dashboard() {
         loading={isClearing}
         variant="danger"
       />
+      </div>
     </div>
   );
 }
@@ -1440,11 +1466,9 @@ function AIInsightsCard({ transactions = [], currency = 'INR', fmt }) {
 
   return (
     <motion.div
-      className="dash-card"
+      className="dash-card dash-copilot-card"
       style={{
         marginBottom: 24,
-        background: 'linear-gradient(135deg, rgba(124,106,245,0.06), rgba(77,156,245,0.04))',
-        border: '1px solid rgba(124,106,245,0.15)',
       }}
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}

@@ -5,6 +5,8 @@ import {
   AnimatePresence,
   useMotionValue,
   useSpring,
+  useScroll,
+  useTransform,
 } from 'framer-motion';
 import { useRef, useState, useEffect } from 'react';
 import {
@@ -49,6 +51,8 @@ import BrandLogo from '../components/ui/BrandLogo';
 import HowItWorksPipeline from '../components/ui/HowItWorksPipeline';
 import useStore from '../store/useStore';
 import budgiLogo from '../logo/budgi-logo-new.png';
+import heroObsidian from '../assets/hero-obsidian.jpg';
+import heroPearl from '../assets/hero-pearl.jpg';
 import toast from 'react-hot-toast';
 import DownloadModal from '../components/ui/DownloadModal';
 import '../components/ui/DownloadModal.css';
@@ -329,6 +333,16 @@ export default function Landing() {
   const [legalModal, setLegalModal] = useState(null);
   const [showDownloadModal, setShowDownloadModal] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const heroStageRef = useRef(null);
+  const { scrollYProgress: heroScroll } = useScroll({
+    target: heroStageRef,
+    offset: ['start start', 'end start'],
+  });
+  const heroMediaY = useTransform(heroScroll, [0, 1], ['0%', '14%']);
+  const heroMediaScale = useTransform(heroScroll, [0, 1], [1.02, 1.1]);
+  const heroCopyY = useTransform(heroScroll, [0, 1], [0, 44]);
+  const heroCopyOpacity = useTransform(heroScroll, [0, 0.75], [1, 0.15]);
+  const heroTileY = useTransform(heroScroll, [0, 1], [0, -28]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -544,39 +558,47 @@ export default function Landing() {
           )}
         </AnimatePresence>
 
-        <section className="hero">
-          <div className="hero-bg">
-            <div className="hero-gradient-orb hero-orb-1" />
-            <div className="hero-gradient-orb hero-orb-2" />
-            <div className="hero-gradient-orb hero-orb-3" />
-            <div className="hero-grid-overlay" />
-            <div className="hero-noise" />
-          </div>
+        <section className="hero" ref={heroStageRef}>
+          {/* ── Full-bleed atmospheric backdrop + calibrated scrim ── */}
+          <div className="hero-fullbleed">
+            <motion.div
+              className="hero-media-layer"
+              style={{ y: heroMediaY, scale: heroMediaScale }}
+              aria-hidden="true"
+            >
+              <img
+                src={isDark ? heroObsidian : heroPearl}
+                alt=""
+                className="hero-media-img"
+                decoding="async"
+                fetchPriority="high"
+              />
+            </motion.div>
+            <div className="hero-scrim" aria-hidden="true" />
+            <div className="hero-grid-overlay" aria-hidden="true" />
 
-          <div className="hero-inner">
-            {/* LEFT: copy */}
-            <div className="hero-left">
+            {/* ── Foreground editorial hero lockup ── */}
+            <motion.div
+              className="hero-copy-layer"
+              style={{ y: heroCopyY, opacity: heroCopyOpacity }}
+            >
               <motion.div
                 className="hero-pill"
-                initial={{ opacity: 0, scale: 0.8, y: -10 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.05 }}
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
               >
                 <span className="hero-pill-dot" />
                 <Zap size={12} />
-                <span>Autonomous Ledger Engine · Built for India</span>
-                <span className="hero-pill-badge">v3.0</span>
+                <span>Autonomous Ledger Engine · India</span>
+                <span className="hero-pill-badge">v3.1</span>
               </motion.div>
 
               <motion.h1
                 className="hero-heading"
-                initial={{ opacity: 0, y: 48 }}
+                initial={{ opacity: 0, y: 32 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  duration: 0.85,
-                  delay: 0.12,
-                  ease: [0.16, 1, 0.3, 1],
-                }}
+                transition={{ duration: 0.75, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
               >
                 <span className="hero-line-1">Understand exactly where</span>
                 <br />
@@ -587,17 +609,17 @@ export default function Landing() {
                 className="hero-sub"
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.3 }}
+                transition={{ duration: 0.6, delay: 0.24, ease: [0.16, 1, 0.3, 1] }}
               >
-                BudGi reads your SMS, tracks your UPI, and categorizes your spending automatically. No manual entry
-                required. <strong> Web + Android. Always on.</strong>
+                BudGi reads your SMS, tracks your UPI, and categorizes spending automatically. No manual entry
+                required. <strong>Web + Android. Always on.</strong>
               </motion.p>
 
               <motion.div
                 className="hero-cta-row"
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.45 }}
+                transition={{ duration: 0.55, delay: 0.36, ease: [0.16, 1, 0.3, 1] }}
               >
                 <MagneticBtn to={isAuthenticated ? '/app/dashboard' : '/register'} className="btn-hero-primary">
                   {isAuthenticated ? 'Open Dashboard' : 'Start for free'} <ArrowUpRight size={17} />
@@ -611,7 +633,7 @@ export default function Landing() {
                 className="hero-social-proof"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ duration: 0.5, delay: 0.65 }}
+                transition={{ duration: 0.55, delay: 0.5 }}
               >
                 <div className="hero-avatars">
                   {AVATARS.map((url, i) => (
@@ -620,7 +642,7 @@ export default function Landing() {
                       src={url}
                       alt="User"
                       className="hero-avatar-img"
-                      style={{ marginLeft: i > 0 ? -12 : 0, zIndex: 5 - i }}
+                      style={{ marginLeft: i > 0 ? -8 : 0, zIndex: 5 - i }}
                     />
                   ))}
                 </div>
@@ -631,13 +653,26 @@ export default function Landing() {
                 </div>
                 <span className="hero-proof-text">2,400+ users already in control</span>
               </motion.div>
+            </motion.div>
 
-              <motion.div
-                className="hero-partners"
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.8 }}
-              >
+            {/* Bottom horizon mist veil framing the tucked showcase tile */}
+            <div className="hero-depth-lip" aria-hidden="true" />
+          </div>
+
+          {/* ── Depth-layered showcase tile tucked into the full-bleed rim ── */}
+          <motion.div
+            className="hero-tucked-band"
+            style={{ y: heroTileY }}
+            initial={{ opacity: 0, y: 36 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.85, delay: 0.28, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <div className="hero-tucked-container">
+              <div className="hero-depth-backdrop" aria-hidden="true" />
+              <div className="hero-tucked-bezel">
+                <HeroDashboard onOpenDownload={() => setShowDownloadModal(true)} />
+              </div>
+              <div className="hero-partners">
                 <span className="hero-partners-label">Works with your apps</span>
                 <div className="hero-partner-logos">
                   {['Swiggy', 'Zomato', 'UPI', 'Paytm', 'Uber'].map((b) => (
@@ -646,34 +681,9 @@ export default function Landing() {
                     </span>
                   ))}
                 </div>
-              </motion.div>
-            </div>
-
-            {/* RIGHT: visual */}
-            <motion.div
-              className="hero-right"
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{
-                duration: 0.9,
-                delay: 0.35,
-                ease: [0.22, 1, 0.36, 1],
-              }}
-            >
-              <div className="hero-visual-wrap">
-                <div className="hero-visual-glow" />
-                <motion.div
-                  className="hero-dashboard-card"
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.8, delay: 0.2, ease: 'easeOut' }}
-                  style={{}}
-                >
-                  <HeroDashboard onOpenDownload={() => setShowDownloadModal(true)} />
-                </motion.div>
               </div>
-            </motion.div>
-          </div>
+            </div>
+          </motion.div>
         </section>
 
         {/* TRUST MARQUEE */}

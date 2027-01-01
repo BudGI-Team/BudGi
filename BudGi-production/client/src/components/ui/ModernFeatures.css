@@ -33,14 +33,17 @@
   justify-content: center;
   gap: 8px;
   flex-wrap: wrap;
-  padding: 6px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
+  padding: 8px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border: 1px solid var(--glass-border);
+  border-top-color: var(--glass-rim-top);
   border-radius: var(--radius-full);
   width: fit-content;
   max-width: 100%;
   margin: 0 auto;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--shadow-card);
 }
 
 @media (max-width: 860px) {
@@ -61,9 +64,9 @@
 }
 
 [data-theme='light'] .dev-tab-nav {
-  background: var(--bg-surface);
-  border-color: var(--border);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+  background: var(--glass-bg);
+  border-color: var(--glass-border);
+  box-shadow: var(--shadow-card);
 }
 
 .dev-tab-btn {
@@ -111,21 +114,21 @@
 
 /* ── Active Module Console Shell ── */
 .dev-console-shell {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-2xl);
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur-strong)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur-strong)) saturate(var(--glass-saturate));
+  border: 1px solid var(--glass-border);
+  border-top-color: var(--glass-rim-top);
+  border-radius: var(--radius-xl);
   overflow: hidden;
-  box-shadow:
-    0 24px 64px rgba(0, 0, 0, 0.3),
-    0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  box-shadow: var(--shadow-card-hover);
 }
 
 [data-theme='light'] .dev-console-shell {
-  background: var(--bg-surface);
-  border-color: var(--border-strong);
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.08),
-    0 0 0 1px rgba(0, 0, 0, 0.04) inset;
+  background: var(--glass-bg-elevated);
+  border-color: var(--border);
+  border-top-color: var(--glass-rim-top);
+  box-shadow: var(--shadow-card-hover);
 }
 
 .dev-console-grid {
@@ -411,7 +414,7 @@
 .dev-bento-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
+  gap: 24px;
 }
 
 @media (max-width: 1024px) {
@@ -427,19 +430,23 @@
 }
 
 .dev-bento-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border: 1px solid var(--glass-border);
+  border-top-color: var(--glass-rim-top);
   border-radius: var(--radius-xl);
   padding: 24px;
   display: flex;
   flex-direction: column;
-  transition: all 0.25s ease;
+  box-shadow: var(--shadow-card);
+  transition: all 260ms var(--ease-out);
 }
 
 .dev-bento-card:hover {
   border-color: var(--border-accent);
-  transform: translateY(-2px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-card-hover);
 }
 
 .dev-bento-icon-wrap {
