@@ -114,16 +114,16 @@ const LATEST_APK_URL = `https://github.com/${GITHUB_REPO}/releases/latest/downlo
 const RELEASES_PAGE_URL = `https://github.com/${GITHUB_REPO}/releases`;
 
 const APP_UPDATE_INFO = {
-  latestVersionCode: 13,
-  latestVersionName: '1.4.2',
+  latestVersionCode: 14,
+  latestVersionName: '1.4.3',
   minSupportedVersionCode: 1,
   forceUpdate: false,
   maintenance: false,
   apkUrl: LATEST_APK_URL,
   apkChecksumSha256: null,
   releasesUrl: RELEASES_PAGE_URL,
-  releaseNotes: '• Fixed Spaces Crash & Forced Re-login: Eliminated R8 TypeToken crashes with reflection-free SpaceJsonCodec, tightened ProGuard rules, and updated TokenRefreshInterceptor so transient errors never wipe sessions\n• Complete Goals Redesign: Liquid glass KPI strip, filter rail, animated milestone cards, inline +₹500 quick deposit, and frosted Create/Deposit dialogs\n• Upgraded Splash, Auth & Onboarding: Refined optical splash ring, frosted auth cards with Google/OTP loading states, and directional parallax onboarding transitions\n• Ecosystem Web Link: Updated Web & Mobile card to https://budgi-client.vercel.app/\n• Button Loading & Consistency Polish: Added inline spinners across Spaces, Auth, Goals, Banks, and AI Copilot; replaced deprecated dividers and unified theme checks',
-  publishedAt: '2026-12-31T19:16:00Z',
+  releaseNotes: '• Optical Liquid Glass Edges: Added dual-layer Fresnel rims, inner refractive bevel hairlines, and diagonal glass sheen across cards and elevated surfaces\n• Living 3D Category & Space Medallions: Built 39 curated glass-ceramic 3D icons with Indian & global merchant mapping, specular dome lenses, spring entry pops, and animated category swaps\n• Complete Category Modal Redesign: Ambient frosted screen with live 3D hero icon, group filters, inline custom category preview, Before → After pill, and smart merchant learning rules\n• Complete Planner (Budgets) Redesign: Monthly Plan Cockpit with animated radial pacing ring, days left, safe daily spend KPI strip, Categories / Pacing & Risk tabs, edit-in-place dialog, and quick amount presets\n• Flagship Spaces Redesign: Unified monochrome high-contrast pill buttons across all Spaces screens, Total Pooled Funds cockpit, quick-start starter templates (Roommates, Couple Goals, Group Trip, Family Budget), stacked member avatars, quick Invite pills, and frosted SpaceDetail/Invite/Join screens',
+  publishedAt: '2027-01-01T04:01:44Z',
 };
 
 const getAppConfig = asyncHandler(async (_req, res) => {

@@ -105,9 +105,10 @@ fun Modifier.liquidGlass(
 
     val effectiveBorderWidth = when {
         borderWidth != Dp.Unspecified -> borderWidth
-        tier == GlassTier.Chrome -> 1.dp
-        palette.isDark -> 0.8.dp
-        else -> 0.9.dp
+        tier == GlassTier.Chrome -> 1.1.dp
+        tier == GlassTier.Elevated -> if (palette.isDark) 0.95.dp else 1.05.dp
+        palette.isDark -> 0.85.dp
+        else -> 0.95.dp
     }
 
     val shadowMod = if (shadowEnabled && spec.shadowElevationDp > 0f) {
@@ -135,36 +136,96 @@ fun Modifier.liquidGlass(
                 start = Offset.Zero,
                 end = Offset(size.width * 0.85f, size.height)
             )
+            // Outer Fresnel optical edge (sharp luminous top-left, translucent mid, grounded return)
+            val rimMid = lerp(effectiveRimTL, spec.borderBottomRight, 0.48f)
+            val rimReturn = lerp(
+                spec.borderBottomRight,
+                if (palette.isDark) Color.White.copy(alpha = 0.20f) else Color.White.copy(alpha = 0.72f),
+                if (tier == GlassTier.Recessed) 0f else 0.35f
+            )
             val rimBrush = Brush.linearGradient(
-                colors = listOf(
-                    effectiveRimTL,
-                    lerp(effectiveRimTL, spec.borderBottomRight, 0.55f),
-                    spec.borderBottomRight
+                colorStops = arrayOf(
+                    0.0f to effectiveRimTL,
+                    0.26f to lerp(effectiveRimTL, rimMid, 0.55f),
+                    0.56f to rimMid,
+                    0.82f to spec.borderBottomRight,
+                    1.0f to rimReturn
                 ),
                 start = Offset.Zero,
                 end = Offset(size.width, size.height)
             )
+            // Inner recessed crystal bevel hairline (refracted top catchlight + delicate bottom caustic)
+            val drawInnerBevel = tier != GlassTier.Recessed && size.width > 36f && size.height > 28f
+            val innerBevelBrush = if (drawInnerBevel) {
+                val innerTop = if (accentTint != null) {
+                    lerp(
+                        Color.White.copy(alpha = if (palette.isDark) 0.22f else 0.78f),
+                        accentTint.copy(alpha = if (palette.isDark) 0.26f else 0.22f),
+                        0.28f
+                    )
+                } else {
+                    Color.White.copy(alpha = if (palette.isDark) 0.20f else 0.76f)
+                }
+                val innerBottomCaustic = if (accentTint != null) {
+                    accentTint.copy(alpha = if (palette.isDark) 0.14f else 0.10f)
+                } else {
+                    Color.White.copy(alpha = if (palette.isDark) 0.08f else 0.36f)
+                }
+                Brush.linearGradient(
+                    colorStops = arrayOf(
+                        0.0f to innerTop,
+                        0.22f to innerTop.copy(alpha = innerTop.alpha * 0.22f),
+                        0.50f to Color.Transparent,
+                        0.84f to innerBottomCaustic.copy(alpha = innerBottomCaustic.alpha * 0.45f),
+                        1.0f to innerBottomCaustic
+                    ),
+                    start = Offset.Zero,
+                    end = Offset(size.width * 0.65f, size.height)
+                )
+            } else null
+
+            // Static upper specular catchlight
             val sheenBrush = if (spec.innerSheen.alpha > 0f && tier != GlassTier.Recessed) {
                 Brush.verticalGradient(
                     colorStops = arrayOf(
                         0.0f to spec.innerSheen,
-                        0.32f to spec.innerSheen.copy(alpha = spec.innerSheen.alpha * 0.25f),
-                        0.60f to Color.Transparent
+                        0.26f to spec.innerSheen.copy(alpha = spec.innerSheen.alpha * 0.30f),
+                        0.58f to Color.Transparent
                     ),
                     startY = 0f,
                     endY = size.height
                 )
             } else null
 
+            // Subtle diagonal optical glass gleam for Elevated & Chrome panels
+            val diagonalGleamBrush = if (tier == GlassTier.Elevated || tier == GlassTier.Chrome) {
+                val gleamAlpha = if (palette.isDark) 0.055f else 0.24f
+                Brush.linearGradient(
+                    colorStops = arrayOf(
+                        0.0f to Color.White.copy(alpha = gleamAlpha),
+                        0.18f to Color.White.copy(alpha = gleamAlpha * 0.35f),
+                        0.38f to Color.Transparent,
+                        1.0f to Color.Transparent
+                    ),
+                    start = Offset(0f, 0f),
+                    end = Offset(size.width * 0.9f, size.height * 0.7f)
+                )
+            } else null
+
             val strokePx = effectiveBorderWidth.toPx()
+            val innerStrokePx = (strokePx * 0.65f).coerceAtLeast(0.75f)
+            val innerInset = strokePx * 1.18f
 
             onDrawBehind {
                 // Layer 2: Translucent glass fill
                 drawPath(path = outlinePath, brush = fillBrush)
 
-                // Layer 3a: Static upper specular catchlight
+                // Layer 3a: Static upper specular catchlight + diagonal optical gleam
                 if (sheenBrush != null) {
                     drawPath(path = outlinePath, brush = sheenBrush)
+                }
+                if (diagonalGleamBrush != null) {
+                    drawPath(path = outlinePath, brush = diagonalGleamBrush)
                 }
 
                 // Layer 3b: Etched micro-grain frost texture
@@ -177,7 +238,7 @@ fun Modifier.liquidGlass(
                     }
                 }
 
-                // Layer 4: Fresnel dual-rim hairline border
+                // Layer 4a: Outer Fresnel dual-rim border
                 if (strokePx > 0f) {
                     val halfStroke = strokePx / 2f
                     when (outline) {
@@ -196,6 +257,24 @@ fun Modifier.liquidGlass(
                                 ),
                                 style = Stroke(width = strokePx)
                             )
+                            // Layer 4b: Recessed inner refractive bevel hairline
+                            if (innerBevelBrush != null) {
+                                val innerHalf = innerInset + (innerStrokePx / 2f)
+                                val w = (rr.width - innerHalf * 2f).coerceAtLeast(0f)
+                                val h = (rr.height - innerHalf * 2f).coerceAtLeast(0f)
+                                if (w > 4f && h > 4f) {
+                                    drawRoundRect(
+                                        brush = innerBevelBrush,
+                                        topLeft = Offset(rr.left + innerHalf, rr.top + innerHalf),
+                                        size = Size(w, h),
+                                        cornerRadius = CornerRadius(
+                                            (rr.topLeftCornerRadius.x - innerHalf).coerceAtLeast(0f),
+                                            (rr.topLeftCornerRadius.y - innerHalf).coerceAtLeast(0f)
+                                        ),
+                                        style = Stroke(width = innerStrokePx)
+                                    )
+                                }
+                            }
                         }
                         else -> {
                             drawPath(

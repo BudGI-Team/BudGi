@@ -1,34 +1,29 @@
 package com.app.presentation.ui.spaces
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.app.presentation.ui.WalletoBackground
-import com.app.presentation.ui.bouncyClick
 import com.app.presentation.ui.BudgiPrimaryPillButton
+import com.app.presentation.ui.SpaceTypeBadge3D
+import com.app.presentation.ui.WalletoBackground
+import com.app.presentation.ui.theme.*
 import com.app.presentation.viewmodel.SpacesViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JoinSpaceScreen(
     inviteCode: String,
@@ -42,25 +37,35 @@ fun JoinSpaceScreen(
     WalletoBackground {
         Scaffold(
             topBar = {
-                TopAppBar(
-                    title = {
-                        Text(
-                            "Space Invitation",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .height(BudgiSpace.Header)
+                        .padding(horizontal = BudgiSpace.SM),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
+                ) {
+                    GlassCircleButton(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onCancel()
+                        },
+                        modifier = Modifier.size(BudgiSpace.XL)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Close",
+                            tint = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.size(20.dp)
                         )
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = onCancel) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Close")
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent,
-                        titleContentColor = MaterialTheme.colorScheme.onSurface,
-                        navigationIconContentColor = MaterialTheme.colorScheme.onSurface
+                    }
+                    Text(
+                        text = "Space Invitation",
+                        style = BudgiType.TitleBold,
+                        color = MaterialTheme.colorScheme.onBackground
                     )
-                )
+                }
             },
             containerColor = Color.Transparent
         ) { padding ->
@@ -68,165 +73,126 @@ fun JoinSpaceScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
-                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                    .padding(horizontal = BudgiSpace.MD, vertical = BudgiSpace.SM),
                 contentAlignment = Alignment.Center
             ) {
-                Surface(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .wrapContentHeight(),
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 2.dp,
-                    border = androidx.compose.foundation.BorderStroke(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                    )
+                        .liquidGlass(
+                            tier = GlassTier.Elevated,
+                            shape = RoundedCornerShape(BudgiRadius.Large),
+                            accentTint = AmbientPalette.EmeraldGrowth
+                        )
+                        .padding(BudgiSpace.MD),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
                 ) {
+                    SpaceTypeBadge3D(
+                        spaceType = "CUSTOM",
+                        size = BudgiSpace.Header,
+                        iconSize = 30.dp,
+                        animateEntry = true,
+                        showShadow = true
+                    )
+
+                    Text(
+                        text = "Collaborative Vault Invite",
+                        style = BudgiType.TitleBold,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Text(
+                        text = "Join this shared ledger to split bills, track balances, and save towards shared goals together.",
+                        style = BudgiType.Body,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+
                     Column(
-                        modifier = Modifier.padding(28.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .liquidGlass(
+                                tier = GlassTier.Recessed,
+                                shape = RoundedCornerShape(BudgiRadius.Medium),
+                                shadowEnabled = false
+                            )
+                            .padding(vertical = BudgiSpace.SM, horizontal = BudgiSpace.SM),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        // Vault Security Icon badge
+                        Text(
+                            text = "INVITE TOKEN",
+                            style = BudgiType.Overline,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = inviteCode.uppercase(),
+                            style = BudgiType.TitleNumeric.copy(letterSpacing = 3.sp),
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Shield,
+                            contentDescription = null,
+                            tint = AmbientPalette.EmeraldGrowth,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "Encrypted group ledger · Personal data stays private",
+                            style = BudgiType.Caption,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    uiState.error?.let { errText ->
                         Box(
                             modifier = Modifier
-                                .size(64.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
-                                .border(
-                                    1.dp,
-                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                                    CircleShape
-                                ),
+                                .fillMaxWidth()
+                                .liquidGlass(
+                                    tier = GlassTier.Recessed,
+                                    shape = RoundedCornerShape(BudgiRadius.Small),
+                                    accentTint = AmbientPalette.CoralAlert,
+                                    shadowEnabled = false
+                                )
+                                .padding(BudgiSpace.SM),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.GroupAdd,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(32.dp)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(20.dp))
-
-                        Text(
-                            text = "Collaborative Vault Invite",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center
-                        )
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Text(
-                            text = "You have been invited to participate in a shared financial ledger for collective savings, goals, and expense tracking.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            lineHeight = 20.sp
-                        )
-
-                        Spacer(modifier = Modifier.height(24.dp))
-
-                        // Invite Code Display Container
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                            border = androidx.compose.foundation.BorderStroke(
-                                1.dp,
-                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                            )
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(vertical = 14.dp, horizontal = 16.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Text(
-                                    text = "INVITE TOKEN",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 12.sp,
-                                        letterSpacing = 1.8.sp,
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = inviteCode.uppercase(),
-                                    style = MaterialTheme.typography.headlineSmall.copy(
-                                        letterSpacing = 3.sp,
-                                        fontWeight = FontWeight.ExtraBold
-                                    ),
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(20.dp))
-
-                        // Trust indicator
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Shield,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(16.dp)
-                            )
                             Text(
-                                text = "End-to-End Encrypted Group Ledger",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = errText,
+                                style = BudgiType.Caption,
+                                color = AmbientPalette.CoralAlert,
+                                textAlign = TextAlign.Center
                             )
                         }
+                    }
 
-                        Spacer(modifier = Modifier.height(28.dp))
+                    BudgiPrimaryPillButton(
+                        text = "Accept & Join Space",
+                        onClick = { viewModel.joinSpace(inviteCode, onJoined) },
+                        isLoading = uiState.isJoining
+                    )
 
-                        if (uiState.error != null) {
-                            Surface(
-                                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                                shape = RoundedCornerShape(10.dp),
-                                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f)
-                            ) {
-                                Text(
-                                    text = uiState.error!!,
-                                    color = MaterialTheme.colorScheme.onErrorContainer,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.padding(12.dp)
-                                )
-                            }
-                        }
-
-                        BudgiPrimaryPillButton(
-                            text = "Accept & Join Space",
-                            onClick = {
-                                viewModel.joinSpace(inviteCode, onJoined)
-                            },
-                            isLoading = uiState.isLoading
+                    TextButton(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onCancel()
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(BudgiSpace.XL)
+                    ) {
+                        Text(
+                            text = "Decline",
+                            style = BudgiType.BodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        TextButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onCancel()
-                            },
-                            modifier = Modifier.fillMaxWidth().height(44.dp)
-                        ) {
-                            Text(
-                                "Decline",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
                     }
                 }
             }

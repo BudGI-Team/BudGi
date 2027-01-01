@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -14,7 +15,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Savings
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.*
@@ -22,26 +28,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.app.presentation.ui.WalletoBackground
-import com.app.presentation.ui.theme.BudgiRadius
-import com.app.presentation.ui.theme.DarkColors
-import com.app.presentation.ui.theme.Dimens
-import com.app.presentation.ui.theme.LocalIsDarkTheme
 import com.app.data.local.SpaceJsonCodec
+import com.app.presentation.ui.BudgiPrimaryPillButton
+import com.app.presentation.ui.CategoryBadge3D
+import com.app.presentation.ui.GlassAccentDot
+import com.app.presentation.ui.LiquidProgressIndicator
+import com.app.presentation.ui.SpaceTypeBadge3D
+import com.app.presentation.ui.WalletoBackground
+import com.app.presentation.ui.bouncyClick
+import com.app.presentation.ui.resolveCategorySpec
+import com.app.presentation.ui.resolveSpaceTypeSpec
+import com.app.presentation.ui.theme.*
 import com.app.presentation.viewmodel.SpacesViewModel
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -66,7 +75,17 @@ data class SpaceExpenseItem(
     val isSettlement: Boolean
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+private val SPLIT_EXPENSE_CATEGORIES = listOf(
+    "Food & Dining",
+    "Groceries",
+    "Flight & Travel",
+    "Rent",
+    "Utilities & Bills",
+    "Entertainment",
+    "Shopping",
+    "Others"
+)
+
 @Composable
 fun SpaceDetailScreen(
     spaceId: String,
@@ -77,15 +96,15 @@ fun SpaceDetailScreen(
 ) {
     val space by viewModel.getSpaceById(spaceId).collectAsStateWithLifecycle()
     val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val haptic = LocalHapticFeedback.current
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
     val isDark = LocalIsDarkTheme.current
 
-    var selectedTab by remember { mutableIntStateOf(0) }
+    val primaryBtnBg = if (isDark) DarkColors.TextPrimary else LightColors.TextPrimary
+    val primaryBtnFg = if (isDark) DarkColors.BgBase else Color.White
 
-    // Dialog state
+    var selectedTab by remember { mutableIntStateOf(0) }
     var showAddExpenseDialog by remember { mutableStateOf(false) }
     var showSettleUpDialog by remember { mutableStateOf(false) }
     var deleteExpenseTarget by remember { mutableStateOf<SpaceExpenseItem?>(null) }
@@ -99,7 +118,7 @@ fun SpaceDetailScreen(
 
     LaunchedEffect(showCodeCopiedToast) {
         if (showCodeCopiedToast) {
-            snackbarHostState.showSnackbar("Invite code copied to clipboard!")
+            snackbarHostState.showSnackbar("Invite code copied to clipboard")
             showCodeCopiedToast = false
         }
     }
@@ -109,113 +128,131 @@ fun SpaceDetailScreen(
             action = Intent.ACTION_SEND
             putExtra(
                 Intent.EXTRA_TEXT,
-                "Join my shared space \"$spaceName\" on BudGi! Use invite code: $code"
+                "Join my shared space \"$spaceName\" on BudGi! Invite code: $code"
             )
             type = "text/plain"
         }
-        val shareIntent = Intent.createChooser(sendIntent, "Share Invite Code")
-        context.startActivity(shareIntent)
+        context.startActivity(Intent.createChooser(sendIntent, "Share Invite Code"))
     }
 
     WalletoBackground {
         Scaffold(
             topBar = {
-                CenterAlignedTopAppBar(
-                    title = {
-                        Text(
-                            text = space?.name ?: "Space Details",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .height(BudgiSpace.Header)
+                        .padding(horizontal = BudgiSpace.SM),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        GlassCircleButton(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onBack()
+                            },
+                            modifier = Modifier.size(BudgiSpace.XL)
+                        ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Back",
-                                tint = MaterialTheme.colorScheme.onBackground
+                                tint = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
-                    },
-                    actions = {
-                        space?.let { currentSpace ->
-                            IconButton(onClick = {
-                                if (currentSpace.inviteCode.isNotBlank()) {
-                                    onShareCode(currentSpace.inviteCode, currentSpace.name)
-                                } else {
-                                    onInvite()
-                                }
-                            }) {
-                                Icon(
-                                    imageVector = Icons.Default.Share,
-                                    contentDescription = "Share Invite Link",
-                                    tint = MaterialTheme.colorScheme.onSurface
+
+                        space?.let { current ->
+                            SpaceTypeBadge3D(
+                                spaceType = current.type,
+                                size = 36.dp,
+                                iconSize = 18.dp,
+                                showShadow = false
+                            )
+                        }
+
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = space?.name ?: "Space",
+                                style = BudgiType.TitleBold,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            space?.let { current ->
+                                Text(
+                                    text = resolveSpaceTypeSpec(current.type).label.uppercase(),
+                                    style = BudgiType.Overline,
+                                    color = resolveSpaceTypeSpec(current.type).primaryColor
                                 )
                             }
                         }
-                        IconButton(onClick = { showDeleteSpaceConfirm = true }) {
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
+                        space?.let { currentSpace ->
+                            GlassCircleButton(
+                                onClick = {
+                                    if (currentSpace.inviteCode.isNotBlank()) {
+                                        onShareCode(currentSpace.inviteCode, currentSpace.name)
+                                    } else {
+                                        onInvite()
+                                    }
+                                },
+                                modifier = Modifier.size(BudgiSpace.XL)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Share,
+                                    contentDescription = "Share Invite",
+                                    tint = MaterialTheme.colorScheme.onBackground,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                        GlassCircleButton(
+                            onClick = { showDeleteSpaceConfirm = true },
+                            modifier = Modifier.size(BudgiSpace.XL)
+                        ) {
                             Icon(
                                 imageVector = Icons.Default.DeleteOutline,
                                 contentDescription = "Delete Space",
-                                tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f)
+                                tint = AmbientPalette.CoralAlert,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
-                    },
-                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.Transparent)
-                )
+                    }
+                }
             },
             snackbarHost = { SnackbarHost(snackbarHostState) },
             floatingActionButton = {
-                if (space != null) {
-                    when (selectedTab) {
-                        0 -> {
-                            FloatingActionButton(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    showAddExpenseDialog = true
-                                },
-                                modifier = Modifier.padding(bottom = Dimens.bottomDockHeight + 12.dp),
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
-                                shape = RoundedCornerShape(BudgiRadius.Pill),
-                                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Icon(Icons.Default.Add, contentDescription = "Split Expense", modifier = Modifier.size(20.dp))
-                                    Text("Split Expense", fontWeight = FontWeight.Bold)
-                                }
-                            }
+                if (space != null && (selectedTab == 0 || selectedTab == 1)) {
+                    FloatingActionButton(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            if (selectedTab == 0) showAddExpenseDialog = true else showAddGoalDialog = true
+                        },
+                        modifier = Modifier.padding(bottom = BudgiSpace.DockClearance + BudgiSpace.XS),
+                        containerColor = primaryBtnBg,
+                        contentColor = primaryBtnFg,
+                        shape = RoundedCornerShape(BudgiRadius.Pill),
+                        elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.Micro),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                            Text(
+                                text = if (selectedTab == 0) "Split Expense" else "Add Goal",
+                                style = BudgiType.BodyStrong
+                            )
                         }
-                        1 -> {
-                            FloatingActionButton(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    showAddGoalDialog = true
-                                },
-                                modifier = Modifier.padding(bottom = Dimens.bottomDockHeight + 12.dp),
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
-                                shape = RoundedCornerShape(BudgiRadius.Pill),
-                                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Icon(Icons.Default.Add, contentDescription = "Add Goal", modifier = Modifier.size(20.dp))
-                                    Text("Add Goal", fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
-                        else -> Unit
                     }
                 }
             },
@@ -224,1013 +261,594 @@ fun SpaceDetailScreen(
             val currentSpace = space
             if (currentSpace == null) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.onBackground)
                 }
-            } else {
-                // Reflection-free R8-safe parsing (zero TypeToken crashes)
-                val parsedMembers: List<SpaceMember> = remember(currentSpace.membersJson) {
-                    val list = mutableListOf<SpaceMember>()
-                    try {
-                        val rawList = SpaceJsonCodec.parseList(currentSpace.membersJson)
-                        rawList.forEach { m ->
-                            val role = m["role"] as? String ?: "MEMBER"
-                            val userMap = m["userId"] as? Map<*, *>
-                            val id = (userMap?.get("id") as? String)
-                                ?: (userMap?.get("_id") as? String)
-                                ?: (m["id"] as? String)
-                                ?: (m["_id"] as? String)
-                                ?: ""
-                            val fName = userMap?.get("firstName") as? String ?: ""
-                            val lName = userMap?.get("lastName") as? String ?: ""
-                            val name = when {
-                                fName.isNotBlank() || lName.isNotBlank() -> "$fName $lName".trim()
-                                userMap?.get("name") is String -> userMap["name"] as String
-                                m["name"] is String -> m["name"] as String
-                                else -> "Member"
-                            }
-                            val email = (userMap?.get("email") as? String) ?: (m["email"] as? String) ?: ""
-                            if (id.isNotBlank() || name.isNotBlank()) {
-                                list.add(SpaceMember(id = id.ifBlank { name }, name = name, role = role, email = email))
-                            }
+                return@Scaffold
+            }
+
+            // Reflection-free R8-safe parsing via SpaceJsonCodec
+            val parsedMembers: List<SpaceMember> = remember(currentSpace.membersJson) {
+                val list = mutableListOf<SpaceMember>()
+                try {
+                    SpaceJsonCodec.parseList(currentSpace.membersJson).forEach { m ->
+                        val role = m["role"] as? String ?: "MEMBER"
+                        val userMap = m["userId"] as? Map<*, *>
+                        val id = (userMap?.get("id") as? String)
+                            ?: (userMap?.get("_id") as? String)
+                            ?: (m["id"] as? String)
+                            ?: (m["_id"] as? String)
+                            ?: ""
+                        val fName = userMap?.get("firstName") as? String ?: ""
+                        val lName = userMap?.get("lastName") as? String ?: ""
+                        val name = when {
+                            fName.isNotBlank() || lName.isNotBlank() -> "$fName $lName".trim()
+                            userMap?.get("name") is String -> userMap["name"] as String
+                            m["name"] is String -> m["name"] as String
+                            else -> "Member"
                         }
-                    } catch (_: Throwable) {}
-                    list
-                }
-
-                val effectiveMembers = remember(parsedMembers, currentUser) {
-                    if (parsedMembers.isEmpty()) {
-                        listOf(
-                            SpaceMember(
-                                id = currentUser?.uid ?: "user_me",
-                                name = currentUser?.name?.ifBlank { "You" } ?: "You",
-                                role = "OWNER",
-                                email = currentUser?.email ?: ""
-                            )
-                        )
-                    } else {
-                        parsedMembers
+                        val email = (userMap?.get("email") as? String) ?: (m["email"] as? String) ?: ""
+                        if (id.isNotBlank() || name.isNotBlank()) {
+                            list.add(SpaceMember(id = id.ifBlank { name }, name = name, role = role, email = email))
+                        }
                     }
-                }
+                } catch (_: Throwable) {}
+                list
+            }
 
-                // Identify current user's member ID in this space
-                val currentMember = remember(effectiveMembers, currentUser) {
-                    effectiveMembers.find { m ->
-                        (currentUser?.uid != null && m.id == currentUser?.uid) ||
+            val effectiveMembers = remember(parsedMembers, currentUser) {
+                if (parsedMembers.isEmpty()) {
+                    listOf(
+                        SpaceMember(
+                            id = currentUser?.uid ?: "user_me",
+                            name = currentUser?.name?.ifBlank { "You" } ?: "You",
+                            role = "OWNER",
+                            email = currentUser?.email ?: ""
+                        )
+                    )
+                } else parsedMembers
+            }
+
+            val currentMember = remember(effectiveMembers, currentUser) {
+                effectiveMembers.find { m ->
+                    (currentUser?.uid != null && m.id == currentUser?.uid) ||
                         (currentUser?.email != null && m.email.isNotBlank() && m.email.equals(currentUser?.email, ignoreCase = true)) ||
                         (currentUser?.name != null && m.name.isNotBlank() && m.name.equals(currentUser?.name, ignoreCase = true))
-                    } ?: effectiveMembers.first()
-                }
+                } ?: effectiveMembers.first()
+            }
 
-                // Parse Expenses safely
-                val expenses: List<SpaceExpenseItem> = remember(currentSpace.expensesJson) {
-                    SpaceJsonCodec.parseList(currentSpace.expensesJson).mapNotNull { exp ->
-                        val id = exp["id"] as? String ?: return@mapNotNull null
-                        val desc = exp["description"] as? String ?: "Expense"
-                        val amt = (exp["amount"] as? Number)?.toDouble() ?: 0.0
-                        val pId = exp["paidById"] as? String ?: ""
-                        val pName = exp["paidByName"] as? String ?: "Someone"
-                        val splitList = (exp["splitWithMemberIds"] as? List<*>)?.mapNotNull { it?.toString() } ?: emptyList()
-                        val cat = exp["category"] as? String ?: "General"
-                        val dt = exp["date"] as? String ?: ""
-                        val ts = (exp["timestamp"] as? Number)?.toLong() ?: 0L
-                        val isSettle = exp["isSettlement"] as? Boolean ?: false
-                        SpaceExpenseItem(id, desc, amt, pId, pName, splitList, cat, dt, ts, isSettle)
-                    }
+            val expenses: List<SpaceExpenseItem> = remember(currentSpace.expensesJson) {
+                SpaceJsonCodec.parseList(currentSpace.expensesJson).mapNotNull { exp ->
+                    val id = exp["id"] as? String ?: return@mapNotNull null
+                    val desc = exp["description"] as? String ?: "Expense"
+                    val amt = (exp["amount"] as? Number)?.toDouble() ?: 0.0
+                    val pId = exp["paidById"] as? String ?: ""
+                    val pName = exp["paidByName"] as? String ?: "Someone"
+                    val splitList = (exp["splitWithMemberIds"] as? List<*>)?.mapNotNull { it?.toString() } ?: emptyList()
+                    val cat = exp["category"] as? String ?: "Others"
+                    val dt = exp["date"] as? String ?: ""
+                    val ts = (exp["timestamp"] as? Number)?.toLong() ?: 0L
+                    val isSettle = exp["isSettlement"] as? Boolean ?: false
+                    SpaceExpenseItem(id, desc, amt, pId, pName, splitList, cat, dt, ts, isSettle)
                 }
+            }
 
-                // Parse Goals safely
-                val goals: List<Map<String, Any>> = remember(currentSpace.goalsJson) {
-                    SpaceJsonCodec.parseList(currentSpace.goalsJson)
-                }
+            val goals: List<Map<String, Any>> = remember(currentSpace.goalsJson) {
+                SpaceJsonCodec.parseList(currentSpace.goalsJson)
+            }
 
-                val totalSaved = remember(goals) {
-                    goals.sumOf { (it["currentAmount"] as? Number)?.toDouble() ?: 0.0 }
-                }
-                val totalTarget = remember(goals) {
-                    goals.sumOf { (it["targetAmount"] as? Number)?.toDouble() ?: 0.0 }
-                }
-                val overallProgress = if (totalTarget > 0) (totalSaved / totalTarget).toFloat().coerceIn(0f, 1f) else 0f
+            val totalSaved = remember(goals) {
+                goals.sumOf { (it["currentAmount"] as? Number)?.toDouble() ?: 0.0 }
+            }
+            val totalTarget = remember(goals) {
+                goals.sumOf { (it["targetAmount"] as? Number)?.toDouble() ?: 0.0 }
+            }
+            val overallProgress = if (totalTarget > 0) (totalSaved / totalTarget).toFloat().coerceIn(0f, 1f) else 0f
+            val totalGroupSpent = remember(expenses) {
+                expenses.filterNot { it.isSettlement }.sumOf { it.amount }
+            }
+            val myNetBalance = remember(expenses, currentMember, effectiveMembers) {
+                calculateMemberBalance(currentMember.id, expenses, effectiveMembers)
+            }
 
-                // Financial calculations for user
-                val totalGroupSpent = remember(expenses) {
-                    expenses.filterNot { it.isSettlement }.sumOf { it.amount }
-                }
-                val myNetBalance = remember(expenses, currentMember, effectiveMembers) {
-                    calculateMemberBalance(currentMember.id, expenses, effectiveMembers)
-                }
-
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding)
-                        .padding(horizontal = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    contentPadding = PaddingValues(top = 4.dp, bottom = Dimens.bottomDockHeight + 84.dp)
-                ) {
-                    // Segmented Tabs Header
-                    item {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(BudgiRadius.Pill))
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-                                .border(
-                                    1.dp,
-                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                                    RoundedCornerShape(BudgiRadius.Pill)
-                                )
-                                .padding(4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            val tabs = listOf("Splits & Ledger", "Shared Goals", "Members & Code")
-                            tabs.forEachIndexed { index, title ->
-                                val isSelected = selectedTab == index
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(BudgiRadius.Pill))
-                                        .background(if (isSelected) MaterialTheme.colorScheme.surface else Color.Transparent)
-                                        .clickable {
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            selectedTab = index
-                                        }
-                                        .padding(vertical = 10.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = title,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(horizontal = BudgiSpace.SM),
+                verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM),
+                contentPadding = PaddingValues(
+                    top = BudgiSpace.XS,
+                    bottom = BudgiSpace.DockClearance + BudgiSpace.Header + BudgiSpace.MD
+                )
+            ) {
+                // ── Segmented Liquid Glass Tabs ──
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(BudgiSpace.XXL)
+                            .liquidGlass(
+                                tier = GlassTier.Recessed,
+                                shape = RoundedCornerShape(BudgiRadius.Pill),
+                                shadowEnabled = false
+                            )
+                            .padding(BudgiSpace.Micro),
+                        horizontalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)
+                    ) {
+                        listOf("Splits", "Goals", "Members").forEachIndexed { index, title ->
+                            val isSelected = selectedTab == index
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .then(
+                                        if (isSelected) {
+                                            Modifier.liquidGlass(
+                                                tier = GlassTier.Elevated,
+                                                shape = RoundedCornerShape(BudgiRadius.Pill),
+                                                shadowEnabled = false
+                                            )
+                                        } else Modifier.clip(RoundedCornerShape(BudgiRadius.Pill))
                                     )
-                                }
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null
+                                    ) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        selectedTab = index
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = title,
+                                    style = if (isSelected) BudgiType.BodyStrong else BudgiType.BodyMedium,
+                                    color = if (isSelected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                     }
+                }
 
-                    // TAB CONTENT
-                    when (selectedTab) {
-                        0 -> {
-                            // ── TAB 0: SPLITS & LEDGER ──
-                            // Net Balance Summary Card
-                            item {
-                                val isOwed = myNetBalance > 0.01
-                                val owes = myNetBalance < -0.01
-                                val statusColor = when {
-                                    isOwed -> DarkColors.Green
-                                    owes -> DarkColors.Red
-                                    else -> Color(0xFF38BDF8)
-                                }
-                                val statusTitle = when {
-                                    isOwed -> "YOU ARE OWED"
-                                    owes -> "YOU OWE"
-                                    else -> "ALL SETTLED UP"
-                                }
-                                val statusSubtitle = when {
-                                    isOwed -> "Group members owe you in this space"
-                                    owes -> "You have pending splits to pay back"
-                                    else -> "Everyone is squared away ✨"
-                                }
-
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(Dimens.cardCornerRadius))
-                                        .background(MaterialTheme.colorScheme.surface)
-                                        .border(
-                                            1.dp,
-                                            statusColor.copy(alpha = 0.35f),
-                                            RoundedCornerShape(Dimens.cardCornerRadius)
-                                        )
-                                        .padding(20.dp)
-                                ) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Column {
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                                ) {
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .size(8.dp)
-                                                            .clip(CircleShape)
-                                                            .background(statusColor)
-                                                    )
-                                                    Text(
-                                                        text = statusTitle,
-                                                        style = MaterialTheme.typography.labelSmall.copy(
-                                                            fontSize = 12.sp,
-                                                            letterSpacing = 1.2.sp,
-                                                            fontWeight = FontWeight.Bold
-                                                        ),
-                                                        color = statusColor
-                                                    )
-                                                }
-                                                Spacer(modifier = Modifier.height(4.dp))
-                                                Text(
-                                                    text = when {
-                                                        isOwed -> "+₹${"%,.0f".format(myNetBalance)}"
-                                                        owes -> "-₹${"%,.0f".format(abs(myNetBalance))}"
-                                                        else -> "₹0.00"
-                                                    },
-                                                    style = MaterialTheme.typography.headlineMedium,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
-                                                Text(
-                                                    text = statusSubtitle,
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                            }
-
-                                            // Settle Up Icon Button / Pill
-                                            OutlinedButton(
-                                                onClick = {
-                                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                    showSettleUpDialog = true
-                                                },
-                                                shape = RoundedCornerShape(BudgiRadius.Pill),
-                                                border = androidx.compose.foundation.BorderStroke(
-                                                    1.dp,
-                                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
-                                                ),
-                                                colors = ButtonDefaults.outlinedButtonColors(
-                                                    contentColor = MaterialTheme.colorScheme.primary
-                                                ),
-                                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Bolt,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                                Spacer(modifier = Modifier.width(4.dp))
-                                                Text("Settle Up", fontWeight = FontWeight.Bold)
-                                            }
-                                        }
-
-                                        // Total group spend metrics bar
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clip(RoundedCornerShape(12.dp))
-                                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-                                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.AutoMirrored.Filled.ReceiptLong,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                                Text(
-                                                    text = "Total Space Spend",
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                            }
-                                            Text(
-                                                text = "₹${"%,.0f".format(totalGroupSpent)}",
-                                                style = MaterialTheme.typography.titleSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            )
-                                        }
-                                    }
-                                }
+                when (selectedTab) {
+                    // ── TAB 0: SPLITS & LEDGER ──
+                    0 -> {
+                        item {
+                            val isOwed = myNetBalance > 0.01
+                            val owes = myNetBalance < -0.01
+                            val statusColor = when {
+                                isOwed -> AmbientPalette.EmeraldGrowth
+                                owes -> AmbientPalette.CoralAlert
+                                else -> AmbientPalette.CyanBright
+                            }
+                            val statusTitle = when {
+                                isOwed -> "YOU ARE OWED"
+                                owes -> "YOU OWE"
+                                else -> "ALL SETTLED UP"
+                            }
+                            val statusSubtitle = when {
+                                isOwed -> "Members owe you in this vault"
+                                owes -> "Pending splits ready to settle"
+                                else -> "Every balance is squared away"
                             }
 
-                            // Expense Header
-                            item {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .liquidGlass(
+                                        tier = GlassTier.Elevated,
+                                        shape = RoundedCornerShape(BudgiRadius.Large),
+                                        accentTint = statusColor
+                                    )
+                                    .padding(BudgiSpace.MD),
+                                verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
+                            ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)
                                     ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(7.dp)
-                                                .clip(CircleShape)
-                                                .background(MaterialTheme.colorScheme.primary)
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
+                                        ) {
+                                            GlassAccentDot(color = statusColor, size = 8.dp)
+                                            Text(
+                                                text = statusTitle,
+                                                style = BudgiType.Overline,
+                                                color = statusColor
+                                            )
+                                        }
+                                        Text(
+                                            text = when {
+                                                isOwed -> "+₹${"%,.0f".format(myNetBalance)}"
+                                                owes -> "-₹${"%,.0f".format(abs(myNetBalance))}"
+                                                else -> "₹0"
+                                            },
+                                            style = BudgiType.DisplayNumeric,
+                                            color = MaterialTheme.colorScheme.onBackground
                                         )
                                         Text(
-                                            text = "LEDGER & EXPENSES (${expenses.size})",
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontSize = 12.sp,
-                                                letterSpacing = 1.2.sp,
-                                                fontWeight = FontWeight.Bold
-                                            ),
+                                            text = statusSubtitle,
+                                            style = BudgiType.Caption,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
-                                    TextButton(
-                                        onClick = { showAddExpenseDialog = true },
-                                        colors = ButtonDefaults.textButtonColors(
-                                            contentColor = MaterialTheme.colorScheme.primary
+
+                                    OutlinedButton(
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            showSettleUpDialog = true
+                                        },
+                                        shape = RoundedCornerShape(BudgiRadius.Pill),
+                                        border = glassBorderStroke(GlassTier.Elevated),
+                                        colors = ButtonDefaults.outlinedButtonColors(
+                                            containerColor = glassFillColor(GlassTier.Recessed),
+                                            contentColor = MaterialTheme.colorScheme.onBackground
+                                        ),
+                                        contentPadding = PaddingValues(horizontal = BudgiSpace.SM, vertical = BudgiSpace.XS)
+                                    ) {
+                                        Icon(Icons.Default.Bolt, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("Settle Up", style = BudgiType.CaptionStrong)
+                                    }
+                                }
+
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .liquidGlass(
+                                            tier = GlassTier.Recessed,
+                                            shape = RoundedCornerShape(BudgiRadius.Medium),
+                                            shadowEnabled = false
                                         )
+                                        .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.XS + BudgiSpace.Micro),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.ReceiptLong,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Text(
+                                            text = "Total Space Spend",
+                                            style = BudgiType.Caption,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Text(
+                                        text = "₹${"%,.0f".format(totalGroupSpent)}",
+                                        style = BudgiType.BodyNumeric,
+                                        color = MaterialTheme.colorScheme.onBackground
+                                    )
+                                }
+                            }
+                        }
+
+                        item {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = BudgiSpace.Micro),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "LEDGER & SPLITS (${expenses.size})",
+                                    style = BudgiType.Overline,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = "+ Split",
+                                    style = BudgiType.CaptionStrong,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    modifier = Modifier
+                                        .clickable { showAddExpenseDialog = true }
+                                        .padding(horizontal = BudgiSpace.XS, vertical = BudgiSpace.Micro)
+                                )
+                            }
+                        }
+
+                        if (expenses.isEmpty()) {
+                            item {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .liquidGlass(
+                                            tier = GlassTier.Base,
+                                            shape = RoundedCornerShape(BudgiRadius.Large)
+                                        )
+                                        .padding(BudgiSpace.MD),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
+                                ) {
+                                    CategoryBadge3D(
+                                        category = "Bills",
+                                        size = BudgiSpace.Header,
+                                        iconSize = 26.dp,
+                                        animateEntry = true,
+                                        showShadow = true
+                                    )
+                                    Text(
+                                        text = "No Shared Expenses Yet",
+                                        style = BudgiType.TitleBold,
+                                        color = MaterialTheme.colorScheme.onBackground
+                                    )
+                                    Text(
+                                        text = "Split rent, dinners, groceries, or trip expenses with automatic net-balance tracking.",
+                                        style = BudgiType.Body,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        textAlign = TextAlign.Center
+                                    )
+                                    BudgiPrimaryPillButton(
+                                        text = "Split First Expense",
+                                        onClick = { showAddExpenseDialog = true },
+                                        icon = {
+                                            Icon(
+                                                Icons.Default.Add,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp),
+                                                tint = primaryBtnFg
+                                            )
+                                        }
+                                    )
+                                }
+                            }
+                        } else {
+                            items(expenses, key = { it.id }) { exp ->
+                                val isPayer = exp.paidById == currentMember.id
+                                val splitCount = if (exp.splitWithMemberIds.isNotEmpty()) exp.splitWithMemberIds.size else effectiveMembers.size
+                                val share = if (splitCount > 0) exp.amount / splitCount else 0.0
+                                val isIncluded = exp.splitWithMemberIds.isEmpty() || exp.splitWithMemberIds.contains(currentMember.id)
+
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .liquidGlass(
+                                            tier = GlassTier.Base,
+                                            shape = RoundedCornerShape(BudgiRadius.Large),
+                                            accentTint = if (exp.isSettlement) AmbientPalette.EmeraldGrowth else null
+                                        )
+                                        .padding(BudgiSpace.SM),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(
+                                        modifier = Modifier.weight(1f),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
+                                    ) {
+                                        CategoryBadge3D(
+                                            category = if (exp.isSettlement) "Settlement" else exp.category,
+                                            size = BudgiSpace.XXL,
+                                            iconSize = 22.dp,
+                                            showShadow = false
+                                        )
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
+                                            ) {
+                                                Text(
+                                                    text = exp.description,
+                                                    style = BudgiType.BodyStrong,
+                                                    color = MaterialTheme.colorScheme.onBackground,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f, fill = false)
+                                                )
+                                                if (exp.isSettlement) {
+                                                    Text(
+                                                        text = "SETTLED",
+                                                        style = BudgiType.Overline,
+                                                        color = AmbientPalette.EmeraldGrowth,
+                                                        modifier = Modifier
+                                                            .clip(RoundedCornerShape(BudgiRadius.Small))
+                                                            .background(AmbientPalette.EmeraldGrowth.copy(alpha = 0.14f))
+                                                            .padding(horizontal = BudgiSpace.Micro + 2.dp, vertical = 1.dp)
+                                                    )
+                                                }
+                                            }
+                                            Text(
+                                                text = "Paid by ${if (isPayer) "You" else exp.paidByName} · ${exp.date}",
+                                                style = BudgiType.Caption,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
+                                    ) {
+                                        Column(horizontalAlignment = Alignment.End) {
+                                            Text(
+                                                text = "₹${"%,.0f".format(exp.amount)}",
+                                                style = BudgiType.BodyNumeric,
+                                                color = MaterialTheme.colorScheme.onBackground
+                                            )
+                                            when {
+                                                exp.isSettlement -> Text(
+                                                    text = if (isPayer) "You paid" else "Received",
+                                                    style = BudgiType.CaptionStrong,
+                                                    color = AmbientPalette.EmeraldGrowth
+                                                )
+                                                isPayer -> {
+                                                    val lent = if (isIncluded) (exp.amount - share) else exp.amount
+                                                    Text(
+                                                        text = if (lent > 0) "+₹${"%,.0f".format(lent)}" else "Paid all",
+                                                        style = BudgiType.CaptionNumeric,
+                                                        color = AmbientPalette.EmeraldGrowth
+                                                    )
+                                                }
+                                                isIncluded -> Text(
+                                                    text = "-₹${"%,.0f".format(share)}",
+                                                    style = BudgiType.CaptionNumeric,
+                                                    color = AmbientPalette.CoralAlert
+                                                )
+                                            }
+                                        }
+                                        Icon(
+                                            imageVector = Icons.Default.DeleteOutline,
+                                            contentDescription = "Delete entry",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                            modifier = Modifier
+                                                .size(18.dp)
+                                                .clickable { deleteExpenseTarget = exp }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // ── TAB 1: SHARED GOALS ──
+                    1 -> {
+                        item {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .liquidGlass(
+                                        tier = GlassTier.Elevated,
+                                        shape = RoundedCornerShape(BudgiRadius.Large),
+                                        accentTint = AmbientPalette.EmeraldGrowth
+                                    )
+                                    .padding(BudgiSpace.MD),
+                                verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)) {
+                                        Text(
+                                            text = "TOTAL SHARED SAVINGS",
+                                            style = BudgiType.Overline,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Text(
+                                            text = "₹${"%,.0f".format(totalSaved)}",
+                                            style = BudgiType.DisplayNumeric,
+                                            color = MaterialTheme.colorScheme.onBackground
+                                        )
+                                    }
+
+                                    Button(
+                                        onClick = { showAddGoalDialog = true },
+                                        shape = RoundedCornerShape(BudgiRadius.Pill),
+                                        elevation = ButtonDefaults.buttonElevation(0.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = primaryBtnBg,
+                                            contentColor = primaryBtnFg
+                                        ),
+                                        contentPadding = PaddingValues(horizontal = BudgiSpace.SM, vertical = BudgiSpace.XS)
                                     ) {
                                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(4.dp))
-                                        Text("Split Expense", fontWeight = FontWeight.Bold)
+                                        Text("New Goal", style = BudgiType.CaptionStrong)
                                     }
                                 }
-                            }
 
-                            // Expenses List / Empty State
-                            if (expenses.isEmpty()) {
-                                item {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(Dimens.cardCornerRadius))
-                                            .background(MaterialTheme.colorScheme.surface)
-                                            .border(
-                                                1.dp,
-                                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                                                RoundedCornerShape(Dimens.cardCornerRadius)
-                                            )
-                                            .padding(28.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Column(
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                                        ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(54.dp)
-                                                    .clip(CircleShape)
-                                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.AutoMirrored.Filled.ReceiptLong,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.size(28.dp)
-                                                )
-                                            }
-                                            Text(
-                                                text = "No Shared Expenses Yet",
-                                                style = MaterialTheme.typography.titleMedium,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            )
-                                            Text(
-                                                text = "Split dinner, travel, rent, or groceries effortlessly with real debt tracking.",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                                            )
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                            Button(
-                                                onClick = { showAddExpenseDialog = true },
-                                                shape = RoundedCornerShape(BudgiRadius.Pill),
-                                                colors = ButtonDefaults.buttonColors(
-                                                    containerColor = if (isDark) Color.White else Color(0xFF0F172A),
-                                                    contentColor = if (isDark) Color.Black else Color.White
-                                                ),
-                                                elevation = ButtonDefaults.buttonElevation(0.dp)
-                                            ) {
-                                                Icon(
-                                                    Icons.Default.Add,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(16.dp),
-                                                    tint = if (isDark) Color.Black else Color.White
-                                                )
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                                Text(
-                                                    "Split First Expense",
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = if (isDark) Color.Black else Color.White
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            } else {
-                                items(expenses) { exp ->
-                                    val isPayer = exp.paidById == currentMember.id
-                                    val splitCount = if (exp.splitWithMemberIds.isNotEmpty()) exp.splitWithMemberIds.size else effectiveMembers.size
-                                    val share = if (splitCount > 0) exp.amount / splitCount else 0.0
-                                    val isIncluded = exp.splitWithMemberIds.isEmpty() || exp.splitWithMemberIds.contains(currentMember.id)
-
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(Dimens.cardCornerRadius))
-                                            .background(MaterialTheme.colorScheme.surface)
-                                            .border(
-                                                1.dp,
-                                                if (exp.isSettlement) DarkColors.Green.copy(alpha = 0.35f)
-                                                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                                                RoundedCornerShape(Dimens.cardCornerRadius)
-                                            )
-                                            .padding(16.dp)
-                                    ) {
+                                if (totalTarget > 0) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
+                                            horizontalArrangement = Arrangement.SpaceBetween
                                         ) {
-                                            Row(
-                                                modifier = Modifier.weight(1f),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                            ) {
-                                                // Category Icon
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(42.dp)
-                                                        .clip(RoundedCornerShape(12.dp))
-                                                        .background(
-                                                            if (exp.isSettlement) DarkColors.Green.copy(alpha = 0.12f)
-                                                            else MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                                                        ),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    Icon(
-                                                        imageVector = getCategoryIcon(exp.category),
-                                                        contentDescription = null,
-                                                        tint = if (exp.isSettlement) DarkColors.Green else MaterialTheme.colorScheme.primary,
-                                                        modifier = Modifier.size(20.dp)
-                                                    )
-                                                }
-
-                                                Column(modifier = Modifier.weight(1f)) {
-                                                    Row(
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                                    ) {
-                                                        Text(
-                                                            text = exp.description,
-                                                            style = MaterialTheme.typography.titleSmall,
-                                                            fontWeight = FontWeight.Bold,
-                                                            color = MaterialTheme.colorScheme.onSurface,
-                                                            maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis
-                                                        )
-                                                        if (exp.isSettlement) {
-                                                            Surface(
-                                                                color = DarkColors.Green.copy(alpha = 0.15f),
-                                                                shape = RoundedCornerShape(6.dp)
-                                                            ) {
-                                                                Text(
-                                                                    text = "SETTLED",
-                                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
-                                                                    color = DarkColors.Green
-                                                                )
-                                                            }
-                                                        }
-                                                    }
-                                                    Spacer(modifier = Modifier.height(2.dp))
-                                                    Text(
-                                                        text = "Paid by ${if (isPayer) "You" else exp.paidByName} • ${exp.date}",
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis
-                                                    )
-                                                }
-                                            }
-
-                                            // Right Amount & Debt column
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                            ) {
-                                                Column(horizontalAlignment = Alignment.End) {
-                                                    Text(
-                                                        text = "₹${"%,.0f".format(exp.amount)}",
-                                                        style = MaterialTheme.typography.titleSmall,
-                                                        fontWeight = FontWeight.ExtraBold,
-                                                        color = MaterialTheme.colorScheme.onSurface
-                                                    )
-                                                    Spacer(modifier = Modifier.height(2.dp))
-                                                    when {
-                                                        exp.isSettlement -> {
-                                                            Text(
-                                                                text = if (isPayer) "You paid" else "Settlement",
-                                                                style = MaterialTheme.typography.labelSmall,
-                                                                fontWeight = FontWeight.Bold,
-                                                                color = DarkColors.Green
-                                                            )
-                                                        }
-                                                        isPayer -> {
-                                                            val lent = if (isIncluded) (exp.amount - share) else exp.amount
-                                                            Text(
-                                                                text = if (lent > 0) "+₹${"%,.0f".format(lent)} (lent)" else "You paid for all",
-                                                                style = MaterialTheme.typography.labelSmall,
-                                                                fontWeight = FontWeight.Bold,
-                                                                color = DarkColors.Green
-                                                            )
-                                                        }
-                                                        isIncluded -> {
-                                                            Text(
-                                                                text = "-₹${"%,.0f".format(share)} (you owe)",
-                                                                style = MaterialTheme.typography.labelSmall,
-                                                                fontWeight = FontWeight.Bold,
-                                                                color = DarkColors.Red
-                                                            )
-                                                        }
-                                                        else -> {
-                                                            Text(
-                                                                text = "Not involved",
-                                                                style = MaterialTheme.typography.labelSmall,
-                                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                            )
-                                                        }
-                                                    }
-                                                }
-
-                                                IconButton(
-                                                    onClick = { deleteExpenseTarget = exp },
-                                                    modifier = Modifier.size(28.dp)
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.Close,
-                                                        contentDescription = "Delete Expense",
-                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                                        modifier = Modifier.size(16.dp)
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        1 -> {
-                            // ── TAB 1: SHARED GOALS ──
-                            item {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(Dimens.cardCornerRadius))
-                                        .background(MaterialTheme.colorScheme.surface)
-                                        .border(
-                                            1.dp,
-                                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                                            RoundedCornerShape(Dimens.cardCornerRadius)
-                                        )
-                                        .padding(20.dp)
-                                ) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Column {
-                                                Text(
-                                                    text = "TOTAL SHARED SAVINGS",
-                                                    style = MaterialTheme.typography.labelSmall.copy(
-                                                        fontSize = 12.sp,
-                                                        letterSpacing = 1.2.sp,
-                                                        fontWeight = FontWeight.Bold
-                                                    ),
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                                Spacer(modifier = Modifier.height(2.dp))
-                                                Text(
-                                                    text = "₹${"%,.0f".format(totalSaved)}",
-                                                    style = MaterialTheme.typography.headlineMedium,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
-                                            }
-
-                                            Button(
-                                                onClick = { showAddGoalDialog = true },
-                                                shape = RoundedCornerShape(BudgiRadius.Pill),
-                                                colors = ButtonDefaults.buttonColors(
-                                                    containerColor = if (isDark) Color.White else Color(0xFF0F172A),
-                                                    contentColor = if (isDark) Color.Black else Color.White
-                                                ),
-                                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                                                elevation = ButtonDefaults.buttonElevation(0.dp)
-                                            ) {
-                                                Icon(
-                                                    Icons.Default.Add,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(16.dp),
-                                                    tint = if (isDark) Color.Black else Color.White
-                                                )
-                                                Spacer(modifier = Modifier.width(4.dp))
-                                                Text(
-                                                    "New Goal",
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = if (isDark) Color.Black else Color.White
-                                                )
-                                            }
-                                        }
-
-                                        if (totalTarget > 0) {
-                                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.SpaceBetween
-                                                ) {
-                                                    Text(
-                                                        text = "Target: ₹${"%,.0f".format(totalTarget)}",
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
-                                                    Text(
-                                                        text = "${(overallProgress * 100).roundToInt()}% achieved",
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = MaterialTheme.colorScheme.onSurface
-                                                    )
-                                                }
-                                                LinearProgressIndicator(
-                                                    progress = { overallProgress },
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .height(8.dp)
-                                                        .clip(RoundedCornerShape(4.dp)),
-                                                    color = MaterialTheme.colorScheme.primary,
-                                                    trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            // Shared Goals Header
-                            item {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(7.dp)
-                                                .clip(CircleShape)
-                                                .background(MaterialTheme.colorScheme.primary)
-                                        )
-                                        Text(
-                                            text = "SHARED GOALS (${goals.size})",
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontSize = 12.sp,
-                                                letterSpacing = 1.2.sp,
-                                                fontWeight = FontWeight.Bold
-                                            ),
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                            }
-
-                            if (goals.isEmpty()) {
-                                item {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(Dimens.cardCornerRadius))
-                                            .background(MaterialTheme.colorScheme.surface)
-                                            .border(
-                                                1.dp,
-                                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                                                RoundedCornerShape(Dimens.cardCornerRadius)
-                                            )
-                                            .padding(24.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Column(
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Savings,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(36.dp)
-                                            )
                                             Text(
-                                                text = "No Shared Goals Yet",
-                                                style = MaterialTheme.typography.titleMedium,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            )
-                                            Text(
-                                                text = "Set a goal for vacation, rent, or a joint savings milestone.",
-                                                style = MaterialTheme.typography.bodySmall,
+                                                text = "Target ₹${"%,.0f".format(totalTarget)}",
+                                                style = BudgiType.CaptionNumeric,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
-                                            Button(
-                                                onClick = { showAddGoalDialog = true },
-                                                shape = RoundedCornerShape(BudgiRadius.Pill),
-                                                colors = ButtonDefaults.buttonColors(
-                                                    containerColor = if (isDark) Color.White else Color(0xFF0F172A),
-                                                    contentColor = if (isDark) Color.Black else Color.White
-                                                ),
-                                                elevation = ButtonDefaults.buttonElevation(0.dp)
-                                            ) {
-                                                Icon(
-                                                    Icons.Default.Add,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(16.dp),
-                                                    tint = if (isDark) Color.Black else Color.White
-                                                )
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                                Text(
-                                                    "Add Goal",
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = if (isDark) Color.Black else Color.White
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            } else {
-                                items(goals) { goal ->
-                                    val title = goal["title"] as? String ?: "Goal"
-                                    val current = (goal["currentAmount"] as? Number)?.toDouble() ?: 0.0
-                                    val target = (goal["targetAmount"] as? Number)?.toDouble() ?: 0.0
-                                    val isPending = goal["isPending"] as? Boolean ?: false
-                                    val progress = if (target > 0) (current / target).toFloat().coerceIn(0f, 1f) else 0f
-                                    val isCompleted = current >= target && target > 0
-
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(Dimens.cardCornerRadius))
-                                            .background(MaterialTheme.colorScheme.surface)
-                                            .border(
-                                                1.dp,
-                                                if (isCompleted) DarkColors.Green.copy(alpha = 0.4f)
-                                                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                                                RoundedCornerShape(Dimens.cardCornerRadius)
+                                            Text(
+                                                text = "${(overallProgress * 100).roundToInt()}% achieved",
+                                                style = BudgiType.CaptionNumeric,
+                                                color = AmbientPalette.EmeraldGrowth
                                             )
-                                            .padding(18.dp)
-                                    ) {
-                                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.SpaceBetween
-                                            ) {
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                                ) {
-                                                    Text(
-                                                        text = title,
-                                                        style = MaterialTheme.typography.titleMedium,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = MaterialTheme.colorScheme.onSurface
-                                                    )
-                                                    if (isPending) {
-                                                        Surface(
-                                                            color = MaterialTheme.colorScheme.errorContainer,
-                                                            shape = RoundedCornerShape(6.dp)
-                                                        ) {
-                                                            Text(
-                                                                text = "SYNCING",
-                                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
-                                                                color = MaterialTheme.colorScheme.onErrorContainer
-                                                            )
-                                                        }
-                                                    }
-                                                    if (isCompleted) {
-                                                        Surface(
-                                                            color = DarkColors.Green.copy(alpha = 0.15f),
-                                                            shape = RoundedCornerShape(6.dp)
-                                                        ) {
-                                                            Text(
-                                                                text = "REACHED",
-                                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
-                                                                color = DarkColors.Green
-                                                            )
-                                                        }
-                                                    }
-                                                }
-
-                                                IconButton(
-                                                    onClick = { deleteGoalTarget = title },
-                                                    modifier = Modifier.size(32.dp)
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.DeleteOutline,
-                                                        contentDescription = "Delete Goal",
-                                                        tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f),
-                                                        modifier = Modifier.size(18.dp)
-                                                    )
-                                                }
-                                            }
-
-                                            LinearProgressIndicator(
-                                                progress = { progress },
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .height(8.dp)
-                                                    .clip(RoundedCornerShape(4.dp)),
-                                                color = if (isCompleted) DarkColors.Green else MaterialTheme.colorScheme.primary,
-                                                trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
-                                            )
-
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Text(
-                                                    text = "₹${"%,.0f".format(current)} / ₹${"%,.0f".format(target)} (${(progress * 100).roundToInt()}%)",
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-
-                                                Button(
-                                                    onClick = { contributeGoalTarget = title to target },
-                                                    shape = RoundedCornerShape(BudgiRadius.Pill),
-                                                    colors = ButtonDefaults.buttonColors(
-                                                        containerColor = if (isDark) Color.White else Color(0xFF0F172A),
-                                                        contentColor = if (isDark) Color.Black else Color.White
-                                                    ),
-                                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-                                                    modifier = Modifier.height(32.dp),
-                                                    elevation = ButtonDefaults.buttonElevation(0.dp)
-                                                ) {
-                                                    Icon(
-                                                        Icons.Default.Add,
-                                                        contentDescription = null,
-                                                        modifier = Modifier.size(14.dp),
-                                                        tint = if (isDark) Color.Black else Color.White
-                                                    )
-                                                    Spacer(modifier = Modifier.width(4.dp))
-                                                    Text(
-                                                        "Deposit",
-                                                        style = MaterialTheme.typography.labelMedium,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = if (isDark) Color.Black else Color.White
-                                                    )
-                                                }
-                                            }
                                         }
+                                        LiquidProgressIndicator(
+                                            progress = overallProgress,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(6.dp),
+                                            color = AmbientPalette.EmeraldGrowth,
+                                            trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
+                                        )
                                     }
                                 }
                             }
                         }
 
-                        2 -> {
-                            // ── TAB 2: MEMBERS & CODE ──
-                            // Invite Code Card
+                        if (goals.isEmpty()) {
                             item {
-                                Box(
+                                Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(Dimens.cardCornerRadius))
-                                        .background(MaterialTheme.colorScheme.surface)
-                                        .border(
-                                            1.dp,
-                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
-                                            RoundedCornerShape(Dimens.cardCornerRadius)
+                                        .liquidGlass(
+                                            tier = GlassTier.Base,
+                                            shape = RoundedCornerShape(BudgiRadius.Large)
                                         )
-                                        .padding(20.dp)
+                                        .padding(BudgiSpace.MD),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
                                 ) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                        Text(
-                                            text = "SPACE INVITE CODE",
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontSize = 12.sp,
-                                                letterSpacing = 1.2.sp,
-                                                fontWeight = FontWeight.Bold
-                                            ),
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                        Text(
-                                            text = currentSpace.inviteCode.ifBlank { "BUDGI-SPACE" },
-                                            style = MaterialTheme.typography.headlineMedium.copy(
-                                                letterSpacing = 3.sp,
-                                                fontWeight = FontWeight.ExtraBold
-                                            ),
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        Text(
-                                            text = "Share this code with friends, roommates, or partners to collaborate on expenses.",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                        ) {
-                                            Button(
-                                                onClick = {
-                                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                    clipboardManager.setText(AnnotatedString(currentSpace.inviteCode))
-                                                    showCodeCopiedToast = true
-                                                },
-                                                shape = RoundedCornerShape(BudgiRadius.Pill),
-                                                colors = ButtonDefaults.buttonColors(
-                                                    containerColor = if (isDark) Color.White else Color(0xFF0F172A),
-                                                    contentColor = if (isDark) Color.Black else Color.White
-                                                ),
-                                                modifier = Modifier.weight(1f),
-                                                elevation = ButtonDefaults.buttonElevation(0.dp)
-                                            ) {
-                                                Icon(
-                                                    Icons.Default.ContentCopy,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(16.dp),
-                                                    tint = if (isDark) Color.Black else Color.White
-                                                )
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                                Text(
-                                                    "Copy Code",
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = if (isDark) Color.Black else Color.White
-                                                )
-                                            }
-
-                                            OutlinedButton(
-                                                onClick = {
-                                                    onShareCode(currentSpace.inviteCode, currentSpace.name)
-                                                },
-                                                shape = RoundedCornerShape(BudgiRadius.Pill),
-                                                modifier = Modifier.weight(1f),
-                                                border = androidx.compose.foundation.BorderStroke(
-                                                    1.dp,
-                                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                                                )
-                                            ) {
-                                                Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                                Text("Share Link", fontWeight = FontWeight.Bold)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            // Members List Header
-                            item {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(7.dp)
-                                            .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.primary)
+                                    Icon(
+                                        imageVector = Icons.Default.Savings,
+                                        contentDescription = null,
+                                        tint = AmbientPalette.EmeraldGrowth,
+                                        modifier = Modifier.size(34.dp)
                                     )
                                     Text(
-                                        text = "MEMBERS & BALANCES (${effectiveMembers.size})",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 12.sp,
-                                            letterSpacing = 1.2.sp,
-                                            fontWeight = FontWeight.Bold
-                                        ),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        text = "No Shared Goals Yet",
+                                        style = BudgiType.TitleBold,
+                                        color = MaterialTheme.colorScheme.onBackground
+                                    )
+                                    Text(
+                                        text = "Pool funds together for vacations, deposits, emergencies, or home upgrades.",
+                                        style = BudgiType.Body,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        textAlign = TextAlign.Center
+                                    )
+                                    BudgiPrimaryPillButton(
+                                        text = "Add First Goal",
+                                        onClick = { showAddGoalDialog = true }
                                     )
                                 }
                             }
+                        } else {
+                            items(goals) { goal ->
+                                val title = goal["title"] as? String ?: "Goal"
+                                val current = (goal["currentAmount"] as? Number)?.toDouble() ?: 0.0
+                                val target = (goal["targetAmount"] as? Number)?.toDouble() ?: 0.0
+                                val isPending = goal["isPending"] as? Boolean ?: false
+                                val progress = if (target > 0) (current / target).toFloat().coerceIn(0f, 1f) else 0f
+                                val isCompleted = current >= target && target > 0
 
-                            // Member Cards
-                            items(effectiveMembers) { member ->
-                                val memberBal = calculateMemberBalance(member.id, expenses, effectiveMembers)
-                                val isMe = member.id == currentMember.id
-
-                                Box(
+                                Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(Dimens.cardCornerRadius))
-                                        .background(MaterialTheme.colorScheme.surface)
-                                        .border(
-                                            1.dp,
-                                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                                            RoundedCornerShape(Dimens.cardCornerRadius)
+                                        .liquidGlass(
+                                            tier = GlassTier.Base,
+                                            shape = RoundedCornerShape(BudgiRadius.Large),
+                                            accentTint = if (isCompleted) AmbientPalette.EmeraldGrowth else null
                                         )
-                                        .padding(16.dp)
+                                        .padding(BudgiSpace.SM),
+                                    verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
                                 ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -1239,763 +857,850 @@ fun SpaceDetailScreen(
                                     ) {
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS),
+                                            modifier = Modifier.weight(1f)
                                         ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(40.dp)
-                                                    .clip(CircleShape)
-                                                    .background(MaterialTheme.colorScheme.surfaceVariant),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Text(
-                                                    text = member.name.take(1).uppercase(),
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.onSurface,
-                                                    fontSize = 15.sp
-                                                )
-                                            }
-
-                                            Column {
+                                            CategoryBadge3D(
+                                                category = "Refund & Cashback",
+                                                size = 38.dp,
+                                                iconSize = 19.dp,
+                                                showShadow = false
+                                            )
+                                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                                 Row(
                                                     verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                    horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
                                                 ) {
                                                     Text(
-                                                        text = if (isMe) "${member.name} (You)" else member.name,
-                                                        style = MaterialTheme.typography.titleSmall,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = MaterialTheme.colorScheme.onSurface
+                                                        text = title,
+                                                        style = BudgiType.BodyStrong,
+                                                        color = MaterialTheme.colorScheme.onBackground,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
                                                     )
-                                                    Surface(
-                                                        color = if (member.role == "OWNER") MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-                                                        else MaterialTheme.colorScheme.surfaceVariant,
-                                                        shape = RoundedCornerShape(6.dp)
-                                                    ) {
+                                                    if (isPending) {
                                                         Text(
-                                                            text = if (member.role == "OWNER") "OWNER" else "MEMBER",
-                                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
-                                                            color = if (member.role == "OWNER") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                                            text = "SYNCING",
+                                                            style = BudgiType.Overline,
+                                                            color = DarkColors.Amber,
+                                                            modifier = Modifier
+                                                                .clip(RoundedCornerShape(BudgiRadius.Small))
+                                                                .background(DarkColors.Amber.copy(alpha = 0.14f))
+                                                                .padding(horizontal = 6.dp, vertical = 1.dp)
+                                                        )
+                                                    }
+                                                    if (isCompleted) {
+                                                        Text(
+                                                            text = "REACHED",
+                                                            style = BudgiType.Overline,
+                                                            color = AmbientPalette.EmeraldGrowth,
+                                                            modifier = Modifier
+                                                                .clip(RoundedCornerShape(BudgiRadius.Small))
+                                                                .background(AmbientPalette.EmeraldGrowth.copy(alpha = 0.14f))
+                                                                .padding(horizontal = 6.dp, vertical = 1.dp)
                                                         )
                                                     }
                                                 }
-                                                if (member.email.isNotBlank()) {
-                                                    Text(
-                                                        text = member.email,
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
-                                                }
+                                                Text(
+                                                    text = "₹${"%,.0f".format(current)} / ₹${"%,.0f".format(target)} (${(progress * 100).roundToInt()}%)",
+                                                    style = BudgiType.CaptionNumeric,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
                                             }
                                         }
 
-                                        // Member net balance in this group
-                                        Column(horizontalAlignment = Alignment.End) {
-                                            when {
-                                                memberBal > 0.01 -> {
-                                                    Text(
-                                                        text = "+₹${"%,.0f".format(memberBal)}",
-                                                        style = MaterialTheme.typography.titleSmall,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = DarkColors.Green
-                                                    )
-                                                    Text(
-                                                        text = "gets back",
-                                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
-                                                        color = DarkColors.Green
-                                                    )
-                                                }
-                                                memberBal < -0.01 -> {
-                                                    Text(
-                                                        text = "-₹${"%,.0f".format(abs(memberBal))}",
-                                                        style = MaterialTheme.typography.titleSmall,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = DarkColors.Red
-                                                    )
-                                                    Text(
-                                                        text = "owes group",
-                                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
-                                                        color = DarkColors.Red
-                                                    )
-                                                }
-                                                else -> {
-                                                    Text(
-                                                        text = "Settled",
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        fontWeight = FontWeight.SemiBold,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
-                                                }
-                                            }
+                                        IconButton(
+                                            onClick = { deleteGoalTarget = title },
+                                            modifier = Modifier.size(32.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.DeleteOutline,
+                                                contentDescription = "Delete Goal",
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+
+                                    LiquidProgressIndicator(
+                                        progress = progress,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(6.dp),
+                                        color = if (isCompleted) AmbientPalette.EmeraldGrowth else resolveSpaceTypeSpec(currentSpace.type).primaryColor,
+                                        trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
+                                    )
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.End
+                                    ) {
+                                        Button(
+                                            onClick = { contributeGoalTarget = title to target },
+                                            shape = RoundedCornerShape(BudgiRadius.Pill),
+                                            elevation = ButtonDefaults.buttonElevation(0.dp),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = primaryBtnBg,
+                                                contentColor = primaryBtnFg
+                                            ),
+                                            contentPadding = PaddingValues(horizontal = BudgiSpace.SM, vertical = 0.dp),
+                                            modifier = Modifier.height(BudgiSpace.LG)
+                                        ) {
+                                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp))
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Text("Deposit", style = BudgiType.CaptionStrong)
                                         }
                                     }
                                 }
                             }
                         }
                     }
-                }
 
-                // ── DIALOGS ──
-
-                // 1. Add Expense Dialog
-                if (showAddExpenseDialog) {
-                    var description by remember { mutableStateOf("") }
-                    var amountText by remember { mutableStateOf("") }
-                    var selectedCategory by remember { mutableStateOf("Food") }
-                    var paidByMemberId by remember { mutableStateOf(currentMember.id) }
-                    var selectedSplitMemberIds by remember {
-                        mutableStateOf(effectiveMembers.map { it.id }.toSet())
-                    }
-
-                    val categories = listOf("Food", "Groceries", "Travel", "Rent", "Entertainment", "General")
-                    val amountNum = amountText.toDoubleOrNull() ?: 0.0
-                    val splitMembersCount = selectedSplitMemberIds.size
-                    val perPersonAmt = if (splitMembersCount > 0 && amountNum > 0.0) amountNum / splitMembersCount else 0.0
-
-                    AlertDialog(
-                        onDismissRequest = { showAddExpenseDialog = false },
-                        title = {
-                            Text(
-                                text = "Split New Expense",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        },
-                        text = {
+                    // ── TAB 2: MEMBERS & CODE ──
+                    2 -> {
+                        item {
                             Column(
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .liquidGlass(
+                                        tier = GlassTier.Elevated,
+                                        shape = RoundedCornerShape(BudgiRadius.Large),
+                                        accentTint = resolveSpaceTypeSpec(currentSpace.type).primaryColor
+                                    )
+                                    .padding(BudgiSpace.MD),
+                                verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
                             ) {
-                                OutlinedTextField(
-                                    value = description,
-                                    onValueChange = { description = it },
-                                    label = { Text("What was this for?") },
-                                    placeholder = { Text("e.g. Dinner, Uber, Groceries") },
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-
-                                OutlinedTextField(
-                                    value = amountText,
-                                    onValueChange = { amountText = it.filter { ch -> ch.isDigit() || ch == '.' } },
-                                    label = { Text("Total Amount (₹)") },
-                                    placeholder = { Text("1200") },
-                                    singleLine = true,
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-
-                                // Category Chips
                                 Text(
-                                    text = "Category",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
+                                    text = "SPACE INVITE CODE",
+                                    style = BudgiType.Overline,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                LazyRow(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    items(categories) { cat ->
-                                        val isSelected = selectedCategory == cat
-                                        Surface(
-                                            shape = RoundedCornerShape(BudgiRadius.Pill),
-                                            color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-                                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                                            border = androidx.compose.foundation.BorderStroke(
-                                                1.dp,
-                                                if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent
-                                            ),
-                                            modifier = Modifier.clickable { selectedCategory = cat }
-                                        ) {
-                                            Text(
-                                                text = cat,
-                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                                            )
-                                        }
-                                    }
-                                }
-
-                                // Paid By Picker
                                 Text(
-                                    text = "Paid By",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
+                                    text = currentSpace.inviteCode.ifBlank { "BUDGI-SPACE" },
+                                    style = BudgiType.DisplayNumeric.copy(letterSpacing = 3.sp),
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                Text(
+                                    text = "Share this code with roommates, family, or travel partners for live synced splits.",
+                                    style = BudgiType.Body,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                LazyRow(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    items(effectiveMembers) { m ->
-                                        val isSelected = paidByMemberId == m.id
-                                        Surface(
-                                            shape = RoundedCornerShape(BudgiRadius.Pill),
-                                            color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-                                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                                            border = androidx.compose.foundation.BorderStroke(
-                                                1.dp,
-                                                if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent
-                                            ),
-                                            modifier = Modifier.clickable { paidByMemberId = m.id }
-                                        ) {
-                                            Text(
-                                                text = if (m.id == currentMember.id) "You" else m.name,
-                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                                            )
-                                        }
-                                    }
-                                }
-
-                                // Split Members Multi-select
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                    horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
                                 ) {
-                                    Text(
-                                        text = "Split Between (${selectedSplitMemberIds.size})",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    TextButton(
+                                    Button(
                                         onClick = {
-                                            selectedSplitMemberIds = if (selectedSplitMemberIds.size == effectiveMembers.size) {
-                                                setOf(currentMember.id)
-                                            } else {
-                                                effectiveMembers.map { it.id }.toSet()
-                                            }
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            clipboardManager.setText(AnnotatedString(currentSpace.inviteCode))
+                                            showCodeCopiedToast = true
                                         },
-                                        contentPadding = PaddingValues(0.dp)
+                                        shape = RoundedCornerShape(BudgiRadius.Pill),
+                                        elevation = ButtonDefaults.buttonElevation(0.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = primaryBtnBg,
+                                            contentColor = primaryBtnFg
+                                        ),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(BudgiSpace.XXL)
+                                    ) {
+                                        Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Copy Code", style = BudgiType.BodyStrong)
+                                    }
+
+                                    OutlinedButton(
+                                        onClick = { onShareCode(currentSpace.inviteCode, currentSpace.name) },
+                                        shape = RoundedCornerShape(BudgiRadius.Pill),
+                                        border = glassBorderStroke(GlassTier.Elevated),
+                                        colors = ButtonDefaults.outlinedButtonColors(
+                                            containerColor = glassFillColor(GlassTier.Recessed),
+                                            contentColor = MaterialTheme.colorScheme.onBackground
+                                        ),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(BudgiSpace.XXL)
+                                    ) {
+                                        Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Share Link", style = BudgiType.BodyStrong)
+                                    }
+                                }
+                            }
+                        }
+
+                        item {
+                            Text(
+                                text = "MEMBERS & BALANCES (${effectiveMembers.size})",
+                                style = BudgiType.Overline,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = BudgiSpace.Micro)
+                            )
+                        }
+
+                        items(effectiveMembers) { member ->
+                            val memberBal = calculateMemberBalance(member.id, expenses, effectiveMembers)
+                            val isMe = member.id == currentMember.id
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .liquidGlass(
+                                        tier = GlassTier.Base,
+                                        shape = RoundedCornerShape(BudgiRadius.Large)
+                                    )
+                                    .padding(BudgiSpace.SM),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(BudgiSpace.SM),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(BudgiSpace.XL)
+                                            .liquidGlass(
+                                                tier = GlassTier.Recessed,
+                                                shape = CircleShape,
+                                                accentTint = if (isMe) resolveSpaceTypeSpec(currentSpace.type).primaryColor else null,
+                                                shadowEnabled = false
+                                            ),
+                                        contentAlignment = Alignment.Center
                                     ) {
                                         Text(
-                                            text = if (selectedSplitMemberIds.size == effectiveMembers.size) "Clear" else "Select All",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.primary
+                                            text = member.name.take(1).uppercase(),
+                                            style = BudgiType.BodyStrong,
+                                            color = MaterialTheme.colorScheme.onBackground
                                         )
                                     }
-                                }
 
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    effectiveMembers.forEach { m ->
-                                        val isChecked = selectedSplitMemberIds.contains(m.id)
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clickable {
-                                                    selectedSplitMemberIds = if (isChecked) {
-                                                        if (selectedSplitMemberIds.size > 1) selectedSplitMemberIds - m.id else selectedSplitMemberIds
-                                                    } else {
-                                                        selectedSplitMemberIds + m.id
-                                                    }
-                                                }
-                                                .padding(vertical = 4.dp),
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
                                         ) {
-                                            Checkbox(
-                                                checked = isChecked,
-                                                onCheckedChange = { checked ->
-                                                    selectedSplitMemberIds = if (checked) {
-                                                        selectedSplitMemberIds + m.id
-                                                    } else {
-                                                        if (selectedSplitMemberIds.size > 1) selectedSplitMemberIds - m.id else selectedSplitMemberIds
-                                                    }
-                                                },
-                                                modifier = Modifier.size(24.dp)
+                                            Text(
+                                                text = if (isMe) "${member.name} (You)" else member.name,
+                                                style = BudgiType.BodyStrong,
+                                                color = MaterialTheme.colorScheme.onBackground,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                             Text(
-                                                text = if (m.id == currentMember.id) "${m.name} (You)" else m.name,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurface
+                                                text = if (member.role == "OWNER") "OWNER" else "MEMBER",
+                                                style = BudgiType.Overline,
+                                                color = if (member.role == "OWNER") AmbientPalette.CyanBright else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(BudgiRadius.Small))
+                                                    .background(
+                                                        if (member.role == "OWNER") AmbientPalette.CyanBright.copy(alpha = 0.14f)
+                                                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+                                                    )
+                                                    .padding(horizontal = 6.dp, vertical = 1.dp)
+                                            )
+                                        }
+                                        if (member.email.isNotBlank()) {
+                                            Text(
+                                                text = member.email,
+                                                style = BudgiType.Caption,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         }
                                     }
                                 }
 
-                                // Calculation preview
-                                if (amountNum > 0.0 && splitMembersCount > 0) {
-                                    Surface(
-                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-                                        shape = RoundedCornerShape(8.dp),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
+                                Column(horizontalAlignment = Alignment.End) {
+                                    when {
+                                        memberBal > 0.01 -> {
                                             Text(
-                                                text = "₹${"%,.0f".format(perPersonAmt)} / person",
-                                                style = MaterialTheme.typography.labelMedium,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.primary
+                                                text = "+₹${"%,.0f".format(memberBal)}",
+                                                style = BudgiType.BodyNumeric,
+                                                color = AmbientPalette.EmeraldGrowth
                                             )
                                             Text(
-                                                text = "$splitMembersCount people",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                text = "gets back",
+                                                style = BudgiType.Caption,
+                                                color = AmbientPalette.EmeraldGrowth
                                             )
                                         }
-                                    }
-                                }
-                            }
-                        },
-                        confirmButton = {
-                            val canSave = description.isNotBlank() && amountNum > 0.0 && selectedSplitMemberIds.isNotEmpty()
-                            Button(
-                                onClick = {
-                                    if (canSave) {
-                                        val payer = effectiveMembers.find { it.id == paidByMemberId } ?: currentMember
-                                        viewModel.addExpense(
-                                            spaceId = spaceId,
-                                            description = description.trim(),
-                                            amount = amountNum,
-                                            paidById = payer.id,
-                                            paidByName = payer.name,
-                                            splitWithMemberIds = selectedSplitMemberIds.toList(),
-                                            category = selectedCategory
+                                        memberBal < -0.01 -> {
+                                            Text(
+                                                text = "-₹${"%,.0f".format(abs(memberBal))}",
+                                                style = BudgiType.BodyNumeric,
+                                                color = AmbientPalette.CoralAlert
+                                            )
+                                            Text(
+                                                text = "owes",
+                                                style = BudgiType.Caption,
+                                                color = AmbientPalette.CoralAlert
+                                            )
+                                        }
+                                        else -> Text(
+                                            text = "Settled",
+                                            style = BudgiType.CaptionStrong,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
-                                        showAddExpenseDialog = false
                                     }
-                                },
-                                enabled = canSave,
-                                shape = RoundedCornerShape(BudgiRadius.Pill),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (isDark) Color.White else Color(0xFF0F172A),
-                                    contentColor = if (isDark) Color.Black else Color.White
-                                )
-                            ) {
-                                Text("Add Expense", fontWeight = FontWeight.Bold)
+                                }
                             }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { showAddExpenseDialog = false }) {
-                                Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        },
-                        shape = RoundedCornerShape(20.dp)
-                    )
+                        }
+                    }
                 }
+            }
 
-                // 2. Settle Up Dialog
-                if (showSettleUpDialog) {
-                    var fromMemberId by remember { mutableStateOf(currentMember.id) }
-                    var toMemberId by remember {
-                        mutableStateOf(effectiveMembers.firstOrNull { it.id != currentMember.id }?.id ?: currentMember.id)
-                    }
-                    var settleAmountText by remember {
-                        val initAmt = if (myNetBalance < -0.01) abs(myNetBalance).toString() else ""
-                        mutableStateOf(initAmt)
-                    }
+            // ── DIALOGS (Frosted Glass Chrome + Consistent Monochrome Buttons) ──
 
-                    val settleAmountNum = settleAmountText.toDoubleOrNull() ?: 0.0
+            if (showAddExpenseDialog) {
+                var description by remember { mutableStateOf("") }
+                var amountText by remember { mutableStateOf("") }
+                var selectedCategory by remember { mutableStateOf("Food & Dining") }
+                var paidByMemberId by remember { mutableStateOf(currentMember.id) }
+                var selectedSplitMemberIds by remember { mutableStateOf(effectiveMembers.map { it.id }.toSet()) }
 
-                    AlertDialog(
-                        onDismissRequest = { showSettleUpDialog = false },
-                        title = {
-                            Text(
-                                text = "⚡ Record Settlement",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                val amountNum = amountText.toDoubleOrNull() ?: 0.0
+                val splitMembersCount = selectedSplitMemberIds.size
+                val perPersonAmt = if (splitMembersCount > 0 && amountNum > 0.0) amountNum / splitMembersCount else 0.0
+
+                AlertDialog(
+                    onDismissRequest = { showAddExpenseDialog = false },
+                    containerColor = glassFillColor(GlassTier.Chrome),
+                    shape = RoundedCornerShape(BudgiRadius.Large),
+                    title = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
+                        ) {
+                            CategoryBadge3D(
+                                category = selectedCategory,
+                                size = 34.dp,
+                                iconSize = 17.dp,
+                                animateChanges = true,
+                                showShadow = false
                             )
-                        },
-                        text = {
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            Text(
+                                text = "Split New Expense",
+                                style = BudgiType.TitleBold,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                        }
+                    },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
+                            OutlinedTextField(
+                                value = description,
+                                onValueChange = { description = it },
+                                label = { Text("What was this for?") },
+                                placeholder = { Text("e.g. Dinner, Uber, Groceries") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(BudgiRadius.Small),
                                 modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = "Record a direct payment between space members to clear debts.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-
-                                Text(
-                                    text = "Who Paid?",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    items(effectiveMembers) { m ->
-                                        val isSelected = fromMemberId == m.id
-                                        Surface(
-                                            shape = RoundedCornerShape(BudgiRadius.Pill),
-                                            color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-                                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                                            border = androidx.compose.foundation.BorderStroke(
-                                                1.dp,
-                                                if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent
-                                            ),
-                                            modifier = Modifier.clickable { fromMemberId = m.id }
-                                        ) {
-                                            Text(
-                                                text = if (m.id == currentMember.id) "You" else m.name,
-                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                            )
+                            OutlinedTextField(
+                                value = amountText,
+                                onValueChange = { amountText = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                                label = { Text("Total Amount (₹)") },
+                                placeholder = { Text("1200") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                shape = RoundedCornerShape(BudgiRadius.Small),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Text("CATEGORY", style = BudgiType.Overline, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
+                                items(SPLIT_EXPENSE_CATEGORIES) { cat ->
+                                    val isSelected = selectedCategory == cat
+                                    val spec = resolveCategorySpec(cat)
+                                    Row(
+                                        modifier = Modifier
+                                            .liquidGlass(
+                                                tier = if (isSelected) GlassTier.Elevated else GlassTier.Recessed,
+                                                shape = RoundedCornerShape(BudgiRadius.Pill),
+                                                accentTint = if (isSelected) spec.primaryColor else null,
+                                                shadowEnabled = false
                                             )
-                                        }
-                                    }
-                                }
-
-                                Text(
-                                    text = "To Whom?",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    items(effectiveMembers.filter { it.id != fromMemberId }) { m ->
-                                        val isSelected = toMemberId == m.id
-                                        Surface(
-                                            shape = RoundedCornerShape(BudgiRadius.Pill),
-                                            color = if (isSelected) DarkColors.Green.copy(alpha = 0.2f)
-                                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                                            border = androidx.compose.foundation.BorderStroke(
-                                                1.dp,
-                                                if (isSelected) DarkColors.Green else Color.Transparent
-                                            ),
-                                            modifier = Modifier.clickable { toMemberId = m.id }
-                                        ) {
-                                            Text(
-                                                text = if (m.id == currentMember.id) "You" else m.name,
-                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                                color = if (isSelected) DarkColors.Green else MaterialTheme.colorScheme.onSurface
-                                            )
-                                        }
-                                    }
-                                }
-
-                                OutlinedTextField(
-                                    value = settleAmountText,
-                                    onValueChange = { settleAmountText = it.filter { ch -> ch.isDigit() || ch == '.' } },
-                                    label = { Text("Settlement Amount (₹)") },
-                                    placeholder = { Text("500") },
-                                    singleLine = true,
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-                        },
-                        confirmButton = {
-                            val canSettle = settleAmountNum > 0.0 && fromMemberId != toMemberId
-                            Button(
-                                onClick = {
-                                    if (canSettle) {
-                                        val fromMem = effectiveMembers.find { it.id == fromMemberId } ?: currentMember
-                                        val toMem = effectiveMembers.find { it.id == toMemberId } ?: effectiveMembers.first()
-                                        viewModel.settleUp(
-                                            spaceId = spaceId,
-                                            fromMemberId = fromMem.id,
-                                            fromMemberName = fromMem.name,
-                                            toMemberId = toMem.id,
-                                            toMemberName = toMem.name,
-                                            amount = settleAmountNum
+                                            .clickable { selectedCategory = cat }
+                                            .padding(horizontal = BudgiSpace.XS, vertical = BudgiSpace.Micro),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        CategoryBadge3D(
+                                            category = cat,
+                                            size = 20.dp,
+                                            iconSize = 11.dp,
+                                            shape = CircleShape,
+                                            showShadow = false
                                         )
-                                        showSettleUpDialog = false
+                                        Text(
+                                            text = cat.substringBefore(" &"),
+                                            style = if (isSelected) BudgiType.CaptionStrong else BudgiType.Caption,
+                                            color = MaterialTheme.colorScheme.onBackground
+                                        )
                                     }
-                                },
-                                enabled = canSettle,
-                                shape = RoundedCornerShape(BudgiRadius.Pill),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (isDark) Color.White else Color(0xFF0F172A),
-                                    contentColor = if (isDark) Color.Black else Color.White
-                                )
-                            ) {
-                                Text("Record Settlement", fontWeight = FontWeight.Bold)
+                                }
                             }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { showSettleUpDialog = false }) {
-                                Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("PAID BY", style = BudgiType.Overline, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
+                                items(effectiveMembers) { m ->
+                                    val isSelected = paidByMemberId == m.id
+                                    Box(
+                                        modifier = Modifier
+                                            .then(
+                                                if (isSelected) Modifier
+                                                    .clip(RoundedCornerShape(BudgiRadius.Pill))
+                                                    .background(primaryBtnBg)
+                                                else Modifier.liquidGlass(
+                                                    tier = GlassTier.Recessed,
+                                                    shape = RoundedCornerShape(BudgiRadius.Pill),
+                                                    shadowEnabled = false
+                                                )
+                                            )
+                                            .clickable { paidByMemberId = m.id }
+                                            .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.Micro + 2.dp)
+                                    ) {
+                                        Text(
+                                            text = if (m.id == currentMember.id) "You" else m.name,
+                                            style = BudgiType.CaptionStrong,
+                                            color = if (isSelected) primaryBtnFg else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
                             }
-                        },
-                        shape = RoundedCornerShape(20.dp)
-                    )
-                }
-
-                // 3. Delete Expense Dialog
-                deleteExpenseTarget?.let { targetExp ->
-                    AlertDialog(
-                        onDismissRequest = { deleteExpenseTarget = null },
-                        title = {
                             Text(
-                                text = "Delete Entry?",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        },
-                        text = {
-                            Text(
-                                text = "Remove \"${targetExp.description}\" (₹${"%,.0f".format(targetExp.amount)}) from this space? Balances will be recalculated immediately.",
+                                text = "SPLIT BETWEEN (${selectedSplitMemberIds.size})",
+                                style = BudgiType.Overline,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                        },
-                        confirmButton = {
-                            Button(
-                                onClick = {
-                                    viewModel.deleteExpense(spaceId, targetExp.id)
-                                    deleteExpenseTarget = null
-                                },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.error,
-                                    contentColor = MaterialTheme.colorScheme.onError
-                                ),
-                                shape = RoundedCornerShape(Dimens.buttonCornerRadius)
-                            ) {
-                                Text("Delete", fontWeight = FontWeight.Bold)
-                            }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { deleteExpenseTarget = null }) {
-                                Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        },
-                        shape = RoundedCornerShape(20.dp)
-                    )
-                }
-
-                // 4. Add Goal Dialog
-                if (showAddGoalDialog) {
-                    var goalTitle by remember { mutableStateOf("") }
-                    var goalTarget by remember { mutableStateOf("") }
-                    val goalCategory by remember { mutableStateOf("Savings") }
-
-                    AlertDialog(
-                        onDismissRequest = { showAddGoalDialog = false },
-                        title = {
-                            Text(
-                                text = "Add Shared Goal",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        },
-                        text = {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                OutlinedTextField(
-                                    value = goalTitle,
-                                    onValueChange = { goalTitle = it },
-                                    label = { Text("Goal Title") },
-                                    placeholder = { Text("e.g. Vacation Fund, Groceries") },
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                                OutlinedTextField(
-                                    value = goalTarget,
-                                    onValueChange = { goalTarget = it.filter { ch -> ch.isDigit() || ch == '.' } },
-                                    label = { Text("Target Amount (₹)") },
-                                    placeholder = { Text("50000") },
-                                    singleLine = true,
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-                        },
-                        confirmButton = {
-                            val canAdd = goalTitle.isNotBlank() && (goalTarget.toDoubleOrNull() ?: 0.0) > 0.0
-                            Button(
-                                onClick = {
-                                    val amount = goalTarget.toDoubleOrNull() ?: 0.0
-                                    if (goalTitle.isNotBlank() && amount > 0.0) {
-                                        viewModel.addGoal(spaceId, goalTitle.trim(), amount, goalCategory)
-                                        showAddGoalDialog = false
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                effectiveMembers.forEach { m ->
+                                    val isChecked = selectedSplitMemberIds.contains(m.id)
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                selectedSplitMemberIds = if (isChecked) {
+                                                    if (selectedSplitMemberIds.size > 1) selectedSplitMemberIds - m.id else selectedSplitMemberIds
+                                                } else selectedSplitMemberIds + m.id
+                                            }
+                                            .padding(vertical = 2.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
+                                    ) {
+                                        Checkbox(
+                                            checked = isChecked,
+                                            onCheckedChange = { checked ->
+                                                selectedSplitMemberIds = if (checked) selectedSplitMemberIds + m.id
+                                                else if (selectedSplitMemberIds.size > 1) selectedSplitMemberIds - m.id else selectedSplitMemberIds
+                                            },
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                        Text(
+                                            text = if (m.id == currentMember.id) "${m.name} (You)" else m.name,
+                                            style = BudgiType.Body,
+                                            color = MaterialTheme.colorScheme.onBackground
+                                        )
                                     }
-                                },
-                                enabled = canAdd,
-                                shape = RoundedCornerShape(BudgiRadius.Pill),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (isDark) Color.White else Color(0xFF0F172A),
-                                    contentColor = if (isDark) Color.Black else Color.White
-                                )
-                            ) {
-                                Text("Add Goal", fontWeight = FontWeight.Bold)
+                                }
                             }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { showAddGoalDialog = false }) {
-                                Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (amountNum > 0.0 && splitMembersCount > 0) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .liquidGlass(
+                                            tier = GlassTier.Recessed,
+                                            shape = RoundedCornerShape(BudgiRadius.Small),
+                                            accentTint = AmbientPalette.EmeraldGrowth,
+                                            shadowEnabled = false
+                                        )
+                                        .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.XS),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = "₹${"%,.0f".format(perPersonAmt)} / person",
+                                        style = BudgiType.CaptionNumeric,
+                                        color = AmbientPalette.EmeraldGrowth
+                                    )
+                                    Text(
+                                        text = "$splitMembersCount people",
+                                        style = BudgiType.Caption,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
-                        },
-                        shape = RoundedCornerShape(20.dp)
-                    )
-                }
-
-                // 5. Contribute / Deposit Dialog
-                contributeGoalTarget?.let { (goalTitle, _) ->
-                    var depositAmount by remember { mutableStateOf("") }
-
-                    AlertDialog(
-                        onDismissRequest = { contributeGoalTarget = null },
-                        title = {
-                            Text(
-                                text = "Deposit to $goalTitle",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                        }
+                    },
+                    confirmButton = {
+                        val canSave = description.isNotBlank() && amountNum > 0.0 && selectedSplitMemberIds.isNotEmpty()
+                        Button(
+                            onClick = {
+                                if (canSave) {
+                                    val payer = effectiveMembers.find { it.id == paidByMemberId } ?: currentMember
+                                    viewModel.addExpense(
+                                        spaceId = spaceId,
+                                        description = description.trim(),
+                                        amount = amountNum,
+                                        paidById = payer.id,
+                                        paidByName = payer.name,
+                                        splitWithMemberIds = selectedSplitMemberIds.toList(),
+                                        category = selectedCategory
+                                    )
+                                    showAddExpenseDialog = false
+                                }
+                            },
+                            enabled = canSave,
+                            shape = RoundedCornerShape(BudgiRadius.Pill),
+                            elevation = ButtonDefaults.buttonElevation(0.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = primaryBtnBg,
+                                contentColor = primaryBtnFg
                             )
-                        },
-                        text = {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(
-                                    text = "Enter the contribution amount towards this shared goal.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                OutlinedTextField(
-                                    value = depositAmount,
-                                    onValueChange = { depositAmount = it.filter { ch -> ch.isDigit() || ch == '.' } },
-                                    label = { Text("Contribution (₹)") },
-                                    placeholder = { Text("2000") },
-                                    singleLine = true,
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-                        },
-                        confirmButton = {
-                            val canDeposit = (depositAmount.toDoubleOrNull() ?: 0.0) > 0.0
-                            Button(
-                                onClick = {
-                                    val amt = depositAmount.toDoubleOrNull() ?: 0.0
-                                    if (amt > 0.0) {
-                                        viewModel.contributeToGoal(spaceId, goalTitle, amt)
-                                        contributeGoalTarget = null
-                                    }
-                                },
-                                enabled = canDeposit,
-                                shape = RoundedCornerShape(BudgiRadius.Pill),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (isDark) Color.White else Color(0xFF0F172A),
-                                    contentColor = if (isDark) Color.Black else Color.White
-                                )
-                            ) {
-                                Text("Deposit", fontWeight = FontWeight.Bold)
-                            }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { contributeGoalTarget = null }) {
-                                Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        },
-                        shape = RoundedCornerShape(20.dp)
-                    )
-                }
+                        ) {
+                            Text("Add Expense", style = BudgiType.BodyStrong)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showAddExpenseDialog = false }) {
+                            Text("Cancel", style = BudgiType.BodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                )
+            }
 
-                // 6. Delete Goal Confirmation Dialog
-                deleteGoalTarget?.let { goalTitle ->
-                    AlertDialog(
-                        onDismissRequest = { deleteGoalTarget = null },
-                        title = {
+            if (showSettleUpDialog) {
+                var fromMemberId by remember { mutableStateOf(currentMember.id) }
+                var toMemberId by remember {
+                    mutableStateOf(effectiveMembers.firstOrNull { it.id != currentMember.id }?.id ?: currentMember.id)
+                }
+                var settleAmountText by remember {
+                    mutableStateOf(if (myNetBalance < -0.01) abs(myNetBalance).toString() else "")
+                }
+                val settleAmountNum = settleAmountText.toDoubleOrNull() ?: 0.0
+
+                AlertDialog(
+                    onDismissRequest = { showSettleUpDialog = false },
+                    containerColor = glassFillColor(GlassTier.Chrome),
+                    shape = RoundedCornerShape(BudgiRadius.Large),
+                    title = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
+                        ) {
+                            CategoryBadge3D(category = "Settlement", size = 34.dp, iconSize = 17.dp, showShadow = false)
+                            Text("Record Settlement", style = BudgiType.TitleBold, color = MaterialTheme.colorScheme.onBackground)
+                        }
+                    },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
                             Text(
-                                text = "Delete Goal?",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        },
-                        text = {
-                            Text(
-                                text = "Are you sure you want to remove \"$goalTitle\" from this space? This cannot be undone.",
+                                text = "Log a direct payment between members to balance the ledger.",
+                                style = BudgiType.Body,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                        },
-                        confirmButton = {
-                            Button(
-                                onClick = {
-                                    viewModel.deleteGoal(spaceId, goalTitle)
-                                    deleteGoalTarget = null
-                                },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.error,
-                                    contentColor = MaterialTheme.colorScheme.onError
-                                ),
-                                shape = RoundedCornerShape(Dimens.buttonCornerRadius)
-                            ) {
-                                Text("Delete", fontWeight = FontWeight.Bold)
+                            Text("WHO PAID", style = BudgiType.Overline, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
+                                items(effectiveMembers) { m ->
+                                    val isSelected = fromMemberId == m.id
+                                    Box(
+                                        modifier = Modifier
+                                            .then(
+                                                if (isSelected) Modifier
+                                                    .clip(RoundedCornerShape(BudgiRadius.Pill))
+                                                    .background(primaryBtnBg)
+                                                else Modifier.liquidGlass(
+                                                    tier = GlassTier.Recessed,
+                                                    shape = RoundedCornerShape(BudgiRadius.Pill),
+                                                    shadowEnabled = false
+                                                )
+                                            )
+                                            .clickable { fromMemberId = m.id }
+                                            .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.Micro + 2.dp)
+                                    ) {
+                                        Text(
+                                            text = if (m.id == currentMember.id) "You" else m.name,
+                                            style = BudgiType.CaptionStrong,
+                                            color = if (isSelected) primaryBtnFg else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
                             }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { deleteGoalTarget = null }) {
-                                Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("TO WHOM", style = BudgiType.Overline, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
+                                items(effectiveMembers.filter { it.id != fromMemberId }) { m ->
+                                    val isSelected = toMemberId == m.id
+                                    Box(
+                                        modifier = Modifier
+                                            .then(
+                                                if (isSelected) Modifier
+                                                    .clip(RoundedCornerShape(BudgiRadius.Pill))
+                                                    .background(AmbientPalette.EmeraldGrowth)
+                                                else Modifier.liquidGlass(
+                                                    tier = GlassTier.Recessed,
+                                                    shape = RoundedCornerShape(BudgiRadius.Pill),
+                                                    shadowEnabled = false
+                                                )
+                                            )
+                                            .clickable { toMemberId = m.id }
+                                            .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.Micro + 2.dp)
+                                    ) {
+                                        Text(
+                                            text = if (m.id == currentMember.id) "You" else m.name,
+                                            style = BudgiType.CaptionStrong,
+                                            color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
                             }
-                        },
-                        shape = RoundedCornerShape(20.dp)
-                    )
-                }
-
-                // 7. Delete Space Confirmation Dialog
-                if (showDeleteSpaceConfirm) {
-                    AlertDialog(
-                        onDismissRequest = { showDeleteSpaceConfirm = false },
-                        title = {
-                            Text(
-                                text = "Delete Shared Space?",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                            OutlinedTextField(
+                                value = settleAmountText,
+                                onValueChange = { settleAmountText = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                                label = { Text("Settlement Amount (₹)") },
+                                placeholder = { Text("500") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                shape = RoundedCornerShape(BudgiRadius.Small),
+                                modifier = Modifier.fillMaxWidth()
                             )
-                        },
-                        text = {
+                        }
+                    },
+                    confirmButton = {
+                        val canSettle = settleAmountNum > 0.0 && fromMemberId != toMemberId
+                        Button(
+                            onClick = {
+                                if (canSettle) {
+                                    val fromMem = effectiveMembers.find { it.id == fromMemberId } ?: currentMember
+                                    val toMem = effectiveMembers.find { it.id == toMemberId } ?: effectiveMembers.first()
+                                    viewModel.settleUp(spaceId, fromMem.id, fromMem.name, toMem.id, toMem.name, settleAmountNum)
+                                    showSettleUpDialog = false
+                                }
+                            },
+                            enabled = canSettle,
+                            shape = RoundedCornerShape(BudgiRadius.Pill),
+                            elevation = ButtonDefaults.buttonElevation(0.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = primaryBtnBg, contentColor = primaryBtnFg)
+                        ) {
+                            Text("Record Settlement", style = BudgiType.BodyStrong)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showSettleUpDialog = false }) {
+                            Text("Cancel", style = BudgiType.BodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                )
+            }
+
+            deleteExpenseTarget?.let { targetExp ->
+                AlertDialog(
+                    onDismissRequest = { deleteExpenseTarget = null },
+                    containerColor = glassFillColor(GlassTier.Chrome),
+                    shape = RoundedCornerShape(BudgiRadius.Large),
+                    title = { Text("Delete Entry?", style = BudgiType.TitleBold, color = MaterialTheme.colorScheme.onBackground) },
+                    text = {
+                        Text(
+                            text = "Remove \"${targetExp.description}\" (₹${"%,.0f".format(targetExp.amount)}) from this space? Balances recalculate immediately.",
+                            style = BudgiType.Body,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                viewModel.deleteExpense(spaceId, targetExp.id)
+                                deleteExpenseTarget = null
+                            },
+                            shape = RoundedCornerShape(BudgiRadius.Pill),
+                            colors = ButtonDefaults.buttonColors(containerColor = AmbientPalette.CoralAlert, contentColor = Color.White)
+                        ) {
+                            Text("Delete", style = BudgiType.BodyStrong)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { deleteExpenseTarget = null }) {
+                            Text("Cancel", style = BudgiType.BodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                )
+            }
+
+            if (showAddGoalDialog) {
+                var goalTitle by remember { mutableStateOf("") }
+                var goalTarget by remember { mutableStateOf("") }
+                AlertDialog(
+                    onDismissRequest = { showAddGoalDialog = false },
+                    containerColor = glassFillColor(GlassTier.Chrome),
+                    shape = RoundedCornerShape(BudgiRadius.Large),
+                    title = { Text("Add Shared Goal", style = BudgiType.TitleBold, color = MaterialTheme.colorScheme.onBackground) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
+                            OutlinedTextField(
+                                value = goalTitle,
+                                onValueChange = { goalTitle = it },
+                                label = { Text("Goal Title") },
+                                placeholder = { Text("e.g. Goa Trip, Home Deposit") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(BudgiRadius.Small),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            OutlinedTextField(
+                                value = goalTarget,
+                                onValueChange = { goalTarget = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                                label = { Text("Target Amount (₹)") },
+                                placeholder = { Text("50000") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                shape = RoundedCornerShape(BudgiRadius.Small),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        val amt = goalTarget.toDoubleOrNull() ?: 0.0
+                        Button(
+                            onClick = {
+                                if (goalTitle.isNotBlank() && amt > 0.0) {
+                                    viewModel.addGoal(spaceId, goalTitle.trim(), amt, "Savings")
+                                    showAddGoalDialog = false
+                                }
+                            },
+                            enabled = goalTitle.isNotBlank() && amt > 0.0,
+                            shape = RoundedCornerShape(BudgiRadius.Pill),
+                            elevation = ButtonDefaults.buttonElevation(0.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = primaryBtnBg, contentColor = primaryBtnFg)
+                        ) {
+                            Text("Add Goal", style = BudgiType.BodyStrong)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showAddGoalDialog = false }) {
+                            Text("Cancel", style = BudgiType.BodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                )
+            }
+
+            contributeGoalTarget?.let { (goalTitle, _) ->
+                var depositAmount by remember { mutableStateOf("") }
+                AlertDialog(
+                    onDismissRequest = { contributeGoalTarget = null },
+                    containerColor = glassFillColor(GlassTier.Chrome),
+                    shape = RoundedCornerShape(BudgiRadius.Large),
+                    title = { Text("Deposit to $goalTitle", style = BudgiType.TitleBold, color = MaterialTheme.colorScheme.onBackground) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
                             Text(
-                                text = "Are you sure you want to delete this shared space? All splits, goals, and history will be permanently deleted.",
+                                text = "Enter the contribution towards this shared goal.",
+                                style = BudgiType.Body,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                        },
-                        confirmButton = {
-                            Button(
-                                onClick = {
-                                    showDeleteSpaceConfirm = false
-                                    viewModel.deleteSpace(spaceId) {
-                                        onBack()
-                                    }
-                                },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.error,
-                                    contentColor = MaterialTheme.colorScheme.onError
-                                ),
-                                shape = RoundedCornerShape(Dimens.buttonCornerRadius)
-                            ) {
-                                Text("Delete Space", fontWeight = FontWeight.Bold)
-                            }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { showDeleteSpaceConfirm = false }) {
-                                Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        },
-                        shape = RoundedCornerShape(20.dp)
-                    )
-                }
+                            OutlinedTextField(
+                                value = depositAmount,
+                                onValueChange = { depositAmount = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                                label = { Text("Contribution (₹)") },
+                                placeholder = { Text("2000") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                shape = RoundedCornerShape(BudgiRadius.Small),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        val amt = depositAmount.toDoubleOrNull() ?: 0.0
+                        Button(
+                            onClick = {
+                                if (amt > 0.0) {
+                                    viewModel.contributeToGoal(spaceId, goalTitle, amt)
+                                    contributeGoalTarget = null
+                                }
+                            },
+                            enabled = amt > 0.0,
+                            shape = RoundedCornerShape(BudgiRadius.Pill),
+                            elevation = ButtonDefaults.buttonElevation(0.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = primaryBtnBg, contentColor = primaryBtnFg)
+                        ) {
+                            Text("Deposit", style = BudgiType.BodyStrong)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { contributeGoalTarget = null }) {
+                            Text("Cancel", style = BudgiType.BodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                )
+            }
+
+            deleteGoalTarget?.let { goalTitle ->
+                AlertDialog(
+                    onDismissRequest = { deleteGoalTarget = null },
+                    containerColor = glassFillColor(GlassTier.Chrome),
+                    shape = RoundedCornerShape(BudgiRadius.Large),
+                    title = { Text("Delete Goal?", style = BudgiType.TitleBold, color = MaterialTheme.colorScheme.onBackground) },
+                    text = {
+                        Text(
+                            text = "Remove \"$goalTitle\" from this space? This cannot be undone.",
+                            style = BudgiType.Body,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                viewModel.deleteGoal(spaceId, goalTitle)
+                                deleteGoalTarget = null
+                            },
+                            shape = RoundedCornerShape(BudgiRadius.Pill),
+                            colors = ButtonDefaults.buttonColors(containerColor = AmbientPalette.CoralAlert, contentColor = Color.White)
+                        ) {
+                            Text("Delete", style = BudgiType.BodyStrong)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { deleteGoalTarget = null }) {
+                            Text("Cancel", style = BudgiType.BodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                )
+            }
+
+            if (showDeleteSpaceConfirm) {
+                AlertDialog(
+                    onDismissRequest = { showDeleteSpaceConfirm = false },
+                    containerColor = glassFillColor(GlassTier.Chrome),
+                    shape = RoundedCornerShape(BudgiRadius.Large),
+                    title = { Text("Delete Shared Space?", style = BudgiType.TitleBold, color = MaterialTheme.colorScheme.onBackground) },
+                    text = {
+                        Text(
+                            text = "All splits, goals, and ledger history in this space will be permanently deleted.",
+                            style = BudgiType.Body,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                showDeleteSpaceConfirm = false
+                                viewModel.deleteSpace(spaceId) { onBack() }
+                            },
+                            shape = RoundedCornerShape(BudgiRadius.Pill),
+                            colors = ButtonDefaults.buttonColors(containerColor = AmbientPalette.CoralAlert, contentColor = Color.White)
+                        ) {
+                            Text("Delete Space", style = BudgiType.BodyStrong)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showDeleteSpaceConfirm = false }) {
+                            Text("Cancel", style = BudgiType.BodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                )
             }
         }
     }
 }
-
-// ── HELPER FUNCTIONS ──
 
 fun calculateMemberBalance(
     memberId: String,
@@ -2010,34 +1715,15 @@ fun calculateMemberBalance(
         val isPayer = exp.paidById == memberId
 
         if (exp.isSettlement) {
-            if (isPayer) {
-                balance += exp.amount
-            } else if (exp.splitWithMemberIds.contains(memberId)) {
-                balance -= exp.amount
-            }
+            if (isPayer) balance += exp.amount
+            else if (exp.splitWithMemberIds.contains(memberId)) balance -= exp.amount
         } else {
             if (isPayer) {
-                if (isIncluded) {
-                    balance += (exp.amount - share)
-                } else {
-                    balance += exp.amount
-                }
+                balance += if (isIncluded) (exp.amount - share) else exp.amount
             } else if (isIncluded) {
                 balance -= share
             }
         }
     }
     return balance
-}
-
-fun getCategoryIcon(category: String): ImageVector {
-    return when (category.lowercase()) {
-        "food", "dining" -> Icons.Default.Restaurant
-        "groceries", "grocery" -> Icons.Default.ShoppingCart
-        "travel", "transit", "fuel" -> Icons.Default.DirectionsCar
-        "rent", "home", "utilities" -> Icons.Default.Home
-        "entertainment", "movie" -> Icons.Default.ConfirmationNumber
-        "settlement" -> Icons.Default.CheckCircle
-        else -> Icons.AutoMirrored.Filled.ReceiptLong
-    }
 }

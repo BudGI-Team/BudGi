@@ -390,8 +390,9 @@ fun getCategoryEmoji(category: String): String {
 }
 
 /**
- * Minimal Sleek Category Avatar / Badge
- * BudGi signature category badge: subtle 12% tint background, hairline border, clean tactile interaction.
+ * Tactile 3D Liquid Glass Category Medallion.
+ * Delegates to CategoryBadge3D so Transactions, Dashboard, and Budgets automatically share
+ * the upgraded multi-layer ceramic icon craft and living spring animations.
  */
 @Composable
 fun CategoryBadgeIcon(
@@ -401,28 +402,14 @@ fun CategoryBadgeIcon(
     iconSize: androidx.compose.ui.unit.Dp = 20.dp,
     shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(BudgiRadius.Small)
 ) {
-    val catColor = getCategoryColor(category)
-    val icon = getCategoryIcon(category)
-
-    Box(
-        modifier = modifier
-            .size(size)
-            .liquidGlass(
-                tier = GlassTier.Recessed,
-                shape = shape,
-                accentTint = catColor,
-                shadowEnabled = false
-            )
-            .background(catColor.copy(alpha = 0.12f), shape),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = category,
-            tint = catColor,
-            modifier = Modifier.size(iconSize)
-        )
-    }
+    CategoryBadge3D(
+        category = category,
+        modifier = modifier,
+        size = size,
+        iconSize = iconSize,
+        shape = shape,
+        showShadow = false
+    )
 }
 
 /**
