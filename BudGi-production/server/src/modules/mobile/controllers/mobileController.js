@@ -114,16 +114,16 @@ const LATEST_APK_URL = `https://github.com/${GITHUB_REPO}/releases/latest/downlo
 const RELEASES_PAGE_URL = `https://github.com/${GITHUB_REPO}/releases`;
 
 const APP_UPDATE_INFO = {
-  latestVersionCode: 15,
-  latestVersionName: '1.4.4',
+  latestVersionCode: 16,
+  latestVersionName: '1.4.5',
   minSupportedVersionCode: 1,
   forceUpdate: false,
   maintenance: false,
   apkUrl: LATEST_APK_URL,
   apkChecksumSha256: null,
   releasesUrl: RELEASES_PAGE_URL,
-  releaseNotes: '• Hardware Modal Blur & Dense Frost Backing: Added Android 12+ window backdrop blur and high-density frosted surfaces across Spaces, Planner, Goals, Notifications, Profile, Settings, Update, and Copilot dialogs\n• Fixed Modal Bottom Inset Clipping: Added reliable edge-to-edge dialog window insets and safe bottom clearance so Save/Apply pills sit cleanly above gesture and 3-button nav bars in Category, Budget, Goal, and Add Transaction modals\n• App-Wide 3D Glass-Ceramic Medallions: Added reusable IconBadge3D and rolled out living 3D icons across Transactions filters, Reports, Goals, Notifications, Spaces, Update, and Copilot cards\n• Complete BudGi Copilot Redesign: Calm editorial message layout, pulsing live health score pill, natural 2×2 starter cards, animated reasoning indicator, upgraded action cards with 3D category medallions, area-filled 30-day cashflow forecast, and floating pill composer\n• Consistency & Cleanup: Replaced remaining luminance() checks with LocalIsDarkTheme, removed unused parseMessageContent and getCategoryEmoji helpers, and deleted unused ic_agent_shield and ic_agent_target drawables',
-  publishedAt: '2027-01-01T04:53:51Z',
+  releaseNotes: '• Unified Living Flow Motion Pipeline: Shared BudgiMotion physics across route-aware tab micro-lift crossfades, horizontal drill-in glides, dock pill transitions, and damped spring card settles\n• Architectural Splash Redesign: Minimal District/Uber-inspired monochrome launch with aperture frame lock-in, single diagonal satin sweep, baseline-masked BudGi wordmark, and seamless dissolve\n• Fixed Modal Save Pill Clipping & 12-Category Cap: Full-screen dialogs stay cleanly inside OS safe bounds above gesture and 3-button nav bars; Category modal starts with 12 items and a frosted Show More toggle\n• Smart Quick Categorize Card: Contextual ranking from merchant, UPI ID, description, and amount with living 3D medallions, zero emoji chips, monochrome 1-click confirmation, and animated feedback\n• Spaces & App-Wide Consistency: Removed duplicate Spaces buttons and fixed hero button sizing; unified remaining Goals, Banks, and Update buttons onto the monochrome pill style and replaced final flat dark surface colors with liquid glass\n• Concise Copilot 7 C’s Replies: Rewrote Copilot prompt and local confirmations around the 7 C’s (Clear, Concise, Concrete, Correct, Coherent, Complete, Courteous)',
+  publishedAt: '2027-01-01T08:30:03Z',
 };
 
 const getAppConfig = asyncHandler(async (_req, res) => {

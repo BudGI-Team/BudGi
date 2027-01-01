@@ -996,6 +996,7 @@ fun SpaceDetailScreen(
                                             showCodeCopiedToast = true
                                         },
                                         shape = RoundedCornerShape(BudgiRadius.Pill),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                                         elevation = ButtonDefaults.buttonElevation(0.dp),
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = primaryBtnBg,
@@ -1005,14 +1006,15 @@ fun SpaceDetailScreen(
                                             .weight(1f)
                                             .height(BudgiSpace.XXL)
                                     ) {
-                                        Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(15.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Copy Code", style = BudgiType.BodyStrong)
+                                        Text("Copy", style = BudgiType.BodyStrong, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                     }
 
                                     OutlinedButton(
                                         onClick = { onShareCode(currentSpace.inviteCode, currentSpace.name) },
                                         shape = RoundedCornerShape(BudgiRadius.Pill),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                                         border = glassBorderStroke(GlassTier.Elevated),
                                         colors = ButtonDefaults.outlinedButtonColors(
                                             containerColor = glassFillColor(GlassTier.Recessed),
@@ -1022,9 +1024,9 @@ fun SpaceDetailScreen(
                                             .weight(1f)
                                             .height(BudgiSpace.XXL)
                                     ) {
-                                        Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(15.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Share Link", style = BudgiType.BodyStrong)
+                                        Text("Share", style = BudgiType.BodyStrong, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
                             }

@@ -219,76 +219,23 @@ fun CollaborativeSpacesScreen(
                         }
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
-                        GlassCircleButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                showJoinDialog = true
-                            },
-                            modifier = Modifier.size(BudgiSpace.XL)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.GroupAdd,
-                                contentDescription = "Join with code",
-                                tint = MaterialTheme.colorScheme.onBackground,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        GlassCircleButton(
-                            onClick = {
-                                if (!uiState.isRefreshing) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    viewModel.refreshSpaces()
-                                }
-                            },
-                            modifier = Modifier.size(BudgiSpace.XL)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Sync,
-                                contentDescription = "Sync spaces",
-                                tint = if (uiState.isRefreshing) AmbientPalette.EmeraldGrowth else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier
-                                    .size(20.dp)
-                                    .then(if (uiState.isRefreshing) Modifier.rotate(syncRotation) else Modifier)
-                            )
-                        }
-                    }
-                }
-            },
-            floatingActionButton = {
-                if (spaces.isNotEmpty()) {
-                    FloatingActionButton(
+                    GlassCircleButton(
                         onClick = {
-                            if (!uiState.isCreating) {
+                            if (!uiState.isRefreshing) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                openCreateWithTemplate("", "ROOMMATES")
+                                viewModel.refreshSpaces()
                             }
                         },
-                        modifier = Modifier.padding(bottom = BudgiSpace.DockClearance + BudgiSpace.XS),
-                        containerColor = primaryBtnBg,
-                        contentColor = primaryBtnFg,
-                        shape = RoundedCornerShape(BudgiRadius.Pill),
-                        elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp)
+                        modifier = Modifier.size(BudgiSpace.XL)
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.Micro),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
-                        ) {
-                            if (uiState.isCreating) {
-                                CircularProgressIndicator(
-                                    color = primaryBtnFg,
-                                    strokeWidth = 2.dp,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            } else {
-                                Icon(Icons.Default.Add, contentDescription = "Create Space", modifier = Modifier.size(20.dp))
-                            }
-                            Text(
-                                text = if (uiState.isCreating) "Creating..." else "New Space",
-                                style = BudgiType.BodyStrong
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Default.Sync,
+                            contentDescription = "Sync spaces",
+                            tint = if (uiState.isRefreshing) AmbientPalette.EmeraldGrowth else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .size(20.dp)
+                                .then(if (uiState.isRefreshing) Modifier.rotate(syncRotation) else Modifier)
+                        )
                     }
                 }
             },
@@ -471,7 +418,7 @@ fun CollaborativeSpacesScreen(
                                     // Capability story strip
                                     SpacesCapabilityRow()
 
-                                    // Consistent Monochrome + Frosted Action Buttons
+                                    // Consistent Monochrome + Frosted Action Buttons (single source of truth, generous fit)
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
@@ -480,9 +427,10 @@ fun CollaborativeSpacesScreen(
                                             onClick = { openCreateWithTemplate("", "ROOMMATES") },
                                             enabled = !uiState.isCreating,
                                             modifier = Modifier
-                                                .weight(1f)
+                                                .weight(1.2f)
                                                 .height(BudgiSpace.XXL),
                                             shape = RoundedCornerShape(BudgiRadius.Pill),
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                                             elevation = ButtonDefaults.buttonElevation(0.dp),
                                             colors = ButtonDefaults.buttonColors(
                                                 containerColor = primaryBtnBg,
@@ -493,22 +441,29 @@ fun CollaborativeSpacesScreen(
                                                 CircularProgressIndicator(
                                                     color = primaryBtnFg,
                                                     strokeWidth = 2.dp,
-                                                    modifier = Modifier.size(16.dp)
+                                                    modifier = Modifier.size(15.dp)
                                                 )
                                             } else {
                                                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                                             }
-                                            Spacer(modifier = Modifier.width(BudgiSpace.Micro))
-                                            Text("New Space", style = BudgiType.BodyStrong)
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(
+                                                text = "New Space",
+                                                style = BudgiType.BodyStrong,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
                                         }
 
                                         OutlinedButton(
                                             onClick = { showJoinDialog = true },
                                             enabled = !uiState.isJoining,
                                             modifier = Modifier
-                                                .weight(1f)
+                                                .weight(0.8f)
                                                 .height(BudgiSpace.XXL),
                                             shape = RoundedCornerShape(BudgiRadius.Pill),
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                                             border = glassBorderStroke(GlassTier.Elevated),
                                             colors = ButtonDefaults.outlinedButtonColors(
                                                 containerColor = glassFillColor(GlassTier.Recessed),
@@ -519,13 +474,19 @@ fun CollaborativeSpacesScreen(
                                                 CircularProgressIndicator(
                                                     color = MaterialTheme.colorScheme.onBackground,
                                                     strokeWidth = 2.dp,
-                                                    modifier = Modifier.size(16.dp)
+                                                    modifier = Modifier.size(15.dp)
                                                 )
                                             } else {
                                                 Icon(Icons.Default.GroupAdd, contentDescription = null, modifier = Modifier.size(16.dp))
                                             }
-                                            Spacer(modifier = Modifier.width(BudgiSpace.Micro))
-                                            Text("Join Code", style = BudgiType.BodyStrong)
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(
+                                                text = "Join",
+                                                style = BudgiType.BodyStrong,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
                                         }
                                     }
                                 }

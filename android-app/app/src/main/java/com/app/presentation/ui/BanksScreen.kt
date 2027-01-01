@@ -20,15 +20,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.data.local.dao.DetectedBankSummary
-import com.app.presentation.ui.theme.DarkColors
-import com.app.presentation.ui.theme.Dimens
+import com.app.presentation.ui.theme.*
 import com.app.presentation.viewmodel.BanksViewModel
 import java.time.Instant
 import java.time.ZoneId
@@ -245,18 +243,20 @@ fun BanksScreen(
                                 )
                             }
 
+                            val isDarkTheme = LocalIsDarkTheme.current
                             Button(
                                 onClick = { viewModel.refreshAccounts() },
                                 enabled = !uiState.isSyncing,
-                                shape = RoundedCornerShape(Dimens.buttonCornerRadius),
+                                shape = RoundedCornerShape(BudgiRadius.Pill),
+                                elevation = ButtonDefaults.buttonElevation(0.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                    containerColor = if (isDarkTheme) DarkColors.TextPrimary else LightColors.TextPrimary,
+                                    contentColor = if (isDarkTheme) DarkColors.BgBase else Color.White
                                 )
                             ) {
                                 if (uiState.isSyncing) {
                                     CircularProgressIndicator(
-                                        color = MaterialTheme.colorScheme.onPrimary,
+                                        color = if (isDarkTheme) DarkColors.BgBase else Color.White,
                                         strokeWidth = 2.dp,
                                         modifier = Modifier.size(16.dp)
                                     )

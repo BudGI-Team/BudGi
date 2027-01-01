@@ -78,14 +78,11 @@ private val destinations = listOf(
     AppDestination("ai_chat", R.string.copilot_title, Icons.Filled.Terminal, Icons.Outlined.Terminal)
 )
 
+private val primaryTabRoutes = destinations.map { it.route }.toSet()
+
 /**
- * Continuous 3D flipping AI coin icon that alternates between the BudGi Logo
- * and glowing capital letters "AI", giving a rich, futuristic AI identity in the dock.
- */
-/**
- * Precision Developer-Friendly Copilot Icon
- * Clean, geometric obsidian terminal node with subtle emerald telemetry ring when active.
- * Zero tacky flipping 3D letters or artificial AI gimmicks.
+ * Precision Copilot Dock Emblem
+ * Calm obsidian node with subtle emerald telemetry rim when active.
  */
 @Composable
 fun BudGiCopilotCoinIcon(
@@ -406,28 +403,39 @@ fun FinanceAppRoot(
                         navController = navController,
                         startDestination = startDestination,
                         modifier = Modifier.fillMaxSize(),
-                    enterTransition = {
-                        if (reducedMotion) fadeIn(tween(120))
-                        else fadeIn(tween(220, easing = LinearOutSlowInEasing)) +
-                            scaleIn(initialScale = 0.975f, animationSpec = tween(220, easing = FastOutSlowInEasing))
-                    },
-                    exitTransition = {
-                        if (reducedMotion) fadeOut(tween(100))
-                        else fadeOut(tween(160, easing = FastOutLinearInEasing)) +
-                            scaleOut(targetScale = 0.985f, animationSpec = tween(160, easing = FastOutSlowInEasing))
-                    },
-                    popEnterTransition = {
-                        if (reducedMotion) fadeIn(tween(120))
-                        else fadeIn(tween(200, easing = LinearOutSlowInEasing)) +
-                            scaleIn(initialScale = 0.985f, animationSpec = tween(200, easing = FastOutSlowInEasing))
-                    },
-                    popExitTransition = {
-                        if (reducedMotion) fadeOut(tween(100))
-                        else fadeOut(tween(160, easing = FastOutLinearInEasing)) +
-                            scaleOut(targetScale = 0.975f, animationSpec = tween(160, easing = FastOutSlowInEasing))
-                    }
+                        enterTransition = {
+                            val from = initialState.destination.route
+                            val to = targetState.destination.route
+                            val isTabSwitch = from in primaryTabRoutes && to in primaryTabRoutes
+                            if (isTabSwitch) BudgiMotion.tabEnter(reducedMotion)
+                            else BudgiMotion.pushEnter(reducedMotion)
+                        },
+                        exitTransition = {
+                            val from = initialState.destination.route
+                            val to = targetState.destination.route
+                            val isTabSwitch = from in primaryTabRoutes && to in primaryTabRoutes
+                            if (isTabSwitch) BudgiMotion.tabExit(reducedMotion)
+                            else BudgiMotion.pushExit(reducedMotion)
+                        },
+                        popEnterTransition = {
+                            val from = initialState.destination.route
+                            val to = targetState.destination.route
+                            val isTabSwitch = from in primaryTabRoutes && to in primaryTabRoutes
+                            if (isTabSwitch) BudgiMotion.tabEnter(reducedMotion)
+                            else BudgiMotion.popEnter(reducedMotion)
+                        },
+                        popExitTransition = {
+                            val from = initialState.destination.route
+                            val to = targetState.destination.route
+                            val isTabSwitch = from in primaryTabRoutes && to in primaryTabRoutes
+                            if (isTabSwitch) BudgiMotion.tabExit(reducedMotion)
+                            else BudgiMotion.popExit(reducedMotion)
+                        }
                 ) {
-                    composable("splash") {
+                    composable(
+                        route = "splash",
+                        exitTransition = { BudgiMotion.launchExit(reducedMotion) }
+                    ) {
                         AnimatedSplashScreen(
                             onSplashComplete = {
                                 val nextDest = if (isLoggedIn) {
@@ -797,10 +805,30 @@ fun FinanceAppRoot(
                                         .padding(vertical = BudgiSpace.XS),
                                     contentAlignment = Alignment.Center
                                 ) {
+                                    val pillScale by animateFloatAsState(
+                                        targetValue = if (selected) 1f else 0.94f,
+                                        animationSpec = if (reducedMotion) tween(0) else BudgiMotion.SettleSpring,
+                                        label = "dock_pill_scale"
+                                    )
+                                    val iconLiftDp by animateDpAsState(
+                                        targetValue = if (selected && !reducedMotion) (-1.5).dp else 0.dp,
+                                        animationSpec = if (reducedMotion) tween(0) else tween(200, easing = BudgiMotion.EaseCrisp),
+                                        label = "dock_icon_lift"
+                                    )
+                                    val tabTint by animateColorAsState(
+                                        targetValue = if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        animationSpec = tween(180, easing = BudgiMotion.EaseQuiet),
+                                        label = "dock_tab_tint"
+                                    )
+
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth(0.94f)
                                             .fillMaxHeight()
+                                            .graphicsLayer {
+                                                scaleX = pillScale
+                                                scaleY = pillScale
+                                            }
                                             .then(
                                                 if (selected) {
                                                     Modifier.liquidGlass(
@@ -814,7 +842,7 @@ fun FinanceAppRoot(
                                             )
                                             .bouncyClick(scaleDown = 0.92f) {
                                                 val now = System.currentTimeMillis()
-                                                if (now - lastClickTime > 300) {
+                                                if (now - lastClickTime > 260) {
                                                     lastClickTime = now
                                                     if (!selected) {
                                                         returnToSidebarOnBack = false
@@ -832,7 +860,8 @@ fun FinanceAppRoot(
                                     ) {
                                         Column(
                                             horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.Center
+                                            verticalArrangement = Arrangement.Center,
+                                            modifier = Modifier.offset(y = iconLiftDp)
                                         ) {
                                             if (destination.route == "ai_chat") {
                                                 BudGiCopilotCoinIcon(selected = selected, isDark = isDark)
@@ -840,7 +869,7 @@ fun FinanceAppRoot(
                                                 Icon(
                                                     imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
                                                     contentDescription = androidx.compose.ui.res.stringResource(destination.labelRes),
-                                                    tint = if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    tint = tabTint,
                                                     modifier = Modifier.size(20.dp)
                                                 )
                                             }
@@ -850,7 +879,7 @@ fun FinanceAppRoot(
                                             Text(
                                                 text = androidx.compose.ui.res.stringResource(destination.labelRes),
                                                 style = if (selected) BudgiType.CaptionStrong else BudgiType.Caption,
-                                                color = if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                color = tabTint,
                                                 maxLines = 1,
                                                 softWrap = false,
                                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis

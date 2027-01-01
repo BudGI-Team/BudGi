@@ -31,23 +31,23 @@ import kotlinx.coroutines.launch
  * Premium Spring Animations & Interactive Modifiers
  */
 object PremiumSprings {
-    // Dynamic bouncy return on release (refined, crisp overshoot without sloppiness)
+    // Calm, weighty return on release — tactile without cartoonish wobble
     val Bouncy = spring<Float>(
-        dampingRatio = 0.62f,
-        stiffness = 420f
+        dampingRatio = 0.78f,
+        stiffness = 460f
     )
-    // Instant, tactile compress on finger down
+    // Instant, crisp compress on finger down
     val PressDown = spring<Float>(
-        dampingRatio = 0.80f,
-        stiffness = 850f
+        dampingRatio = 0.84f,
+        stiffness = 860f
     )
     val Snappy = spring<Float>(
         dampingRatio = Spring.DampingRatioNoBouncy,
         stiffness = Spring.StiffnessMediumLow
     )
     val Fluid = spring<Float>(
-        dampingRatio = 0.82f,
-        stiffness = 280f
+        dampingRatio = 0.88f,
+        stiffness = 340f
     )
 }
 
@@ -175,22 +175,22 @@ fun Modifier.animateItemAppearance(index: Int): Modifier {
     val animatedProgress = remember { Animatable(0f) }
 
     LaunchedEffect(Unit) {
-        kotlinx.coroutines.delay((index.coerceAtMost(6) * 35L))
+        kotlinx.coroutines.delay((index.coerceAtMost(5) * 28L))
         animatedProgress.animateTo(
             targetValue = 1f,
             animationSpec = spring(
-                dampingRatio = 0.78f,
-                stiffness = 340f
+                dampingRatio = 0.86f,
+                stiffness = 380f
             )
         )
     }
 
     return this.graphicsLayer {
         alpha = animatedProgress.value
-        val scale = 0.96f + (0.04f * animatedProgress.value)
+        val scale = 0.98f + (0.02f * animatedProgress.value)
         scaleX = scale
         scaleY = scale
-        translationY = 24f * (1f - animatedProgress.value)
+        translationY = 14f * (1f - animatedProgress.value)
     }
 }
 

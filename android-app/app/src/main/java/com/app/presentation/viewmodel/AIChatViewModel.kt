@@ -182,7 +182,7 @@ class AIChatViewModel @Inject constructor(
                     executeActionIntent(UUID.randomUUID().toString(), intent)
                     val confirmMsg = AIChatMessage(
                         role = "assistant",
-                        content = "Updated your monthly **$matchedCategory** budget to **₹${"%,.0f".format(rawLimit)}**. Your Planner and dashboard pacing bars reflect this limit right away.",
+                        content = "Done. **$matchedCategory** budget is now **₹${"%,.0f".format(rawLimit)}/mo**.\n- Updated in Planner and Dashboard.",
                         actionIntent = intent,
                         isActionExecuted = true
                     )
@@ -211,7 +211,7 @@ class AIChatViewModel @Inject constructor(
                     executeActionIntent(UUID.randomUUID().toString(), intent)
                     val confirmMsg = AIChatMessage(
                         role = "assistant",
-                        content = "Created savings goal **$goalTitle** with a target of **₹${"%,.0f".format(goalTarget)}**. You can track contributions and milestones in your Goals tab.",
+                        content = "Goal **$goalTitle** created for **₹${"%,.0f".format(goalTarget)}**.\n- Track deposits anytime in Goals.",
                         actionIntent = intent,
                         isActionExecuted = true
                     )
@@ -243,7 +243,7 @@ class AIChatViewModel @Inject constructor(
                     }
                     val confirmMsg = AIChatMessage(
                         role = "assistant",
-                        content = "Auto-calibrated limits for **$count active categories** from your spending pace with a 15% safety buffer."
+                        content = "Calibrated **$count budgets** with a **15% buffer**.\n- Based on this month's actual spend.\n- Review or adjust limits in Planner."
                     )
                     _uiState.update { state -> state.copy(messages = state.messages + confirmMsg) }
                 } catch (e: Exception) {
@@ -262,7 +262,7 @@ class AIChatViewModel @Inject constructor(
                 try {
                     val txs = transactionRepository.observeAllTransactions().first()
                     val projection = predictiveCashflowUseCase.invoke(txs)
-                    val replyMsg = "Here is your 30-day cashflow projection based on your daily burn rate and recurring bills:"
+                    val replyMsg = "Here is your **30-day cashflow forecast**.\n- Daily burn: **₹${"%,.0f".format(projection.averageDailyBurnRate)}/day**\n- Recurring bills: **₹${"%,.0f".format(projection.identifiedRecurringExpenses)}/mo**"
                     _uiState.update { state ->
                         state.copy(
                             messages = state.messages.dropLast(1) + AIChatMessage(

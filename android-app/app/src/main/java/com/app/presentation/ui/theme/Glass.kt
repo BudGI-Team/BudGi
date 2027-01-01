@@ -16,8 +16,12 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -453,18 +457,22 @@ fun ApplyModalWindowBlur(
 }
 
 /**
- * Configures a full-screen Compose Dialog window for reliable edge-to-edge rendering and
- * accurate system bar / gesture-bar insets across Android 8–16.
+ * Configures a full-screen Compose Dialog window so content never clips behind
+ * 3-button or gesture navigation bars across Android 8–16 and OEM ROMs.
  */
 @Composable
-fun ConfigureFullScreenDialogWindow() {
+fun ConfigureFullScreenDialogWindow(edgeToEdge: Boolean = false) {
     val view = LocalView.current
     val isDark = LocalIsDarkTheme.current
+    val barColor = if (isDark) android.graphics.Color.parseColor("#08090C")
+    else android.graphics.Color.parseColor("#ECEFF5")
     SideEffect {
         val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        window.statusBarColor = android.graphics.Color.TRANSPARENT
-        window.navigationBarColor = android.graphics.Color.TRANSPARENT
+        WindowCompat.setDecorFitsSystemWindows(window, !edgeToEdge)
+        @Suppress("DEPRECATION")
+        window.statusBarColor = if (edgeToEdge) android.graphics.Color.TRANSPARENT else barColor
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = if (edgeToEdge) android.graphics.Color.TRANSPARENT else barColor
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
         }
@@ -475,18 +483,32 @@ fun ConfigureFullScreenDialogWindow() {
 }
 
 /**
- * Computes safe bottom clearance inside full-screen Dialog windows, guaranteeing buttons
- * never clip behind 3-button or gesture navigation bars even when dialog insets report 0.
+ * Dynamically tracks real bottom system bar clearance inside full-screen Dialog windows
+ * (listening live instead of caching stale frame-1 null insets).
  */
 @Composable
-fun safeDialogBottomPadding(minimum: Dp = 28.dp): Dp {
+fun safeDialogBottomPadding(minimum: Dp = 16.dp): Dp {
     val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val view = LocalView.current
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val rawInsetDp = remember(view, density) {
-        val insets = ViewCompat.getRootWindowInsets(view)
-        val navPx = insets?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
-        with(density) { navPx.toDp() }
+    var liveBottomDp by remember { mutableStateOf(minimum) }
+
+    DisposableEffect(view, density) {
+        val listener = androidx.core.view.OnApplyWindowInsetsListener { _, insets ->
+            val bottomPx = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            ).bottom
+            liveBottomDp = with(density) { bottomPx.toDp() }
+            insets
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(view, listener)
+        ViewCompat.getRootWindowInsets(view)?.let { initial ->
+            val bottomPx = initial.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            ).bottom
+            liveBottomDp = with(density) { bottomPx.toDp() }
+        }
+        onDispose { ViewCompat.setOnApplyWindowInsetsListener(view, null) }
     }
-    return maxOf(navInset, rawInsetDp, minimum)
+    return maxOf(navInset, liveBottomDp, minimum)
 }

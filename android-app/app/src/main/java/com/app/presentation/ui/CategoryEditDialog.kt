@@ -25,6 +25,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.CalendarToday
@@ -83,6 +85,7 @@ fun CategoryEditDialog(
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var showCustomInput by rememberSaveable { mutableStateOf(false) }
     var customCategoryName by rememberSaveable { mutableStateOf("") }
+    var showAllCategories by rememberSaveable { mutableStateOf(false) }
 
     val merchantDisplay = transaction.merchant
         ?: transaction.upiId
@@ -116,6 +119,19 @@ fun CategoryEditDialog(
         }
     }
 
+    val shouldCapCategories = searchQuery.isBlank() && selectedGroup == "All" && !showAllCategories && filteredCategories.size > 12
+    val displayedCategories = remember(filteredCategories, shouldCapCategories, selectedCategory) {
+        if (!shouldCapCategories) filteredCategories
+        else {
+            val base = filteredCategories.take(12).toMutableList()
+            if (selectedCategory.isNotBlank() && base.none { it.equals(selectedCategory, ignoreCase = true) }) {
+                val matched = filteredCategories.find { it.equals(selectedCategory, ignoreCase = true) }
+                if (matched != null) base[base.lastIndex] = matched
+            }
+            base
+        }
+    }
+
     val selectedSpec = remember(selectedCategory) { resolveCategorySpec(selectedCategory) }
     val hasChanged = selectedCategory.isNotBlank() &&
         !selectedCategory.equals(transaction.category, ignoreCase = true)
@@ -127,16 +143,14 @@ fun CategoryEditDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
+            decorFitsSystemWindows = true
         )
     ) {
         BudgiAmbientCanvas(preset = AmbientPreset.Transactions) {
-            ConfigureFullScreenDialogWindow()
-            val safeBottom = safeDialogBottomPadding(minimum = 28.dp)
+            ConfigureFullScreenDialogWindow(edgeToEdge = false)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .statusBarsPadding()
                     .imePadding()
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
@@ -632,14 +646,14 @@ fun CategoryEditDialog(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = "${filteredCategories.size} shown",
+                                text = if (shouldCapCategories) "12 of ${filteredCategories.size}" else "${filteredCategories.size} shown",
                                 style = BudgiType.CaptionNumeric,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
 
                         // ── 3-Column Living 3D Icon Grid ──
-                        val rows = filteredCategories.chunked(3)
+                        val rows = displayedCategories.chunked(3)
                         Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
                             rows.forEach { rowItems ->
                                 Row(
@@ -719,6 +733,38 @@ fun CategoryEditDialog(
                             }
                         }
 
+                        if (searchQuery.isBlank() && selectedGroup == "All" && filteredCategories.size > 12) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .liquidGlass(
+                                        tier = GlassTier.Recessed,
+                                        shape = RoundedCornerShape(BudgiRadius.Pill),
+                                        shadowEnabled = false
+                                    )
+                                    .clickable {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        showAllCategories = !showAllCategories
+                                    }
+                                    .padding(vertical = BudgiSpace.XS + 2.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (showAllCategories) "Show Fewer Categories" else "Show More (${filteredCategories.size - 12} more)",
+                                    style = BudgiType.CaptionStrong,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Icon(
+                                    imageVector = if (showAllCategories) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onBackground,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+
                         Spacer(modifier = Modifier.height(BudgiSpace.XS))
 
                         // ── Smart Merchant Rules Card ──
@@ -782,7 +828,7 @@ fun CategoryEditDialog(
                                 start = BudgiSpace.SM,
                                 end = BudgiSpace.SM,
                                 top = BudgiSpace.SM,
-                                bottom = safeBottom
+                                bottom = BudgiSpace.MD
                             )
                     ) {
                         val canSubmit = selectedCategory.isNotBlank()

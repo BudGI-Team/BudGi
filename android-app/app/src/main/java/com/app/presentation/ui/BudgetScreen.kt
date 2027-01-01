@@ -985,16 +985,14 @@ fun AddBudgetDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
+            decorFitsSystemWindows = true
         )
     ) {
         BudgiAmbientCanvas(preset = AmbientPreset.Budget) {
-            ConfigureFullScreenDialogWindow()
-            val safeBottom = safeDialogBottomPadding(minimum = 28.dp)
+            ConfigureFullScreenDialogWindow(edgeToEdge = false)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .statusBarsPadding()
                     .imePadding()
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
@@ -1461,7 +1459,7 @@ fun AddBudgetDialog(
                                 start = BudgiSpace.SM,
                                 end = BudgiSpace.SM,
                                 top = BudgiSpace.SM,
-                                bottom = safeBottom
+                                bottom = BudgiSpace.MD
                             )
                     ) {
                         BudgiPrimaryPillButton(

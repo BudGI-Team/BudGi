@@ -2167,7 +2167,110 @@ fun HomeScreenQuickActionsRow(
     }
 }
 
-// ── BudGi Micro-Spend Catch-Up Card (Zero Hardcoded Array Dummy Data) ─────
+// ── BudGi v1.5 Smart Quick Categorize Card (Contextual Ranking + 3D Medallions) ─────
+private fun suggestSmartCategories(tx: com.app.domain.model.Transaction): Pair<String, List<String>> {
+    val signal = listOfNotNull(tx.merchant, tx.alias, tx.upiId, tx.description)
+        .joinToString(" ")
+        .lowercase()
+    val isIncome = tx.type.equals("income", ignoreCase = true)
+
+    val cluster: List<String> = when {
+        isIncome -> listOf("Income", "Refund & Cashback", "Transfer", "Investment")
+        signal.contains("chai") || signal.contains("tea") || signal.contains("cafe") ||
+            signal.contains("coffee") || signal.contains("bakery") || signal.contains("starbucks") ->
+            listOf("Coffee & Cafes", "Food & Dining", "Groceries", "Personal Care & Salon")
+        signal.contains("swiggy") || signal.contains("zomato") || signal.contains("food") ||
+            signal.contains("pizza") || signal.contains("burger") || signal.contains("restaurant") ||
+            signal.contains("hotel") || signal.contains("dinner") || signal.contains("lunch") ->
+            listOf("Food & Dining", "Coffee & Cafes", "Groceries", "Entertainment")
+        signal.contains("sabzi") || signal.contains("mandi") || signal.contains("fruit") ||
+            signal.contains("veg") || signal.contains("fresh") ->
+            listOf("Vegetables & Mandi", "Groceries", "Dairy & Milk", "Food & Dining")
+        signal.contains("milk") || signal.contains("dairy") || signal.contains("doodh") ||
+            signal.contains("amul") || signal.contains("paneer") ->
+            listOf("Dairy & Milk", "Groceries", "Vegetables & Mandi", "Food & Dining")
+        signal.contains("blinkit") || signal.contains("zepto") || signal.contains("instamart") ||
+            signal.contains("kirana") || signal.contains("mart") || signal.contains("store") ||
+            signal.contains("super") || signal.contains("bigbasket") ->
+            listOf("Groceries", "Vegetables & Mandi", "Dairy & Milk", "Shopping")
+        signal.contains("uber") || signal.contains("ola") || signal.contains("rapido") ||
+            signal.contains("auto") || signal.contains("cab") || signal.contains("metro") ->
+            listOf("Cab & Auto", "Transport", "Fuel", "Flight & Travel")
+        signal.contains("petrol") || signal.contains("diesel") || signal.contains("fuel") ||
+            signal.contains("hpcl") || signal.contains("bpcl") || signal.contains("iocl") || signal.contains("shell") ->
+            listOf("Fuel", "Cab & Auto", "Transport", "Home Maintenance")
+        signal.contains("jio") || signal.contains("airtel") || signal.contains("vi ") ||
+            signal.contains("recharge") || signal.contains("wifi") || signal.contains("broadband") ||
+            signal.contains("bescom") || signal.contains("power") || signal.contains("electric") ->
+            listOf("Recharge", "Internet & Wi-Fi", "Electricity", "Utilities & Bills")
+        signal.contains("netflix") || signal.contains("spotify") || signal.contains("prime") ||
+            signal.contains("youtube") || signal.contains("hotstar") || signal.contains("apple") ||
+            signal.contains("google") ->
+            listOf("Subscriptions", "Entertainment", "Gaming", "Utilities & Bills")
+        signal.contains("amazon") || signal.contains("flipkart") || signal.contains("myntra") ||
+            signal.contains("ajio") || signal.contains("meesho") || signal.contains("mall") ->
+            listOf("Shopping", "Electronics", "Personal Care & Salon", "Gifts & Charity")
+        signal.contains("pharma") || signal.contains("med") || signal.contains("apollo") ||
+            signal.contains("clinic") || signal.contains("hospital") || signal.contains("doctor") ->
+            listOf("Health & Wellness", "Fitness & Gym", "Insurance", "Personal Care & Salon")
+        signal.contains("salon") || signal.contains("barber") || signal.contains("spa") ||
+            signal.contains("hair") || signal.contains("nykaa") || signal.contains("beauty") ->
+            listOf("Personal Care & Salon", "Shopping", "Health & Wellness", "Fitness & Gym")
+        signal.contains("rent") || signal.contains("landlord") || signal.contains("flat") ||
+            signal.contains("maid") || signal.contains("cook") ->
+            listOf("Rent", "Domestic & Services", "Utilities & Bills", "Home Maintenance")
+        signal.contains("sip") || signal.contains("zerodha") || signal.contains("groww") ||
+            signal.contains("mutual") || signal.contains("stock") || signal.contains("gold") ->
+            listOf("Investment", "Insurance", "Transfer", "Taxes & Fees")
+        tx.amount in 1.0..120.0 ->
+            listOf("Coffee & Cafes", "Vegetables & Mandi", "Dairy & Milk", "Cab & Auto")
+        tx.amount in 121.0..450.0 ->
+            listOf("Food & Dining", "Groceries", "Cab & Auto", "Recharge")
+        else ->
+            listOf("Groceries", "Shopping", "Utilities & Bills", "Transfer")
+    }
+
+    val txCatValid = tx.category.trim().takeIf {
+        it.isNotBlank() &&
+            !it.equals("Others", ignoreCase = true) &&
+            !it.equals("Uncategorized", ignoreCase = true) &&
+            !it.equals("General", ignoreCase = true)
+    }
+    val resolvedFromSignal = resolveCategorySpec(signal).takeIf { it.id != "others" && !it.id.startsWith("custom_") }?.label
+    val predicted = txCatValid ?: resolvedFromSignal ?: cluster.first()
+
+    val alternatives = buildList {
+        cluster.forEach { if (!it.equals(predicted, ignoreCase = true)) add(it) }
+        listOf("Groceries", "Food & Dining", "Transport", "Shopping", "Utilities & Bills").forEach { fallback ->
+            if (!fallback.equals(predicted, ignoreCase = true) && none { it.equals(fallback, ignoreCase = true) }) {
+                add(fallback)
+            }
+        }
+    }.take(3)
+
+    return predicted to alternatives
+}
+
+private fun shortCategoryChipLabel(cat: String): String = when (cat) {
+    "Food & Dining" -> "Food"
+    "Coffee & Cafes" -> "Cafe"
+    "Vegetables & Mandi" -> "Mandi"
+    "Dairy & Milk" -> "Dairy"
+    "Cab & Auto" -> "Cab"
+    "Flight & Travel" -> "Travel"
+    "Utilities & Bills" -> "Bills"
+    "Internet & Wi-Fi" -> "Wi-Fi"
+    "Personal Care & Salon" -> "Salon"
+    "Domestic & Services" -> "Staff"
+    "Home Maintenance" -> "Repair"
+    "Health & Wellness" -> "Health"
+    "Fitness & Gym" -> "Fitness"
+    "Refund & Cashback" -> "Refund"
+    "Gifts & Charity" -> "Gifts"
+    "Taxes & Fees" -> "Taxes"
+    else -> cat.substringBefore(" &")
+}
+
 @Composable
 fun MicroSpendCatchUpCard(
     unreviewedTransactions: List<com.app.domain.model.Transaction>,
@@ -2186,17 +2289,24 @@ fun MicroSpendCatchUpCard(
     val friendlyName = remember(currentTx.id, currentTx.clientId, currentTx.merchant, currentTx.upiId) {
         currentTx.getCleanDisplayName()
     }
-
-    val predictedCategory = remember(currentTx.id, currentTx.category) {
-        if (currentTx.category.isNotBlank() && !currentTx.category.equals("Others", ignoreCase = true)) {
-            currentTx.category
-        } else {
-            "Food & Dining"
-        }
+    val (predictedCategory, alternativeCategories) = remember(
+        currentTx.id,
+        currentTx.category,
+        currentTx.merchant,
+        currentTx.upiId,
+        currentTx.description,
+        currentTx.amount,
+        currentTx.type
+    ) {
+        suggestSmartCategories(currentTx)
     }
+    val predictedSpec = remember(predictedCategory) { resolveCategorySpec(predictedCategory) }
 
     val haptic = LocalHapticFeedback.current
     val isDark = LocalIsDarkTheme.current
+    val primaryBtnBg = if (isDark) DarkColors.TextPrimary else LightColors.TextPrimary
+    val primaryBtnFg = if (isDark) DarkColors.BgBase else Color.White
+
     var customAlias by remember(currentTx.id, currentTx.clientId) { mutableStateOf(friendlyName) }
     var isEditingName by remember(currentTx.id, currentTx.clientId) { mutableStateOf(false) }
     var confirmedMessage by remember { mutableStateOf<String?>(null) }
@@ -2216,386 +2326,364 @@ fun MicroSpendCatchUpCard(
             onConfirm = { newCat, newAlias, applyPast, applyFuture ->
                 val txId = currentTx.clientId?.ifEmpty { currentTx.id } ?: currentTx.id
                 onApplyCategoryRule(txId, newCat, applyPast, applyFuture, newAlias)
-                confirmedMessage = "✓ Tagged as $newCat & learned for future visits"
+                confirmedMessage = "Saved as $newCat · rule learned"
                 showCategoryPicker = false
-                if (currentIndex >= unreviewedTransactions.size - 1) {
-                    currentIndex = 0
-                }
+                if (currentIndex >= unreviewedTransactions.size - 1) currentIndex = 0
             }
         )
     }
 
-    Box(
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .liquidGlass(
-                tier = GlassTier.Base,
-                shape = RoundedCornerShape(BudgiRadius.Large)
+                tier = GlassTier.Elevated,
+                shape = RoundedCornerShape(BudgiRadius.Large),
+                accentTint = predictedSpec.primaryColor
             )
             .padding(BudgiSpace.SM)
             .semantics(mergeDescendants = true) {
-                contentDescription = "Catch-up: ${unreviewedTransactions.size} transactions to categorize"
-            }
+                contentDescription = "Quick categorize: ${unreviewedTransactions.size} transactions waiting"
+            },
+        verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS + 2.dp)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
-            // Header Row: Icon + Title + Queue Indicator + Nav/Dismiss
+        // ── Header Row ──
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS),
+                modifier = Modifier.weight(1f)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(BudgiSpace.LG)
-                            .liquidGlass(
-                                tier = GlassTier.Recessed,
-                                shape = RoundedCornerShape(BudgiRadius.Small),
-                                shadowEnabled = false
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ReceiptLong,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            text = "Quick categorize",
-                            style = BudgiType.BodyStrong,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "Saves rule for future visits",
-                            style = BudgiType.Caption,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)
-                ) {
+                GlassAccentDot(color = predictedSpec.primaryColor, size = 8.dp)
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "${validIndex + 1}/${unreviewedTransactions.size}",
-                        style = BudgiType.CaptionNumeric,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(BudgiRadius.Small))
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
-                            .padding(horizontal = BudgiSpace.XS, vertical = BudgiSpace.Micro),
+                        text = "Quick categorize",
+                        style = BudgiType.BodyStrong,
+                        color = MaterialTheme.colorScheme.onBackground,
                         maxLines = 1,
-                        softWrap = false
+                        overflow = TextOverflow.Ellipsis
                     )
+                    Text(
+                        text = "Tap once to teach future alerts",
+                        style = BudgiType.Caption,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
 
-                    if (unreviewedTransactions.size > 1) {
-                        IconButton(
-                            onClick = {
-                                if (currentIndex > 0) currentIndex-- else currentIndex = unreviewedTransactions.size - 1
-                            },
-                            modifier = Modifier.size(26.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ChevronLeft,
-                                contentDescription = "Previous",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                        IconButton(
-                            onClick = {
-                                if (currentIndex < unreviewedTransactions.size - 1) currentIndex++ else currentIndex = 0
-                            },
-                            modifier = Modifier.size(26.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ChevronRight,
-                                contentDescription = "Next",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = "${validIndex + 1}/${unreviewedTransactions.size}",
+                    style = BudgiType.CaptionNumeric,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier
+                        .liquidGlass(
+                            tier = GlassTier.Recessed,
+                            shape = RoundedCornerShape(BudgiRadius.Pill),
+                            shadowEnabled = false
+                        )
+                        .padding(horizontal = BudgiSpace.XS, vertical = 2.dp),
+                    maxLines = 1,
+                    softWrap = false
+                )
 
+                if (unreviewedTransactions.size > 1) {
                     IconButton(
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            val idToDismiss = currentTx.clientId?.ifEmpty { currentTx.id } ?: currentTx.id
-                            onDismissReview(idToDismiss)
+                            currentIndex = if (currentIndex > 0) currentIndex - 1 else unreviewedTransactions.size - 1
                         },
                         modifier = Modifier.size(26.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Dismiss",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                            modifier = Modifier.size(15.dp)
+                            imageVector = Icons.Default.ChevronLeft,
+                            contentDescription = "Previous",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            currentIndex = if (currentIndex < unreviewedTransactions.size - 1) currentIndex + 1 else 0
+                        },
+                        modifier = Modifier.size(26.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ChevronRight,
+                            contentDescription = "Next",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
-            }
 
-            // Current Transaction Details Card Plate
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (isDark) Color(0xFF161922) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
-                    .border(0.8.dp, if (isDark) Color(0xFF222632) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
-                    .padding(11.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                IconButton(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        val idToDismiss = currentTx.clientId?.ifEmpty { currentTx.id } ?: currentTx.id
+                        onDismissReview(idToDismiss)
+                    },
+                    modifier = Modifier.size(26.dp)
                 ) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        if (isEditingName) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                OutlinedTextField(
-                                    value = customAlias,
-                                    onValueChange = { customAlias = it },
-                                    singleLine = true,
-                                    textStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(44.dp)
-                                )
-                                IconButton(
-                                    onClick = { isEditingName = false },
-                                    modifier = Modifier.size(26.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Check,
-                                        contentDescription = "Done",
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(15.dp)
-                                    )
-                                }
-                            }
-                        } else {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(
-                                    text = customAlias.ifBlank { friendlyName },
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Icon(
-                                    imageVector = Icons.Outlined.Edit,
-                                    contentDescription = "Nickname vendor",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                    modifier = Modifier
-                                        .size(13.dp)
-                                        .clickable { isEditingName = true }
-                                )
-                            }
-                        }
-
-                        val timeText = remember(currentTx.date, currentTx.timestamp) {
-                            com.app.utils.DateUtils.formatDisplayTime(currentTx.date, currentTx.timestamp)
-                        }
-                        val subtitleTag = buildString {
-                            if (!currentTx.upiId.isNullOrBlank()) {
-                                append(currentTx.upiId)
-                                append(" • ")
-                            } else if (!currentTx.accountLast4.isNullOrBlank()) {
-                                append("...${currentTx.accountLast4} • ")
-                            }
-                            append(timeText)
-                        }
-                        Text(
-                            text = subtitleTag,
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    Text(
-                        text = "-$currencySymbol${"%,.0f".format(currentTx.amount)}",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = if (isDark) Color.White else MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(start = 10.dp),
-                        maxLines = 1,
-                        softWrap = false
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Dismiss",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(15.dp)
                     )
                 }
             }
+        }
 
-            // ── Primary 1-Click Smart Confirmation Button (BudGi Theme) ──
-            Button(
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    val txId = currentTx.clientId?.ifEmpty { currentTx.id } ?: currentTx.id
-                    val finalAlias = customAlias.trim().ifBlank { friendlyName }
-                    onReviewTransaction(txId, predictedCategory, finalAlias)
-                    confirmedMessage = "✓ Learned: Future payments to $finalAlias auto-categorize as $predictedCategory"
-                    if (currentIndex >= unreviewedTransactions.size - 1) {
-                        currentIndex = 0
-                    }
-                },
-                shape = RoundedCornerShape(10.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                ),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(40.dp)
+        // ── Recessed Transaction Context Plate with Living 3D Medallion ──
+        val isIncome = currentTx.type.equals("income", ignoreCase = true)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .liquidGlass(
+                    tier = GlassTier.Recessed,
+                    shape = RoundedCornerShape(BudgiRadius.Medium),
+                    shadowEnabled = false
+                )
+                .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.XS + 2.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS + 2.dp),
+                modifier = Modifier.weight(1f)
             ) {
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = null,
-                    modifier = Modifier.size(15.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = "Confirm $predictedCategory (1-Click)",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    softWrap = false
-                )
-            }
-
-            // ── Indian Market Quick Alternative Chips ──
-            val quickIndianCategories = remember {
-                listOf(
-                    Pair("🥦 Mandi", "Vegetables & Mandi"),
-                    Pair("🥛 Dairy", "Dairy & Milk"),
-                    Pair("☕ Food", "Food & Dining"),
-                    Pair("🛺 Travel", "Transport"),
-                    Pair("🛒 Grocery", "Groceries"),
-                    Pair("✂️ Salon", "Personal Care & Salon"),
-                    Pair("⚡ Bills", "Utilities & Bills")
-                )
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(
-                    text = "OR CHOOSE ALTERNATIVE",
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, letterSpacing = 0.6.sp),
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                CategoryBadge3D(
+                    category = predictedCategory,
+                    size = 42.dp,
+                    iconSize = 20.dp,
+                    animateChanges = true,
+                    showShadow = false
                 )
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
-                    quickIndianCategories.take(4).forEach { (label, category) ->
-                        val txId = currentTx.clientId?.ifEmpty { currentTx.id } ?: currentTx.id
-                        val finalAlias = customAlias.trim().ifBlank { friendlyName }
-
-                        Surface(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onReviewTransaction(txId, category, finalAlias)
-                                confirmedMessage = "✓ Learned: $finalAlias categorized as $category"
-                                if (currentIndex >= unreviewedTransactions.size - 1) {
-                                    currentIndex = 0
-                                }
-                            },
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (isDark) Color(0xFF1B1E26) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                            border = androidx.compose.foundation.BorderStroke(
-                                0.8.dp,
-                                if (isDark) Color(0xFF282D3C) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                            ),
-                            modifier = Modifier.weight(1f)
+                    if (isEditingName) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            androidx.compose.foundation.text.BasicTextField(
+                                value = customAlias,
+                                onValueChange = { customAlias = it },
+                                singleLine = true,
+                                textStyle = BudgiType.BodyStrong.copy(color = MaterialTheme.colorScheme.onBackground),
+                                modifier = Modifier.weight(1f)
+                            )
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = "Save name",
+                                tint = AmbientPalette.EmeraldGrowth,
+                                modifier = Modifier
+                                    .size(18.dp)
+                                    .clickable { isEditingName = false }
+                            )
+                        }
+                    } else {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (isDark) Color.White else MaterialTheme.colorScheme.onSurface,
-                                textAlign = TextAlign.Center,
+                                text = customAlias.ifBlank { friendlyName },
+                                style = BudgiType.BodyStrong,
+                                color = MaterialTheme.colorScheme.onBackground,
                                 maxLines = 1,
-                                softWrap = false,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(vertical = 6.dp, horizontal = 2.dp)
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            Icon(
+                                imageVector = Icons.Outlined.Edit,
+                                contentDescription = "Rename merchant",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .size(13.dp)
+                                    .clickable { isEditingName = true }
                             )
                         }
                     }
 
-                    // More Categories Chip
-                    Surface(
-                        onClick = {
-                            showCategoryPicker = true
-                        },
-                        shape = RoundedCornerShape(8.dp),
-                        color = if (isDark) Color(0xFF1B1E26) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                        border = androidx.compose.foundation.BorderStroke(
-                            0.8.dp,
-                            if (isDark) Color(0xFF282D3C) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                        ),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(
-                            text = "+ More",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            softWrap = false,
-                            modifier = Modifier.padding(vertical = 6.dp, horizontal = 2.dp)
-                        )
+                    val timeText = remember(currentTx.date, currentTx.timestamp) {
+                        com.app.utils.DateUtils.formatDisplayTime(currentTx.date, currentTx.timestamp)
                     }
+                    val subtitleTag = buildString {
+                        if (!currentTx.upiId.isNullOrBlank()) {
+                            append(currentTx.upiId)
+                            append(" · ")
+                        } else if (!currentTx.accountLast4.isNullOrBlank()) {
+                            append("••${currentTx.accountLast4} · ")
+                        }
+                        append(timeText)
+                    }
+                    Text(
+                        text = subtitleTag,
+                        style = BudgiType.Caption,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
 
-            // Confirmation banner with smooth breathing feedback
-            AnimatedVisibility(
-                visible = confirmedMessage != null,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = Color(0xFF10B981).copy(alpha = 0.12f),
-                    border = androidx.compose.foundation.BorderStroke(0.6.dp, Color(0xFF10B981).copy(alpha = 0.35f)),
-                    modifier = Modifier.fillMaxWidth()
+            Text(
+                text = "${if (isIncome) "+" else "-"}$currencySymbol${"%,.0f".format(currentTx.amount)}",
+                style = BudgiType.TitleNumeric,
+                color = if (isIncome) AmbientPalette.EmeraldGrowth else MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(start = BudgiSpace.XS),
+                maxLines = 1,
+                softWrap = false
+            )
+        }
+
+        // ── Primary Monochrome 1-Click Smart Confirmation Pill ──
+        Button(
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                val txId = currentTx.clientId?.ifEmpty { currentTx.id } ?: currentTx.id
+                val finalAlias = customAlias.trim().ifBlank { friendlyName }
+                onReviewTransaction(txId, predictedCategory, finalAlias)
+                confirmedMessage = "Saved · $finalAlias tagged $predictedCategory"
+                if (currentIndex >= unreviewedTransactions.size - 1) currentIndex = 0
+            },
+            shape = RoundedCornerShape(BudgiRadius.Pill),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = primaryBtnBg,
+                contentColor = primaryBtnFg
+            ),
+            elevation = ButtonDefaults.buttonElevation(0.dp),
+            contentPadding = PaddingValues(horizontal = BudgiSpace.SM, vertical = 0.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(44.dp)
+        ) {
+            Icon(imageVector = Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = "Confirm as $predictedCategory",
+                style = BudgiType.BodyStrong,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        // ── Smart Contextual 3D Alternative Chips ──
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
+        ) {
+            alternativeCategories.forEach { category ->
+                val txId = currentTx.clientId?.ifEmpty { currentTx.id } ?: currentTx.id
+                val finalAlias = customAlias.trim().ifBlank { friendlyName }
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .liquidGlass(
+                            tier = GlassTier.Base,
+                            shape = RoundedCornerShape(BudgiRadius.Pill),
+                            shadowEnabled = false
+                        )
+                        .bouncyClick(scaleDown = 0.95f) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onReviewTransaction(txId, category, finalAlias)
+                            confirmedMessage = "Saved · $finalAlias tagged $category"
+                            if (currentIndex >= unreviewedTransactions.size - 1) currentIndex = 0
+                        }
+                        .padding(horizontal = 6.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
                 ) {
+                    CategoryBadge3D(
+                        category = category,
+                        size = 18.dp,
+                        iconSize = 10.dp,
+                        shape = CircleShape,
+                        showShadow = false
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = confirmedMessage ?: "",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = Color(0xFF34D399),
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                        text = shortCategoryChipLabel(category),
+                        style = BudgiType.CaptionStrong,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
+            }
+
+            Row(
+                modifier = Modifier
+                    .liquidGlass(
+                        tier = GlassTier.Recessed,
+                        shape = RoundedCornerShape(BudgiRadius.Pill),
+                        shadowEnabled = false
+                    )
+                    .bouncyClick(scaleDown = 0.95f) { showCategoryPicker = true }
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = "More",
+                    style = BudgiType.CaptionStrong,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+        }
+
+        // ── Animated Confirmation Feedback ──
+        AnimatedVisibility(
+            visible = confirmedMessage != null,
+            enter = fadeIn(tween(180)) + expandVertically(),
+            exit = fadeOut(tween(140)) + shrinkVertically()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .liquidGlass(
+                        tier = GlassTier.Recessed,
+                        shape = RoundedCornerShape(BudgiRadius.Small),
+                        accentTint = AmbientPalette.EmeraldGrowth,
+                        shadowEnabled = false
+                    )
+                    .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.XS),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.CheckCircle,
+                    contentDescription = null,
+                    tint = AmbientPalette.EmeraldGrowth,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = confirmedMessage ?: "",
+                    style = BudgiType.CaptionStrong,
+                    color = AmbientPalette.EmeraldGrowth,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }

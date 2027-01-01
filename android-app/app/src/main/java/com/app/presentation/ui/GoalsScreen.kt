@@ -746,13 +746,14 @@ private fun GoalItemCard(
                         )
                     }
 
+                    val isDarkTheme = LocalIsDarkTheme.current
                     Button(
                         onClick = onAddSavings,
                         enabled = !isDepositing,
                         shape = RoundedCornerShape(BudgiRadius.Pill),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
+                            containerColor = if (isDarkTheme) DarkColors.TextPrimary else LightColors.TextPrimary,
+                            contentColor = if (isDarkTheme) DarkColors.BgBase else Color.White
                         ),
                         contentPadding = PaddingValues(horizontal = BudgiSpace.SM, vertical = 0.dp),
                         modifier = Modifier.height(34.dp),
@@ -760,7 +761,7 @@ private fun GoalItemCard(
                     ) {
                         if (isDepositing) {
                             CircularProgressIndicator(
-                                color = MaterialTheme.colorScheme.onPrimary,
+                                color = if (isDarkTheme) DarkColors.BgBase else Color.White,
                                 strokeWidth = 2.dp,
                                 modifier = Modifier.size(14.dp)
                             )
@@ -909,15 +910,13 @@ private fun CreateGoalDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)
     ) {
         BudgiAmbientCanvas(preset = AmbientPreset.Goals) {
-            ConfigureFullScreenDialogWindow()
-            val safeBottom = safeDialogBottomPadding(minimum = 28.dp)
+            ConfigureFullScreenDialogWindow(edgeToEdge = false)
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .statusBarsPadding()
                     .imePadding()
                     .padding(horizontal = BudgiSpace.MD)
                     .verticalScroll(rememberScrollState()),
@@ -1145,7 +1144,7 @@ private fun CreateGoalDialog(
                         }
                     }
                 )
-                Spacer(modifier = Modifier.height(safeBottom))
+                Spacer(modifier = Modifier.height(BudgiSpace.MD))
             }
         }
     }
@@ -1236,18 +1235,20 @@ private fun AddSavingsDialog(
             }
         },
         confirmButton = {
+            val isDarkTheme = LocalIsDarkTheme.current
             Button(
                 onClick = { onAdd(parsedAmt) },
                 enabled = parsedAmt > 0.0 && !isSubmitting,
                 shape = RoundedCornerShape(BudgiRadius.Pill),
+                elevation = ButtonDefaults.buttonElevation(0.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = if (isDarkTheme) DarkColors.TextPrimary else LightColors.TextPrimary,
+                    contentColor = if (isDarkTheme) DarkColors.BgBase else Color.White
                 )
             ) {
                 if (isSubmitting) {
                     CircularProgressIndicator(
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = if (isDarkTheme) DarkColors.BgBase else Color.White,
                         strokeWidth = 2.dp,
                         modifier = Modifier.size(16.dp)
                     )

@@ -139,15 +139,17 @@ fun AppUpdateDialog(
                         Spacer(modifier = Modifier.height(24.dp))
 
                         // Action Buttons
+                        val isDarkTheme = LocalIsDarkTheme.current
                         Button(
                             onClick = { onUpdateClick(info.apkUrl) },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(50.dp),
-                            shape = RoundedCornerShape(16.dp),
+                                .height(BudgiSpace.Bar),
+                            shape = RoundedCornerShape(BudgiRadius.Pill),
+                            elevation = ButtonDefaults.buttonElevation(0.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary
+                                containerColor = if (isDarkTheme) DarkColors.TextPrimary else LightColors.TextPrimary,
+                                contentColor = if (isDarkTheme) DarkColors.BgBase else Color.White
                             )
                         ) {
                             Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))

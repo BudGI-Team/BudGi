@@ -1244,14 +1244,13 @@ fun TransactionsScreen(
     if (isProcessingFile) {
         androidx.compose.ui.window.Dialog(onDismissRequest = {}) {
             Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = if (isDark) Color(0xFF13161C) else MaterialTheme.colorScheme.surface,
-                border = androidx.compose.foundation.BorderStroke(
-                    0.8.dp,
-                    if (isDark) Color(0xFF282D3C) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                ),
-                modifier = Modifier.padding(16.dp)
+                shape = RoundedCornerShape(BudgiRadius.Large),
+                color = glassModalColor(),
+                tonalElevation = 0.dp,
+                border = glassBorderStroke(GlassTier.Elevated),
+                modifier = Modifier.padding(BudgiSpace.SM)
             ) {
+                ApplyModalWindowBlur()
                 Row(
                     modifier = Modifier.padding(20.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1360,16 +1359,14 @@ fun AddTransactionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
+            decorFitsSystemWindows = true
         )
     ) {
         BudgiAmbientCanvas(preset = AmbientPreset.Transactions) {
-            ConfigureFullScreenDialogWindow()
-            val safeBottom = safeDialogBottomPadding(minimum = 28.dp)
+            ConfigureFullScreenDialogWindow(edgeToEdge = false)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .statusBarsPadding()
                     .imePadding()
             ) {
                 val scrollState = rememberScrollState()
@@ -1975,7 +1972,7 @@ fun AddTransactionDialog(
                         }
                 )
 
-                Spacer(modifier = Modifier.height(safeBottom))
+                Spacer(modifier = Modifier.height(BudgiSpace.MD))
             }
         }
         }
@@ -2123,8 +2120,11 @@ private fun TransactionActionOptionItem(
             Box(
                 modifier = Modifier
                     .size(42.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (isDark) Color(0xFF222632) else MaterialTheme.colorScheme.surfaceVariant),
+                    .liquidGlass(
+                        tier = GlassTier.Recessed,
+                        shape = RoundedCornerShape(BudgiRadius.Small),
+                        shadowEnabled = false
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(

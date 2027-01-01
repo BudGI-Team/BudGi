@@ -1545,9 +1545,9 @@ fun BudgiInteractiveSpendingRingCard(
                                 },
                                 shape = RoundedCornerShape(8.dp),
                                 color = if (isFocused) {
-                                    catColor.copy(alpha = if (isDark) 0.15f else 0.10f)
+                                    catColor.copy(alpha = if (isDark) 0.16f else 0.11f)
                                 } else {
-                                    if (isDark) Color(0xFF161922) else Color(0xFFF8FAFC)
+                                    glassFillColor(GlassTier.Recessed)
                                 },
                                 border = androidx.compose.foundation.BorderStroke(
                                     0.8.dp,

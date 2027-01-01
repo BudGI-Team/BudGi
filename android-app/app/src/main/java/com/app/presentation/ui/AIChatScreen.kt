@@ -1214,18 +1214,24 @@ fun CopilotActionCard(
 
 @Composable
 fun MarkdownText(text: String, textColor: Color) {
+    // Collapse excess blank lines & trim leading/trailing clutter for crisp 7 C's readability
+    val cleanedLines = remember(text) {
+        text.replace(Regex("\n{3,}"), "\n\n")
+            .trim()
+            .split("\n")
+            .map { it.trimEnd() }
+    }
     val annotatedString = buildAnnotatedString {
-        val lines = text.split("\n")
-        for (i in lines.indices) {
-            val line = lines[i]
+        for (i in cleanedLines.indices) {
+            val line = cleanedLines[i].trimStart()
             when {
                 line.startsWith("# ") -> {
-                    withStyle(style = SpanStyle(fontWeight = FontWeight.Bold, fontSize = 20.sp, color = textColor)) {
+                    withStyle(style = SpanStyle(fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = textColor)) {
                         append(line.substring(2))
                     }
                 }
                 line.startsWith("## ") -> {
-                    withStyle(style = SpanStyle(fontWeight = FontWeight.Bold, fontSize = 18.sp, color = textColor)) {
+                    withStyle(style = SpanStyle(fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = textColor)) {
                         append(line.substring(3))
                     }
                 }
@@ -1240,15 +1246,16 @@ fun MarkdownText(text: String, textColor: Color) {
                     }
                     appendMarkdownLine(line.substring(2), textColor)
                 }
+                line.isBlank() -> Unit
                 else -> appendMarkdownLine(line, textColor)
             }
-            if (i < lines.size - 1) append("\n")
+            if (i < cleanedLines.lastIndex) append("\n")
         }
     }
     Text(
         text = annotatedString,
         color = textColor,
-        style = BudgiType.Body.copy(lineHeight = 22.sp)
+        style = BudgiType.Body.copy(lineHeight = 20.sp)
     )
 }
 
