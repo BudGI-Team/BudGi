@@ -12,7 +12,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -47,10 +46,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * BudGi Architectural Splash Screen — inspired by District & Uber launch restraint.
- * Crisp monochrome stage, single precision aperture frame lock around the brand mark,
- * baseline-masked geometric wordmark reveal, razor hairline rule, and seamless spatial dissolve.
- * Zero neon halos, zero spinning rings, zero AI-generic glow orbs.
+ * BudGi Minimal Architectural Splash Screen — pure brand logo, wordmark, hairline rule, and tagline.
+ * Unhurried ~2.8s District/Uber-grade launch choreography with zero footer clutter.
  */
 @Composable
 fun AnimatedSplashScreen(onSplashComplete: () -> Unit) {
@@ -60,17 +57,16 @@ fun AnimatedSplashScreen(onSplashComplete: () -> Unit) {
 
     val stageBg = if (isDark) Color(0xFF07080A) else Color(0xFFF6F7F9)
     val ink = if (isDark) Color(0xFFF5F7FA) else Color(0xFF0B0D11)
-    val mutedInk = if (isDark) Color(0xFF8B93A1) else Color(0xFF5D6675)
-    val hairline = if (isDark) Color.White.copy(alpha = 0.20f) else Color.Black.copy(alpha = 0.14f)
+    val mutedInk = if (isDark) Color(0xFF939BA8) else Color(0xFF566070)
+    val hairline = if (isDark) Color.White.copy(alpha = 0.24f) else Color.Black.copy(alpha = 0.16f)
 
-    // Choreographed architectural motion drivers
     val frameProgress = remember { Animatable(if (reducedMotion) 1f else 0f) }
-    val markScale = remember { Animatable(if (reducedMotion) 1f else 0.86f) }
+    val markScale = remember { Animatable(if (reducedMotion) 1f else 0.82f) }
     val markAlpha = remember { Animatable(if (reducedMotion) 1f else 0f) }
     val wordmarkOffset = remember { Animatable(if (reducedMotion) 0f else 1f) }
     val ruleWidthFraction = remember { Animatable(if (reducedMotion) 1f else 0f) }
     val taglineAlpha = remember { Animatable(if (reducedMotion) 1f else 0f) }
-    val sheenProgress = remember { Animatable(if (reducedMotion) 1.5f else -0.4f) }
+    val sheenProgress = remember { Animatable(if (reducedMotion) 1.5f else -0.45f) }
     val exitAlpha = remember { Animatable(1f) }
     val exitScale = remember { Animatable(1f) }
 
@@ -78,41 +74,46 @@ fun AnimatedSplashScreen(onSplashComplete: () -> Unit) {
 
     LaunchedEffect(Unit) {
         if (reducedMotion) {
-            delay(480)
+            delay(850)
             onSplashComplete()
             return@LaunchedEffect
         }
 
-        // Phase 1: Aperture frame & mark settle in with precision spring lock
-        launch { frameProgress.animateTo(1f, tween(520, easing = crispOut)) }
-        launch { markAlpha.animateTo(1f, tween(340, easing = FastOutSlowInEasing)) }
+        // Phase 1: Aperture frame & logo lock into crisp center
+        launch { frameProgress.animateTo(1f, tween(680, easing = crispOut)) }
+        launch { markAlpha.animateTo(1f, tween(480, easing = FastOutSlowInEasing)) }
         launch {
             markScale.animateTo(
                 1f,
-                spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow)
+                spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessLow)
             )
         }
 
-        // Subtle satin diagonal sweep passes once across the dark stage
-        delay(120)
-        launch { sheenProgress.animateTo(1.4f, tween(900, easing = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f))) }
+        // Single soft satin diagonal sweep glides across the stage
+        delay(180)
+        launch {
+            sheenProgress.animateTo(
+                1.45f,
+                tween(1250, easing = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f))
+            )
+        }
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
 
-        // Phase 2: Baseline-masked wordmark slides cleanly upward into focus
-        delay(240)
-        launch { wordmarkOffset.animateTo(0f, tween(460, easing = crispOut)) }
+        // Phase 2: Baseline-masked geometric BudGi wordmark lifts cleanly into focus
+        delay(340)
+        launch { wordmarkOffset.animateTo(0f, tween(580, easing = crispOut)) }
 
-        // Phase 3: Hairline rule draws outward & quiet subtitle fades in
-        delay(220)
-        launch { ruleWidthFraction.animateTo(1f, tween(420, easing = crispOut)) }
-        launch { taglineAlpha.animateTo(1f, tween(360, easing = FastOutSlowInEasing)) }
+        // Phase 3: Hairline rule draws outward & simple tagline settles calmly
+        delay(280)
+        launch { ruleWidthFraction.animateTo(1f, tween(520, easing = crispOut)) }
+        launch { taglineAlpha.animateTo(1f, tween(480, easing = FastOutSlowInEasing)) }
 
-        // Hold briefly so the brand lands confidently
-        delay(620)
+        // Confident hold so the user feels the calm branding before entering
+        delay(1150)
 
-        // Phase 4: Spatial push-in dissolve into the active app surface
-        launch { exitScale.animateTo(1.035f, tween(320, easing = FastOutSlowInEasing)) }
-        exitAlpha.animateTo(0f, tween(300, easing = FastOutSlowInEasing))
+        // Phase 4: Spatial push-in dissolve into the active screen
+        launch { exitScale.animateTo(1.035f, tween(380, easing = FastOutSlowInEasing)) }
+        exitAlpha.animateTo(0f, tween(360, easing = FastOutSlowInEasing))
 
         onSplashComplete()
     }
@@ -128,17 +129,17 @@ fun AnimatedSplashScreen(onSplashComplete: () -> Unit) {
             },
         contentAlignment = Alignment.Center
     ) {
-        // Single subtle architectural satin light sweep across the stage
+        // Subtle architectural satin light sweep
         Canvas(modifier = Modifier.fillMaxSize()) {
             val s = sheenProgress.value
-            if (s in -0.35f..1.35f) {
+            if (s in -0.4f..1.4f) {
                 val cx = size.width * s
-                val band = size.width * 0.42f
+                val band = size.width * 0.44f
                 drawRect(
                     brush = Brush.linearGradient(
                         colors = listOf(
                             Color.Transparent,
-                            (if (isDark) Color.White else Color.Black).copy(alpha = if (isDark) 0.045f else 0.025f),
+                            (if (isDark) Color.White else Color.Black).copy(alpha = if (isDark) 0.05f else 0.028f),
                             Color.Transparent
                         ),
                         start = Offset(cx - band, 0f),
@@ -152,61 +153,56 @@ fun AnimatedSplashScreen(onSplashComplete: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Precision aperture mark lock-in
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
+            // Precision aperture mark frame
+            Box(
+                modifier = Modifier
+                    .size(80.dp)
+                    .graphicsLayer {
+                        alpha = markAlpha.value
+                        scaleX = markScale.value
+                        scaleY = markScale.value
+                    },
+                contentAlignment = Alignment.Center
             ) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val p = frameProgress.value
+                    val strokeW = 1.25.dp.toPx()
+                    val corner = 20.dp.toPx()
+                    val pad = strokeW / 2f
+                    val inset = (1f - p) * 12.dp.toPx()
+                    drawRoundRect(
+                        color = hairline.copy(alpha = hairline.alpha * p),
+                        topLeft = Offset(pad + inset, pad + inset),
+                        size = Size(
+                            (size.width - strokeW - inset * 2).coerceAtLeast(0f),
+                            (size.height - strokeW - inset * 2).coerceAtLeast(0f)
+                        ),
+                        cornerRadius = CornerRadius(corner, corner),
+                        style = Stroke(width = strokeW)
+                    )
+                }
+
                 Box(
                     modifier = Modifier
-                        .size(72.dp)
-                        .graphicsLayer {
-                            alpha = markAlpha.value
-                            scaleX = markScale.value
-                            scaleY = markScale.value
-                        },
+                        .size(60.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(if (isDark) Color(0xFF12151C) else Color.White),
                     contentAlignment = Alignment.Center
                 ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val p = frameProgress.value
-                        val strokeW = 1.2.dp.toPx()
-                        val corner = 18.dp.toPx()
-                        val pad = strokeW / 2f
-                        val inset = (1f - p) * 10.dp.toPx()
-                        drawRoundRect(
-                            color = hairline.copy(alpha = hairline.alpha * p),
-                            topLeft = Offset(pad + inset, pad + inset),
-                            size = Size(
-                                (size.width - strokeW - inset * 2).coerceAtLeast(0f),
-                                (size.height - strokeW - inset * 2).coerceAtLeast(0f)
-                            ),
-                            cornerRadius = CornerRadius(corner, corner),
-                            style = Stroke(width = strokeW)
-                        )
-                    }
-
-                    Box(
+                    Image(
+                        painter = painterResource(id = R.drawable.budgi_logo),
+                        contentDescription = "BudGi",
                         modifier = Modifier
-                            .size(54.dp)
+                            .fillMaxSize()
+                            .padding(2.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(if (isDark) Color(0xFF12151C) else Color.White),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.budgi_logo),
-                            contentDescription = "BudGi",
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(2.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                        )
-                    }
+                    )
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(26.dp))
 
-            // Baseline-masked architectural wordmark reveal (clean geometric sans, tight tracking)
+            // Baseline-masked geometric wordmark reveal
             Box(
                 modifier = Modifier
                     .clipToBounds()
@@ -216,11 +212,11 @@ fun AnimatedSplashScreen(onSplashComplete: () -> Unit) {
                 Text(
                     text = "BudGi",
                     color = ink,
-                    fontSize = 38.sp,
+                    fontSize = 42.sp,
                     fontWeight = FontWeight.SemiBold,
-                    letterSpacing = (-1.1).sp,
+                    letterSpacing = (-1.2).sp,
                     modifier = Modifier.graphicsLayer {
-                        translationY = wordmarkOffset.value * 56f
+                        translationY = wordmarkOffset.value * 60f
                         alpha = (1f - wordmarkOffset.value * 0.85f).coerceIn(0f, 1f)
                     }
                 )
@@ -228,40 +224,28 @@ fun AnimatedSplashScreen(onSplashComplete: () -> Unit) {
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Expanding razor hairline divider
+            // Razor hairline divider expanding cleanly outward
             Box(
                 modifier = Modifier
-                    .width((48f * ruleWidthFraction.value).dp)
+                    .width((52f * ruleWidthFraction.value).dp)
                     .height(1.dp)
                     .background(ink.copy(alpha = 0.28f))
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-            // Quiet human brand line
+            // Clean, simple tagline only (no bottom footer clutter)
             Text(
                 text = "Your money, in clarity.",
                 color = mutedInk,
-                fontSize = 13.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Normal,
-                letterSpacing = 0.3.sp,
+                letterSpacing = 0.2.sp,
                 modifier = Modifier.graphicsLayer {
                     alpha = taglineAlpha.value
                     translationY = (1f - taglineAlpha.value) * 10f
                 }
             )
         }
-
-        // Subtle anchored footer signature
-        Text(
-            text = "PRIVATE · REAL-TIME",
-            color = mutedInk.copy(alpha = 0.55f * taglineAlpha.value),
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
-            letterSpacing = 1.6.sp,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 44.dp)
-        )
     }
 }

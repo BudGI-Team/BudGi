@@ -114,16 +114,16 @@ const LATEST_APK_URL = `https://github.com/${GITHUB_REPO}/releases/latest/downlo
 const RELEASES_PAGE_URL = `https://github.com/${GITHUB_REPO}/releases`;
 
 const APP_UPDATE_INFO = {
-  latestVersionCode: 16,
-  latestVersionName: '1.4.5',
+  latestVersionCode: 17,
+  latestVersionName: '1.4.6',
   minSupportedVersionCode: 1,
   forceUpdate: false,
   maintenance: false,
   apkUrl: LATEST_APK_URL,
   apkChecksumSha256: null,
   releasesUrl: RELEASES_PAGE_URL,
-  releaseNotes: '• Unified Living Flow Motion Pipeline: Shared BudgiMotion physics across route-aware tab micro-lift crossfades, horizontal drill-in glides, dock pill transitions, and damped spring card settles\n• Architectural Splash Redesign: Minimal District/Uber-inspired monochrome launch with aperture frame lock-in, single diagonal satin sweep, baseline-masked BudGi wordmark, and seamless dissolve\n• Fixed Modal Save Pill Clipping & 12-Category Cap: Full-screen dialogs stay cleanly inside OS safe bounds above gesture and 3-button nav bars; Category modal starts with 12 items and a frosted Show More toggle\n• Smart Quick Categorize Card: Contextual ranking from merchant, UPI ID, description, and amount with living 3D medallions, zero emoji chips, monochrome 1-click confirmation, and animated feedback\n• Spaces & App-Wide Consistency: Removed duplicate Spaces buttons and fixed hero button sizing; unified remaining Goals, Banks, and Update buttons onto the monochrome pill style and replaced final flat dark surface colors with liquid glass\n• Concise Copilot 7 C’s Replies: Rewrote Copilot prompt and local confirmations around the 7 C’s (Clear, Concise, Concrete, Correct, Coherent, Complete, Courteous)',
-  publishedAt: '2027-01-01T08:30:03Z',
+  releaseNotes: '• Fixed Category & Full-Screen Modal Clipping + Keyboard Access: Live host/dialog decorView inset listener with SOFT_INPUT_ADJUST_RESIZE keeps headers and Save/Apply pills cleanly visible above nav bars and keyboards across Android 8–16\n• Refined Architectural Splash: Extended pacing (~2.8s), removed bottom footer text, pure aperture-framed logo, geometric wordmark, hairline divider, and tagline\n• App-Wide Liquid Physics: Added ProgressiveBlurEdge under dock and status bar, OriginAwareGlassMenu spring-scaled popups, elastic rubberBandScroll() with momentum projection, and snap-fling horizontal carousels\n• Partial Full-Bleed Hero & Equal Cards: Balanced 8dp hero inset above 16dp body cards on Home and Planner, equal-height Spaces templates and Copilot 2×2 starter cards\n• Enhanced iOS-Style Layered Glass: Added top-edge liquid crystal bead reflection and refined Fresnel dual-rim contrast across Base, Elevated, and Chrome tiers',
+  publishedAt: '2027-01-01T10:00:52Z',
 };
 
 const getAppConfig = asyncHandler(async (_req, res) => {

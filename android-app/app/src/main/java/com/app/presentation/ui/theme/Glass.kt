@@ -227,6 +227,26 @@ fun Modifier.liquidGlass(
                 )
             } else null
 
+            // Layer 4c: Delicate top-edge crystal liquid bead (authentic iOS layered glass refraction)
+            val topBeadBrush = if (tier == GlassTier.Elevated || tier == GlassTier.Chrome || tier == GlassTier.Base) {
+                val beadAlpha = when (tier) {
+                    GlassTier.Chrome -> if (palette.isDark) 0.42f else 0.92f
+                    GlassTier.Elevated -> if (palette.isDark) 0.36f else 0.88f
+                    else -> if (palette.isDark) 0.22f else 0.72f
+                }
+                Brush.horizontalGradient(
+                    colorStops = arrayOf(
+                        0.0f to Color.Transparent,
+                        0.16f to Color.White.copy(alpha = beadAlpha),
+                        0.52f to Color.White.copy(alpha = beadAlpha * 0.45f),
+                        0.88f to Color.Transparent,
+                        1.0f to Color.Transparent
+                    ),
+                    startX = 0f,
+                    endX = size.width
+                )
+            } else null
+
             val strokePx = effectiveBorderWidth.toPx()
             val innerStrokePx = (strokePx * 0.65f).coerceAtLeast(0.75f)
             val innerInset = strokePx * 1.18f
@@ -249,6 +269,18 @@ fun Modifier.liquidGlass(
                         drawRect(
                             brush = cachedFrostGrainBrush,
                             alpha = spec.grainAlpha
+                        )
+                    }
+                }
+
+                // Layer 4c: Top-edge liquid crystal bead reflection
+                if (topBeadBrush != null && size.width > 48f) {
+                    clipPath(outlinePath) {
+                        drawLine(
+                            brush = topBeadBrush,
+                            start = Offset(0f, strokePx * 0.75f),
+                            end = Offset(size.width, strokePx * 0.75f),
+                            strokeWidth = strokePx * 1.1f
                         )
                     }
                 }

@@ -230,6 +230,7 @@ fun GoalsScreen(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
+                        .rubberBandScroll()
                         .nestedScroll(nestedScrollConnection)
                         .padding(horizontal = BudgiSpace.SM),
                     verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM),
@@ -910,14 +911,15 @@ private fun CreateGoalDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
+        val safeInsets = rememberDialogSafeInsets()
         BudgiAmbientCanvas(preset = AmbientPreset.Goals) {
-            ConfigureFullScreenDialogWindow(edgeToEdge = false)
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .imePadding()
+                    .padding(top = safeInsets.top, bottom = safeInsets.bottom)
+                    .rubberBandScroll()
                     .padding(horizontal = BudgiSpace.MD)
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(BudgiSpace.MD)
@@ -1144,7 +1146,7 @@ private fun CreateGoalDialog(
                         }
                     }
                 )
-                Spacer(modifier = Modifier.height(BudgiSpace.MD))
+                Spacer(modifier = Modifier.height(if (safeInsets.isImeOpen) BudgiSpace.SM else BudgiSpace.MD))
             }
         }
     }

@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -354,6 +356,7 @@ fun SpaceDetailScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
+                    .rubberBandScroll()
                     .padding(horizontal = BudgiSpace.SM),
                 verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM),
                 contentPadding = PaddingValues(
@@ -1194,7 +1197,12 @@ fun SpaceDetailScreen(
                         }
                     },
                     text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
+                        ) {
                             OutlinedTextField(
                                 value = description,
                                 onValueChange = { description = it },
@@ -1400,7 +1408,12 @@ fun SpaceDetailScreen(
                         }
                     },
                     text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
+                        ) {
                             Text(
                                 text = "Log a direct payment between members to balance the ledger.",
                                 style = BudgiType.Body,

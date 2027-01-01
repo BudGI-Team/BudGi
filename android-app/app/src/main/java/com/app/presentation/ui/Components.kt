@@ -1830,20 +1830,15 @@ fun DateFilterSelector(
             )
         }
 
-        DropdownMenu(
+        OriginAwareGlassMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier = Modifier.background(glassFillColor(GlassTier.Chrome))
+            origin = androidx.compose.ui.graphics.TransformOrigin(1f, 0f)
         ) {
             DateFilter.entries.forEach { filter ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            filter.displayName,
-                            style = if (filter == currentFilter) BudgiType.BodyStrong else BudgiType.Body,
-                            color = if (filter == currentFilter) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground
-                        )
-                    },
+                OriginMenuItem(
+                    text = filter.displayName,
+                    selected = filter == currentFilter,
                     onClick = {
                         onFilterSelected(filter)
                         expanded = false

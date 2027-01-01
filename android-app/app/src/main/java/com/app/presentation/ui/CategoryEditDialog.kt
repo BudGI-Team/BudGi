@@ -143,15 +143,15 @@ fun CategoryEditDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = true
+            decorFitsSystemWindows = false
         )
     ) {
+        val safeInsets = rememberDialogSafeInsets()
         BudgiAmbientCanvas(preset = AmbientPreset.Transactions) {
-            ConfigureFullScreenDialogWindow(edgeToEdge = false)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .imePadding()
+                    .padding(top = safeInsets.top)
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     // ── Fixed Header Chrome ──
@@ -204,6 +204,7 @@ fun CategoryEditDialog(
                     Column(
                         modifier = Modifier
                             .weight(1f)
+                            .rubberBandScroll()
                             .verticalScroll(rememberScrollState())
                             .padding(horizontal = BudgiSpace.SM),
                         verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
@@ -815,7 +816,7 @@ fun CategoryEditDialog(
                         Spacer(modifier = Modifier.height(BudgiSpace.MD))
                     }
 
-                    // ── Grounded Bottom CTA Dock ──
+                    // ── Grounded Bottom CTA Dock (always visible above nav bar AND keyboard) ──
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -828,7 +829,7 @@ fun CategoryEditDialog(
                                 start = BudgiSpace.SM,
                                 end = BudgiSpace.SM,
                                 top = BudgiSpace.SM,
-                                bottom = BudgiSpace.MD
+                                bottom = safeInsets.bottom + if (safeInsets.isImeOpen) BudgiSpace.XS else BudgiSpace.SM
                             )
                     ) {
                         val canSubmit = selectedCategory.isNotBlank()

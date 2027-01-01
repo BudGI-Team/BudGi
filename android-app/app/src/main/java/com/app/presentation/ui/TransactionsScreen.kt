@@ -1128,7 +1128,9 @@ fun TransactionsScreen(
                 } else {
                     LazyColumn(
                         state = listState,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .rubberBandScroll(),
                         contentPadding = PaddingValues(
                             start = horizontalPadding,
                             end = horizontalPadding,
@@ -1359,15 +1361,15 @@ fun AddTransactionDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(
             usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = true
+            decorFitsSystemWindows = false
         )
     ) {
+        val safeInsets = rememberDialogSafeInsets()
         BudgiAmbientCanvas(preset = AmbientPreset.Transactions) {
-            ConfigureFullScreenDialogWindow(edgeToEdge = false)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .imePadding()
+                    .padding(top = safeInsets.top, bottom = safeInsets.bottom)
             ) {
                 val scrollState = rememberScrollState()
             Column(
@@ -1662,29 +1664,29 @@ fun AddTransactionDialog(
                             )
                         }
 
-                        DropdownMenu(
+                        OriginAwareGlassMenu(
                             expanded = categoryExpanded,
                             onDismissRequest = { categoryExpanded = false },
-                            modifier = Modifier.background(MaterialTheme.colorScheme.surface)
+                            origin = androidx.compose.ui.graphics.TransformOrigin(1f, 0f)
                         ) {
                             categories.forEach { cat ->
-                                DropdownMenuItem(
-                                    text = { Text(cat, fontWeight = FontWeight.Medium) },
+                                OriginMenuItem(
+                                    text = cat,
+                                    selected = cat == category,
                                     onClick = {
                                         category = cat
                                         categoryExpanded = false
                                     }
                                 )
                             }
-                            HorizontalDivider()
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        "+ Add Custom Category...",
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                },
+                            HorizontalDivider(
+                                color = LocalGlassColors.current.divider,
+                                modifier = Modifier.padding(vertical = BudgiSpace.Micro)
+                            )
+                            OriginMenuItem(
+                                text = "Add Custom Category",
+                                selected = false,
+                                accentColor = MaterialTheme.colorScheme.onBackground,
                                 onClick = {
                                     isCustomCategoryMode = true
                                     categoryExpanded = false
@@ -1795,14 +1797,15 @@ fun AddTransactionDialog(
                         )
                     }
 
-                    DropdownMenu(
+                    OriginAwareGlassMenu(
                         expanded = methodExpanded,
                         onDismissRequest = { methodExpanded = false },
-                        modifier = Modifier.background(MaterialTheme.colorScheme.surface)
+                        origin = androidx.compose.ui.graphics.TransformOrigin(1f, 0f)
                     ) {
                         paymentMethods.forEach { meth ->
-                            DropdownMenuItem(
-                                text = { Text(meth, fontWeight = FontWeight.Medium) },
+                            OriginMenuItem(
+                                text = meth,
+                                selected = meth == paymentMethod,
                                 onClick = {
                                     paymentMethod = meth
                                     methodExpanded = false

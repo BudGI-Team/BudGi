@@ -209,22 +209,24 @@ fun BudgetScreen(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .nestedScroll(nestedScrollConnection)
-                    .padding(horizontal = BudgiSpace.SM),
+                    .rubberBandScroll()
+                    .nestedScroll(nestedScrollConnection),
                 verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM),
                 contentPadding = PaddingValues(
                     top = BudgiSpace.XS,
                     bottom = BudgiSpace.DockClearance + BudgiSpace.Header + BudgiSpace.SM
                 )
             ) {
-                // ── Hero Monthly Plan Cockpit ──
+                // ── Partially Full-Bleed Hero Monthly Plan Cockpit (8dp inset vs 16dp body cards) ──
                 item {
-                    MonthlyPlanCockpitCard(
-                        totalBudget = state.totalBudget,
-                        totalSpent = state.totalSpent,
-                        daysRemaining = daysRemaining,
-                        totalDaysInMonth = currentMonth.lengthOfMonth()
-                    )
+                    Box(modifier = Modifier.padding(horizontal = BudgiSpace.XS)) {
+                        MonthlyPlanCockpitCard(
+                            totalBudget = state.totalBudget,
+                            totalSpent = state.totalSpent,
+                            daysRemaining = daysRemaining,
+                            totalDaysInMonth = currentMonth.lengthOfMonth()
+                        )
+                    }
                 }
 
                 // ── Segmented Tab Switcher ──
@@ -232,6 +234,7 @@ fun BudgetScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .padding(horizontal = BudgiSpace.SM)
                             .height(BudgiSpace.XXL)
                             .liquidGlass(
                                 tier = GlassTier.Recessed,
@@ -278,19 +281,21 @@ fun BudgetScreen(
                 // ── Autonomous Self-Healing Calibration Proposal ──
                 state.calibrationProposal?.let { proposal ->
                     item {
-                        SelfHealingBudgetCalibrationBanner(
-                            proposal = proposal,
-                            onApply = {
-                                viewModel.rebalanceBudgets(
-                                    proposal.fromCategory,
-                                    proposal.toCategory,
-                                    proposal.amount
-                                )
-                            },
-                            onDismiss = {
-                                viewModel.dismissCalibration(proposal)
-                            }
-                        )
+                        Box(modifier = Modifier.padding(horizontal = BudgiSpace.SM)) {
+                            SelfHealingBudgetCalibrationBanner(
+                                proposal = proposal,
+                                onApply = {
+                                    viewModel.rebalanceBudgets(
+                                        proposal.fromCategory,
+                                        proposal.toCategory,
+                                        proposal.amount
+                                    )
+                                },
+                                onDismiss = {
+                                    viewModel.dismissCalibration(proposal)
+                                }
+                            )
+                        }
                     }
                 }
 
@@ -301,7 +306,7 @@ fun BudgetScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = BudgiSpace.Micro),
+                                .padding(horizontal = BudgiSpace.SM + BudgiSpace.Micro),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -322,7 +327,9 @@ fun BudgetScreen(
                 // ── Category Budgets List ──
                 if (state.isLoading && state.budgets.isEmpty()) {
                     item {
-                        SkeletonList(count = 4)
+                        Box(modifier = Modifier.padding(horizontal = BudgiSpace.SM)) {
+                            SkeletonList(count = 4)
+                        }
                     }
                 } else if (state.budgets.isNotEmpty()) {
                     val displayBudgets = if (selectedTab == 1) {
@@ -331,25 +338,29 @@ fun BudgetScreen(
                         state.budgets.sortedBy { it.category.lowercase() }
                     }
                     items(displayBudgets, key = { it.id }) { budget ->
-                        CategoryBudgetCard(
-                            budget = budget,
-                            daysRemaining = daysRemaining,
-                            onEdit = {
-                                editingBudget = budget
-                                showBudgetDialog = true
-                            },
-                            onDelete = { viewModel.deleteBudget(budget.id) }
-                        )
+                        Box(modifier = Modifier.padding(horizontal = BudgiSpace.SM)) {
+                            CategoryBudgetCard(
+                                budget = budget,
+                                daysRemaining = daysRemaining,
+                                onEdit = {
+                                    editingBudget = budget
+                                    showBudgetDialog = true
+                                },
+                                onDelete = { viewModel.deleteBudget(budget.id) }
+                            )
+                        }
                     }
                 } else {
                     item {
-                        EmptyBudgetsCard(
-                            onAddClick = {
-                                editingBudget = null
-                                showBudgetDialog = true
-                            },
-                            onAutoCalibrateClick = { viewModel.autoCalibrateBudgets() }
-                        )
+                        Box(modifier = Modifier.padding(horizontal = BudgiSpace.SM)) {
+                            EmptyBudgetsCard(
+                                onAddClick = {
+                                    editingBudget = null
+                                    showBudgetDialog = true
+                                },
+                                onAutoCalibrateClick = { viewModel.autoCalibrateBudgets() }
+                            )
+                        }
                     }
                 }
             }
@@ -985,15 +996,15 @@ fun AddBudgetDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = true
+            decorFitsSystemWindows = false
         )
     ) {
+        val safeInsets = rememberDialogSafeInsets()
         BudgiAmbientCanvas(preset = AmbientPreset.Budget) {
-            ConfigureFullScreenDialogWindow(edgeToEdge = false)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .imePadding()
+                    .padding(top = safeInsets.top)
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     // ── Fixed Top Chrome ──
@@ -1419,20 +1430,15 @@ fun AddBudgetDialog(
                                     )
                                 }
 
-                                DropdownMenu(
+                                OriginAwareGlassMenu(
                                     expanded = periodExpanded,
                                     onDismissRequest = { periodExpanded = false },
-                                    modifier = Modifier.background(glassFillColor(GlassTier.Chrome))
+                                    origin = androidx.compose.ui.graphics.TransformOrigin(1f, 0f)
                                 ) {
                                     periods.forEach { period ->
-                                        DropdownMenuItem(
-                                            text = {
-                                                Text(
-                                                    text = period,
-                                                    style = BudgiType.BodyMedium,
-                                                    color = MaterialTheme.colorScheme.onBackground
-                                                )
-                                            },
+                                        OriginMenuItem(
+                                            text = period,
+                                            selected = period == selectedPeriod,
                                             onClick = {
                                                 selectedPeriod = period
                                                 periodExpanded = false
@@ -1446,7 +1452,7 @@ fun AddBudgetDialog(
                         Spacer(modifier = Modifier.height(BudgiSpace.MD))
                     }
 
-                    // ── Grounded Bottom CTA Dock ──
+                    // ── Grounded Bottom CTA Dock (always visible above nav bar AND keyboard) ──
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1459,7 +1465,7 @@ fun AddBudgetDialog(
                                 start = BudgiSpace.SM,
                                 end = BudgiSpace.SM,
                                 top = BudgiSpace.SM,
-                                bottom = BudgiSpace.MD
+                                bottom = safeInsets.bottom + if (safeInsets.isImeOpen) BudgiSpace.XS else BudgiSpace.SM
                             )
                     ) {
                         BudgiPrimaryPillButton(

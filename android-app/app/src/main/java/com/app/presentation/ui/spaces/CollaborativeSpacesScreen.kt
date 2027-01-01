@@ -17,7 +17,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -305,6 +308,7 @@ fun CollaborativeSpacesScreen(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(padding)
+                                .rubberBandScroll()
                                 .padding(horizontal = BudgiSpace.SM),
                             verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM),
                             contentPadding = PaddingValues(
@@ -668,14 +672,19 @@ private fun CapabilityChip(
 
 @Composable
 private fun TemplateCarousel(onTemplateClick: (SpaceTemplate) -> Unit) {
+    val rowState = rememberLazyListState()
+    val snapFling = rememberMomentumSnapFling(rowState)
     LazyRow(
+        state = rowState,
+        flingBehavior = snapFling,
         horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
     ) {
         items(SPACE_TEMPLATES) { template ->
             val spec = remember(template.typeId) { resolveSpaceTypeSpec(template.typeId) }
             Column(
                 modifier = Modifier
-                    .width(148.dp)
+                    .width(152.dp)
+                    .height(116.dp)
                     .liquidGlass(
                         tier = GlassTier.Base,
                         shape = RoundedCornerShape(BudgiRadius.Large),
@@ -683,7 +692,7 @@ private fun TemplateCarousel(onTemplateClick: (SpaceTemplate) -> Unit) {
                     )
                     .bouncyClick(scaleDown = 0.96f) { onTemplateClick(template) }
                     .padding(BudgiSpace.SM),
-                verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
                 SpaceTypeBadge3D(
                     spaceType = template.typeId,
@@ -1088,7 +1097,12 @@ fun CreateSpaceDialog(
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
+            ) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },

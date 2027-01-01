@@ -123,6 +123,7 @@ fun ReportsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .rubberBandScroll()
                 .padding(horizontal = BudgiSpace.SM),
             verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM),
             contentPadding = PaddingValues(top = BudgiSpace.XS, bottom = BudgiSpace.DockClearance)

@@ -288,7 +288,8 @@ fun AIChatScreen(
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .rubberBandScroll(),
                 state = listState,
                 verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM),
                 contentPadding = PaddingValues(
@@ -667,13 +668,16 @@ private fun CopilotWelcomeCanvas(
 
             COPILOT_PROMPT_CARDS.chunked(2).forEach { pair ->
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
                     horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
                 ) {
                     pair.forEach { card ->
                         Column(
                             modifier = Modifier
                                 .weight(1f)
+                                .fillMaxHeight()
                                 .liquidGlass(
                                     tier = GlassTier.Base,
                                     shape = RoundedCornerShape(BudgiRadius.Large),

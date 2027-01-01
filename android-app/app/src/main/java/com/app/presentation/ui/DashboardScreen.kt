@@ -317,15 +317,17 @@ fun DashboardScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .rubberBandScroll()
                     .verticalScroll(scrollState)
                     .statusBarsPadding()
-                    .padding(top = BudgiSpace.XS, start = contentPadding, end = contentPadding),
+                    .padding(top = BudgiSpace.XS),
                 verticalArrangement = Arrangement.spacedBy(BudgiSpace.MD)
             ) {
                 state.activeScamAlert?.let { alert ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .padding(horizontal = contentPadding)
                             .liquidGlass(
                                 tier = GlassTier.Elevated,
                                 shape = RoundedCornerShape(BudgiRadius.Medium),
@@ -449,38 +451,47 @@ fun DashboardScreen(
                         }
                     }
                 } else {
-                    // 1. Header + Physically Grounded Hero Bank Card
+                    // 1. Partially Full-Bleed Hero Bank Card (8dp optical inset vs 16dp body rhythm)
                     Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)) {
-                        HomeScreenTotalBalanceCard(
-                            state = state,
-                            unreadCount = unreadCount,
-                            onOpenDrawer = onOpenDrawer,
-                            onNavigateToNotifications = onNavigateToNotifications
-                        )
-                        // 2. Inline Quick Actions (eliminates competing double bottom floating bars)
-                        DashboardInlineQuickActionsRow(
-                            isSyncing = state.syncing,
-                            onSyncClick = {
-                                if (smsPermissionGranted) onReadSmsClicked() else onRequestPermission()
-                            },
-                            onSpacesClick = onNavigateToSpaces,
-                            onTransactionsClick = onNavigateToTransactions
-                        )
+                        Box(modifier = Modifier.padding(horizontal = BudgiSpace.XS)) {
+                            HomeScreenTotalBalanceCard(
+                                state = state,
+                                unreadCount = unreadCount,
+                                onOpenDrawer = onOpenDrawer,
+                                onNavigateToNotifications = onNavigateToNotifications
+                            )
+                        }
+                        // 2. Inline Quick Actions (16dp body rhythm)
+                        Box(modifier = Modifier.padding(horizontal = contentPadding)) {
+                            DashboardInlineQuickActionsRow(
+                                isSyncing = state.syncing,
+                                onSyncClick = {
+                                    if (smsPermissionGranted) onReadSmsClicked() else onRequestPermission()
+                                },
+                                onSpacesClick = onNavigateToSpaces,
+                                onTransactionsClick = onNavigateToTransactions
+                            )
+                        }
                     }
 
                     // 3. Conditional Triage Strip
                     if (unreviewedTransactions.isNotEmpty()) {
-                        MicroSpendCatchUpCard(
-                            unreviewedTransactions = unreviewedTransactions,
-                            onReviewTransaction = onReviewTransaction,
-                            onApplyCategoryRule = onApplyCategoryRule,
-                            onDismissReview = onDismissReview,
-                            currencySymbol = currencySymbol
-                        )
+                        Box(modifier = Modifier.padding(horizontal = contentPadding)) {
+                            MicroSpendCatchUpCard(
+                                unreviewedTransactions = unreviewedTransactions,
+                                onReviewTransaction = onReviewTransaction,
+                                onApplyCategoryRule = onApplyCategoryRule,
+                                onDismissReview = onDismissReview,
+                                currencySymbol = currencySymbol
+                            )
+                        }
                     }
 
                     // 4. Period Filter paired inline with the analytics it controls
-                    Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = contentPadding),
+                        verticalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
+                    ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -522,57 +533,69 @@ fun DashboardScreen(
                             }
                         } else 86
                     }
-                    BudgiMonthlyBudgetArcCard(
-                        spent = state.analyticsSummary.monthlySpending,
-                        total = state.analyticsSummary.totalBudget,
-                        spentToday = state.analyticsSummary.spentToday,
-                        safeToSpendDaily = state.analyticsSummary.safeToSpendDaily,
-                        dailyBurnRate = state.analyticsSummary.dailyBurnRate,
-                        currencySymbol = currencySymbol,
-                        onManageBudget = onNavigateToBudget
-                    )
-                    state.activeProposal?.let { proposal ->
-                        CopilotDashboardActionCard(
-                            proposal = proposal,
-                            onApply = onApplyProposal,
-                            onDiscuss = { onNavigateToAIChat() },
-                            onDismiss = onDismissProposal,
+                    Column(
+                        modifier = Modifier.padding(horizontal = contentPadding),
+                        verticalArrangement = Arrangement.spacedBy(BudgiSpace.MD)
+                    ) {
+                        BudgiMonthlyBudgetArcCard(
+                            spent = state.analyticsSummary.monthlySpending,
+                            total = state.analyticsSummary.totalBudget,
+                            spentToday = state.analyticsSummary.spentToday,
+                            safeToSpendDaily = state.analyticsSummary.safeToSpendDaily,
+                            dailyBurnRate = state.analyticsSummary.dailyBurnRate,
+                            currencySymbol = currencySymbol,
+                            onManageBudget = onNavigateToBudget
+                        )
+                        state.activeProposal?.let { proposal ->
+                            CopilotDashboardActionCard(
+                                proposal = proposal,
+                                onApply = onApplyProposal,
+                                onDiscuss = { onNavigateToAIChat() },
+                                onDismiss = onDismissProposal,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        AISmartInsightCard(
+                            insight = getInsightMessage(state.analyticsSummary, state.transactions),
+                            score = mobileHealthScore,
+                            onCopilotClick = onNavigateToAIChat,
                             modifier = Modifier.fillMaxWidth()
                         )
-                    }
-                    AISmartInsightCard(
-                        insight = getInsightMessage(state.analyticsSummary, state.transactions),
-                        score = mobileHealthScore,
-                        onCopilotClick = onNavigateToAIChat,
-                        modifier = Modifier.fillMaxWidth()
-                    )
 
-                    // 6. Recent Activity (clean 5-row grouped list)
-                    RecentActivitySection(state, onSeeAllTransactions)
+                        // 6. Recent Activity (clean 5-row grouped list)
+                        RecentActivitySection(state, onSeeAllTransactions)
 
-                    // 7. Secondary Discovery Shelf
-                    val upcomingSubs = remember(state.transactions) {
-                        extractSubscriptions(state.transactions)
-                    }
-                    SubscriptionsWidget(
-                        subscriptions = upcomingSubs,
-                        onSyncClick = {
-                            if (smsPermissionGranted) onReadSmsClicked() else onRequestPermission()
+                        // 7. Secondary Discovery Shelf
+                        val upcomingSubs = remember(state.transactions) {
+                            extractSubscriptions(state.transactions)
                         }
-                    )
+                        SubscriptionsWidget(
+                            subscriptions = upcomingSubs,
+                            onSyncClick = {
+                                if (smsPermissionGranted) onReadSmsClicked() else onRequestPermission()
+                            }
+                        )
 
-                    BudgiEcosystemCardsSection(
-                        onNavigateToAIChat = onNavigateToAIChat,
-                        onNavigateToSpaces = onNavigateToSpaces,
-                        onManageSmsSync = {
-                            if (smsPermissionGranted) onReadSmsClicked() else onRequestPermission()
-                        }
-                    )
+                        BudgiEcosystemCardsSection(
+                            onNavigateToAIChat = onNavigateToAIChat,
+                            onNavigateToSpaces = onNavigateToSpaces,
+                            onManageSmsSync = {
+                                if (smsPermissionGranted) onReadSmsClicked() else onRequestPermission()
+                            }
+                        )
+                    }
                 }
 
                 // Loading feedback is shown via the calm top frosted capsule & inline skeletons
                 Spacer(modifier = Modifier.height(BudgiSpace.DockClearance))
             }
+
+            // ── Top Progressive Blur Edge beneath status bar ──
+            ProgressiveBlurEdge(
+                isTop = true,
+                height = 52.dp,
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
 
             // ── Top Frosted Sync Capsule (Calm, 12.sp Caption, Zero Hype Copy) ──
             val isDark = LocalIsDarkTheme.current

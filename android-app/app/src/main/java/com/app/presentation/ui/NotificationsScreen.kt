@@ -343,6 +343,7 @@ fun NotificationsScreen(
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxSize()
+                            .rubberBandScroll()
                             .padding(horizontal = BudgiSpace.SM),
                         verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS),
                         contentPadding = PaddingValues(top = BudgiSpace.XS, bottom = BudgiSpace.XXL)

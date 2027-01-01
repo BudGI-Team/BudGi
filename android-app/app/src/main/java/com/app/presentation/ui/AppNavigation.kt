@@ -751,21 +751,10 @@ fun FinanceAppRoot(
                         modifier = Modifier.fillMaxWidth(),
                         contentAlignment = Alignment.BottomCenter
                     ) {
-                        // Subtle edge-dissolve veil so scrolled glass cards soften behind dock
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(128.dp)
-                                .background(
-                                    Brush.verticalGradient(
-                                        colorStops = arrayOf(
-                                            0.0f to Color.Transparent,
-                                            0.35f to scrimColor.copy(alpha = if (isDark) 0.40f else 0.45f),
-                                            0.72f to scrimColor.copy(alpha = if (isDark) 0.80f else 0.84f),
-                                            1.0f to scrimColor.copy(alpha = if (isDark) 0.94f else 0.96f)
-                                        )
-                                    )
-                                )
+                        // Progressive blur veil dissolving scrolled glass cards smoothly beneath the floating dock
+                        ProgressiveBlurEdge(
+                            isTop = false,
+                            height = 132.dp
                         )
 
                         // Frosted Layered Liquid Glass Floating Dock (strict 8pt: 64dp height, 32dp radius, 16dp inset)
