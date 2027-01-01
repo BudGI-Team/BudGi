@@ -182,9 +182,17 @@ export default function ResetPassword() {
                   ))}
                 </div>
 
-                <motion.button type="submit" className="auth-submit" disabled={loading} whileTap={{ scale: 0.98 }}>
+                <motion.button
+                  type="submit"
+                  className={`auth-submit ${loading ? 'is-btn-loading' : ''}`}
+                  disabled={loading}
+                  whileTap={{ scale: 0.98 }}
+                >
                   {loading ? (
-                    <span className="auth-spinner" />
+                    <span className="auth-btn-loader-wrap">
+                      <span className="ui-btn-spinner" />
+                      <span>Updating password…</span>
+                    </span>
                   ) : (
                     <>
                       <span>Reset password</span>

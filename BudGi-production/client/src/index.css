@@ -81,42 +81,35 @@
   --liquid-refraction: none;
   --liquid-speed: 0.25s;
 
-  /* Soft Multi-Layer Glass Shadow Edges */
+  /* Calm Swiss Monochrome Elevation + Crisp Hairline Rims */
   --shadow-card:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.04),
-    0 2px 6px rgba(0, 0, 0, 0.24),
-    0 14px 34px -8px rgba(0, 0, 0, 0.48);
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 1px 2px rgba(0, 0, 0, 0.36),
+    0 8px 24px -10px rgba(0, 0, 0, 0.50);
   --shadow-card-hover:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
-    0 8px 18px rgba(0, 0, 0, 0.30),
-    0 28px 54px -12px rgba(0, 0, 0, 0.60);
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    0 4px 12px rgba(0, 0, 0, 0.40),
+    0 16px 36px -12px rgba(0, 0, 0, 0.62);
   --glass-shadow-edge:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.36),
-    0 1px 2px rgba(0, 0, 0, 0.28),
-    0 14px 36px -10px rgba(0, 0, 0, 0.52);
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 1px 2px rgba(0, 0, 0, 0.34),
+    0 10px 28px -12px rgba(0, 0, 0, 0.52);
   --glass-shadow-edge-hover:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.40),
-    0 4px 12px rgba(0, 0, 0, 0.32),
-    0 26px 56px -14px rgba(0, 0, 0, 0.64),
-    0 0 0 1px rgba(255, 255, 255, 0.08);
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 4px 12px rgba(0, 0, 0, 0.38),
+    0 20px 44px -14px rgba(0, 0, 0, 0.64);
   --shadow-glass:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 8px 32px -4px rgba(0, 0, 0, 0.45),
-    0 2px 8px rgba(0, 0, 0, 0.28);
-  --shadow-sm: 0 2px 8px -2px rgba(0, 0, 0, 0.30);
-  --shadow-md: 0 8px 24px -6px rgba(0, 0, 0, 0.38), 0 2px 6px rgba(0, 0, 0, 0.20);
-  --shadow-lg: 0 16px 40px -10px rgba(0, 0, 0, 0.48), 0 4px 12px rgba(0, 0, 0, 0.24);
-  --shadow-xl: 0 28px 64px -16px rgba(0, 0, 0, 0.62), 0 8px 20px rgba(0, 0, 0, 0.28);
-  --shadow-accent: 0 8px 24px -6px rgba(56, 189, 248, 0.24);
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 8px 28px -8px rgba(0, 0, 0, 0.48);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.32);
+  --shadow-md: 0 6px 18px -6px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 12px 32px -10px rgba(0, 0, 0, 0.52);
+  --shadow-xl: 0 24px 56px -16px rgba(0, 0, 0, 0.68);
+  --shadow-accent: 0 6px 18px -8px rgba(0, 0, 0, 0.42);
 
-  /* Dual-Temperature Ambient Atmosphere (matches AmbientAtmosphere.kt) */
+  /* Quiet Matte Obsidian Canvas (Anti-AI — Zero loud glowing blobs) */
   --ambient-canvas:
-    radial-gradient(64% 48% at 12% 8%, rgba(2, 132, 199, 0.14) 0%, transparent 70%),
-    radial-gradient(56% 44% at 92% 86%, rgba(234, 88, 12, 0.07) 0%, transparent 72%);
+    radial-gradient(60% 42% at 50% 0%, rgba(255, 255, 255, 0.03) 0%, transparent 72%);
 
   /* Hero Scrims */
   --hero-scrim-top: rgba(8, 9, 12, 0.64);
@@ -209,41 +202,33 @@
   --liquid-refraction: none;
   --liquid-speed: 0.25s;
 
-  /* Soft Mineral Glass Shadow Edges */
+  /* Soft Mineral Paper Elevation + Hairline Edges */
   --shadow-card:
-    inset 0 1px 0 rgba(255, 255, 255, 0.96),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.04),
-    0 1px 2px rgba(15, 23, 42, 0.05),
-    0 12px 30px -8px rgba(15, 23, 42, 0.11);
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 6px 20px -10px rgba(15, 23, 42, 0.09);
   --shadow-card-hover:
-    inset 0 1px 0 rgba(255, 255, 255, 1),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.06),
-    0 6px 14px rgba(15, 23, 42, 0.07),
-    0 24px 48px -12px rgba(15, 23, 42, 0.16);
+    0 2px 6px rgba(15, 23, 42, 0.05),
+    0 14px 32px -12px rgba(15, 23, 42, 0.14);
   --glass-shadow-edge:
-    inset 0 1px 0 rgba(255, 255, 255, 0.98),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.06),
-    0 2px 4px rgba(15, 23, 42, 0.04),
-    0 14px 34px -10px rgba(15, 23, 42, 0.13);
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 8px 24px -12px rgba(15, 23, 42, 0.10);
   --glass-shadow-edge-hover:
     inset 0 1px 0 rgba(255, 255, 255, 1),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.08),
-    0 6px 16px rgba(15, 23, 42, 0.08),
-    0 26px 54px -14px rgba(15, 23, 42, 0.19);
+    0 4px 10px rgba(15, 23, 42, 0.06),
+    0 18px 38px -14px rgba(15, 23, 42, 0.15);
   --shadow-glass:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    0 8px 28px -4px rgba(15, 23, 42, 0.08),
-    0 2px 6px rgba(15, 23, 42, 0.04);
-  --shadow-sm: 0 2px 8px -2px rgba(15, 23, 42, 0.07);
-  --shadow-md: 0 8px 24px -6px rgba(15, 23, 42, 0.10), 0 2px 6px rgba(15, 23, 42, 0.04);
-  --shadow-lg: 0 16px 40px -10px rgba(15, 23, 42, 0.13), 0 4px 12px rgba(15, 23, 42, 0.05);
-  --shadow-xl: 0 28px 64px -16px rgba(15, 23, 42, 0.16), 0 8px 20px rgba(15, 23, 42, 0.06);
-  --shadow-accent: 0 8px 24px -6px rgba(2, 132, 199, 0.20);
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 6px 22px -6px rgba(15, 23, 42, 0.08);
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 6px 18px -6px rgba(15, 23, 42, 0.09);
+  --shadow-lg: 0 12px 32px -10px rgba(15, 23, 42, 0.12);
+  --shadow-xl: 0 24px 56px -16px rgba(15, 23, 42, 0.16);
+  --shadow-accent: 0 6px 18px -8px rgba(15, 23, 42, 0.14);
 
-  /* Daylight Ambient Atmosphere */
+  /* Clean Architectural Alabaster Canvas */
   --ambient-canvas:
-    radial-gradient(64% 48% at 12% 8%, rgba(2, 132, 199, 0.065) 0%, transparent 70%),
-    radial-gradient(56% 44% at 92% 86%, rgba(234, 88, 12, 0.032) 0%, transparent 72%);
+    radial-gradient(60% 42% at 50% 0%, rgba(255, 255, 255, 0.6) 0%, transparent 72%);
 
   /* Hero Scrims */
   --hero-scrim-top: rgba(236, 239, 245, 0.72);
@@ -348,7 +333,6 @@ body {
   font-weight: 400;
   background-color: var(--bg-base);
   background-image: var(--ambient-canvas);
-  background-attachment: fixed;
   color: var(--text-primary);
   line-height: 1.6;
   overflow-x: hidden;
@@ -548,28 +532,24 @@ textarea {
 }
 
 .gradient-text {
-  background: linear-gradient(180deg, #FFFFFF 0%, #CBD5E1 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: var(--text-secondary);
+  background: none;
+  -webkit-text-fill-color: currentColor;
 }
 [data-theme='light'] .gradient-text {
-  background: linear-gradient(180deg, #111827 0%, #4B5563 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: var(--text-secondary);
+  background: none;
+  -webkit-text-fill-color: currentColor;
 }
 .gradient-text-saffron {
-  background: linear-gradient(135deg, #7DD3FC 0%, #38BDF8 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: var(--accent-bright);
+  background: none;
+  -webkit-text-fill-color: currentColor;
 }
 [data-theme='light'] .gradient-text-saffron {
-  background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: var(--accent);
+  background: none;
+  -webkit-text-fill-color: currentColor;
 }
 
 /* ═══════════════════════════════════════════════════
@@ -804,21 +784,20 @@ textarea {
 .section-pill {
   display: inline-flex;
   align-items: center;
-  gap: var(--grid-xs);
-  padding: 8px 16px;
-  background: var(--glass-bg-lite);
-  backdrop-filter: blur(12px) saturate(150%);
-  -webkit-backdrop-filter: blur(12px) saturate(150%);
-  border: 1px solid var(--border-accent);
-  box-shadow: var(--glass-sheen);
-  border-radius: var(--radius-full);
+  gap: 8px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
-  color: var(--accent-bright);
-  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  margin-bottom: var(--grid-sm);
+  margin-bottom: 12px;
 }
 .section-heading {
   font-family: var(--font-display);

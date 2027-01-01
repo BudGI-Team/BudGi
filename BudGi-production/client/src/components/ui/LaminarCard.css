@@ -1,30 +1,31 @@
 /* ═══════════════════════════════════════════════════════════════════
-   LAMINAR CARD — Optical Refraction · Rubber Blend · Glass Shadow Edges
+   LAMINAR CARD — Restrained Matte Surface & Crisp Hairline Depth
+   Anti-AI precision: subtle specular sheen, zero neon glow rings.
    ═══════════════════════════════════════════════════════════════════ */
 
 .laminar-card {
   --lx: 50%;
   --ly: 0%;
   --lactive: 0;
+  --backdrop-op: 0.16;
   position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
-  border-radius: 24px;
-  background: var(--glass-bg);
-  backdrop-filter: blur(22px) saturate(170%);
-  -webkit-backdrop-filter: blur(22px) saturate(170%);
-  border: 1px solid var(--glass-border);
-  border-top-color: var(--glass-rim-top);
+  border-radius: 18px;
+  background: #101216;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: var(--glass-shadow-edge);
   overflow: hidden;
   isolation: isolate;
-  transform-style: preserve-3d;
-  will-change: transform;
   transition:
-    border-color 280ms var(--laminar-ease, cubic-bezier(0.22, 1, 0.36, 1)),
-    box-shadow 300ms var(--laminar-ease, cubic-bezier(0.22, 1, 0.36, 1)),
-    background 280ms ease;
+    border-color 240ms var(--laminar-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow 260ms var(--laminar-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    background 240ms ease;
+}
+[data-theme='light'] .laminar-card {
+  background: #FFFFFF;
+  border-color: rgba(11, 13, 18, 0.08);
 }
 
 .laminar-clickable {
@@ -34,96 +35,81 @@
 }
 
 .laminar-card:hover {
-  border-color: var(--border-strong);
-  border-top-color: rgba(255, 255, 255, 0.36);
+  border-color: rgba(255, 255, 255, 0.16);
   box-shadow: var(--glass-shadow-edge-hover);
 }
 [data-theme='light'] .laminar-card:hover {
-  border-top-color: rgba(255, 255, 255, 1);
+  border-color: rgba(11, 13, 18, 0.15);
 }
 
-/* Pointer-tracked liquid caustic refraction sheen */
+/* Optional subtle desaturated sculptural art layer */
+.laminar-backdrop-wrap {
+  position: absolute;
+  inset: -12px;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.laminar-backdrop-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: var(--backdrop-op);
+  filter: grayscale(70%) contrast(1.05);
+  transform: scale(1.06);
+  transition:
+    opacity 360ms var(--laminar-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    transform 520ms var(--laminar-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.laminar-card:hover .laminar-backdrop-img {
+  opacity: calc(var(--backdrop-op) + 0.08);
+  transform: scale(1.1);
+}
+[data-theme='light'] .laminar-backdrop-img {
+  filter: grayscale(85%) invert(0.94) brightness(1.05);
+}
+.laminar-backdrop-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(155deg, rgba(16, 18, 22, 0.86) 0%, rgba(16, 18, 22, 0.70) 100%);
+}
+[data-theme='light'] .laminar-backdrop-scrim {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.88) 0%, rgba(246, 247, 249, 0.78) 100%);
+}
+
+/* Whisper-subtle neutral pointer sheen */
 .laminar-refract {
   position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: 1;
-  opacity: calc(var(--lactive) * 0.92);
+  opacity: calc(var(--lactive) * 0.75);
   background: radial-gradient(
-    360px circle at var(--lx) var(--ly),
-    rgba(125, 211, 252, 0.14) 0%,
-    rgba(255, 255, 255, 0.04) 38%,
-    transparent 70%
+    320px circle at var(--lx) var(--ly),
+    rgba(255, 255, 255, 0.055) 0%,
+    transparent 65%
   );
-  mix-blend-mode: screen;
-  transition: opacity 280ms var(--laminar-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  transition: opacity 240ms ease;
 }
 [data-theme='light'] .laminar-refract {
-  mix-blend-mode: normal;
   background: radial-gradient(
-    360px circle at var(--lx) var(--ly),
-    rgba(255, 255, 255, 0.62) 0%,
-    rgba(56, 189, 248, 0.08) 40%,
-    transparent 72%
+    320px circle at var(--lx) var(--ly),
+    rgba(11, 13, 18, 0.025) 0%,
+    transparent 65%
   );
 }
 
-/* Top curved glass catchlight & bottom caustic lip */
+/* Clean 1px top catchlight hairline */
 .laminar-edge-lip {
   position: absolute;
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
   z-index: 2;
-  background:
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.12) 0%,
-      rgba(255, 255, 255, 0.02) 20%,
-      transparent 48%,
-      rgba(0, 0, 0, 0.06) 100%
-    );
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 [data-theme='light'] .laminar-edge-lip {
-  background:
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.72) 0%,
-      rgba(255, 255, 255, 0.16) 24%,
-      transparent 52%,
-      rgba(15, 23, 42, 0.03) 100%
-    );
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.96),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.05);
-}
-
-/* Semantic whisper-subtle accent rims (≤10% palette budget) */
-.laminar-accent-cyan:hover,
-.laminar-accent-cyan.is-active {
-  border-color: rgba(56, 189, 248, 0.42);
-  box-shadow:
-    var(--glass-shadow-edge-hover),
-    0 0 0 1px rgba(56, 189, 248, 0.14);
-}
-.laminar-accent-emerald .laminar-refract {
-  background: radial-gradient(
-    360px circle at var(--lx) var(--ly),
-    rgba(29, 191, 129, 0.14) 0%,
-    rgba(255, 255, 255, 0.03) 40%,
-    transparent 72%
-  );
-}
-.laminar-accent-amber .laminar-refract {
-  background: radial-gradient(
-    360px circle at var(--lx) var(--ly),
-    rgba(255, 159, 10, 0.13) 0%,
-    rgba(255, 255, 255, 0.03) 40%,
-    transparent 72%
-  );
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .laminar-content {

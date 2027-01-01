@@ -253,7 +253,7 @@ export default function AIChat() {
         <div className="ai-header-text desktop-only">
           <div className="ai-header-title">BudGi Copilot</div>
           <div className="ai-header-sub">
-            <span className="ai-status-green">●</span> Autonomous
+            <span className="ai-status-green">●</span> Ledger-grounded
           </div>
         </div>
         <div className="ai-header-text mobile-only">
@@ -261,7 +261,7 @@ export default function AIChat() {
             Copilot
           </div>
           <div className="ai-header-sub" style={{ fontSize: '10px' }}>
-            Autonomous
+            Ledger-grounded
           </div>
         </div>
         <div style={{ display: 'flex', gap: '8px' }}>

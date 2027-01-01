@@ -104,15 +104,15 @@ export default function ForgotPassword() {
 
                 <motion.button
                   type="submit"
-                  className={`auth-submit ${loading ? 'is-loading' : ''}`}
+                  className={`auth-submit ${loading ? 'is-loading is-btn-loading' : ''}`}
                   disabled={loading || !email}
                   whileTap={!loading && email ? { scale: 0.985 } : {}}
                 >
                   {loading ? (
-                    <div className="auth-btn-loader-wrap">
-                      <span className="auth-spinner-ring" />
-                      <span className="auth-btn-loader-text">Sending reset link...</span>
-                    </div>
+                    <span className="auth-btn-loader-wrap">
+                      <span className="ui-btn-spinner" />
+                      <span>Sending reset link…</span>
+                    </span>
                   ) : (
                     <>
                       <span>Send Reset Link</span>

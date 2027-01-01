@@ -165,10 +165,10 @@ export default function PhoneVerificationModal({ isOpen, onClose, preAuthToken, 
       >
         <motion.div
           className="phone-modal-container"
-          initial={{ opacity: 0, scale: 0.95, y: 16 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 12 }}
-          transition={{ type: 'spring', damping: 25, stiffness: 350 }}
+          initial={{ opacity: 0, scale: 0.94, y: 18, filter: 'blur(10px)' }}
+          animate={{ opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }}
+          exit={{ opacity: 0, scale: 0.95, y: 12, filter: 'blur(8px)' }}
+          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
         >
           {/* Header */}
           <div className="phone-modal-header">
@@ -215,18 +215,18 @@ export default function PhoneVerificationModal({ isOpen, onClose, preAuthToken, 
 
                 <button
                   type="submit"
-                  className={`phone-submit-btn ${isSending ? 'is-loading' : ''}`}
+                  className={`phone-submit-btn ${isSending ? 'is-loading is-btn-loading' : ''}`}
                   disabled={isSending || phone.length < 10}
                 >
                   {isSending ? (
-                    <div className="auth-btn-loader-wrap">
-                      <span className="auth-spinner-ring" />
-                      <span className="auth-btn-loader-text">Sending verification code...</span>
-                    </div>
+                    <span className="auth-btn-loader-wrap">
+                      <span className="ui-btn-spinner" />
+                      <span>Sending verification code…</span>
+                    </span>
                   ) : (
                     <>
                       <span>Send 6-Digit OTP</span>
-                      <ArrowRight size={18} />
+                      <ArrowRight size={16} />
                     </>
                   )}
                 </button>
@@ -259,19 +259,19 @@ export default function PhoneVerificationModal({ isOpen, onClose, preAuthToken, 
 
                 <button
                   type="button"
-                  className={`phone-submit-btn ${isVerifying ? 'is-loading' : ''}`}
+                  className={`phone-submit-btn ${isVerifying ? 'is-loading is-btn-loading' : ''}`}
                   onClick={() => submitOtp()}
                   disabled={isVerifying || digits.some((d) => !d)}
                 >
                   {isVerifying ? (
-                    <div className="auth-btn-loader-wrap">
-                      <span className="auth-spinner-ring" />
-                      <span className="auth-btn-loader-text">Verifying security code...</span>
-                    </div>
+                    <span className="auth-btn-loader-wrap">
+                      <span className="ui-btn-spinner" />
+                      <span>Verifying security code…</span>
+                    </span>
                   ) : (
                     <>
                       <span>Verify & Access Account</span>
-                      <ArrowRight size={18} />
+                      <ArrowRight size={16} />
                     </>
                   )}
                 </button>
@@ -286,8 +286,8 @@ export default function PhoneVerificationModal({ isOpen, onClose, preAuthToken, 
                     >
                       {isSending ? (
                         <>
-                          <span className="auth-resend-spinner" />
-                          <span>Resending...</span>
+                          <span className="ui-btn-spinner" />
+                          <span>Resending…</span>
                         </>
                       ) : (
                         'Resend Code'

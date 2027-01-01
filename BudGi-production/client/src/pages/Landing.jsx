@@ -4,12 +4,9 @@ import {
   AnimatePresence,
   useMotionValue,
   useSpring,
-  useScroll,
-  useTransform,
 } from 'framer-motion';
 import { useRef, useState, useEffect } from 'react';
 import {
-  Star,
   Sun,
   Moon,
   ArrowRight,
@@ -19,7 +16,6 @@ import {
   Check,
   Cpu,
   Zap,
-  Target,
   BarChart3,
   Globe,
   Mail,
@@ -37,10 +33,9 @@ import {
   Play,
   Wifi,
   RotateCcw,
-  Sparkles,
   Lock,
   Layers,
-  Heart,
+  Gauge,
 } from '../lib/icons';
 import BrandLogo from '../components/ui/BrandLogo';
 import Icon3D from '../components/ui/Icon3D';
@@ -49,9 +44,10 @@ import BudgiCardStack from '../components/ui/BudgiCardStack';
 import HowItWorksPipeline from '../components/ui/HowItWorksPipeline';
 import ModernFeatures from '../components/ui/ModernFeatures';
 import DownloadModal from '../components/ui/DownloadModal';
+import LedgerFlowCanvas from '../components/ui/LedgerFlowCanvas';
 import useStore from '../store/useStore';
 import budgiLogo from '../logo/budgi-logo-new.png';
-import heroSculpture from '../assets/hero-sculpture.jpg';
+import heroEditorialImg from '../assets/hero-editorial.jpg';
 import toast from 'react-hot-toast';
 import '../components/ui/PhoneMockup.css';
 import '../components/ui/DownloadModal.css';
@@ -172,8 +168,8 @@ const PLANS = [
     ],
     cta: 'Try Pro free',
     highlight: true,
-    variant: 'cyan',
-    icon: Sparkles,
+    variant: 'slate',
+    icon: Gauge,
   },
   {
     name: 'Elite',
@@ -191,30 +187,6 @@ const PLANS = [
     highlight: false,
     variant: 'emerald',
     icon: Layers,
-  },
-];
-
-const PRINCIPLES = [
-  {
-    icon: Target,
-    variant: 'cyan',
-    accent: 'cyan',
-    title: 'Built for real Indian spending',
-    desc: 'UPI splits, rent transfers, Swiggy spikes, and recurring SIPs — modeled natively so it never feels like a foreign spreadsheet.',
-  },
-  {
-    icon: Zap,
-    variant: 'amber',
-    accent: 'amber',
-    title: 'Speed without clutter',
-    desc: 'Every screen earns its pixels. Instant transitions, balanced cards, and crisp math you can read in two seconds flat.',
-  },
-  {
-    icon: ShieldCheck,
-    variant: 'emerald',
-    accent: 'emerald',
-    title: 'Privacy by architecture',
-    desc: 'Zero ad brokers, zero credit bureau syndication, zero data resale. Encrypted storage and full export ownership from day one.',
   },
 ];
 
@@ -309,24 +281,40 @@ const LEGAL_DOCS = {
 
 const FAQ_ITEMS = [
   {
+    num: '01',
+    tag: 'Security',
     q: 'Is my financial data safe?',
     a: 'Yes. BudGi uses encrypted storage, strict JWT authentication, and rate-limited endpoints. We never sell or share your data with third parties.',
   },
   {
+    num: '02',
+    tag: 'Banking',
     q: 'Do I need to connect my bank login?',
     a: 'No bank passwords or open-banking credentials required. Use automatic SMS parsing on Android, CSV imports, or quick manual logging on the web.',
   },
   {
+    num: '03',
+    tag: 'Copilot',
     q: 'How does BudGi Copilot stay accurate?',
     a: 'Copilot reads your verified double-entry account totals and active budget limits before answering — so every number comes straight from your real ledger.',
   },
   {
+    num: '04',
+    tag: 'Export',
     q: 'Can I export my ledger anytime?',
     a: 'Yes. Even the Free plan includes clean CSV export, and Pro/Elite unlock richer export formats and full portability.',
   },
   {
+    num: '05',
+    tag: 'Pricing',
     q: 'What happens if I hit the Free plan limit?',
     a: 'Your existing history stays completely safe and readable. You can upgrade anytime or archive older transactions to keep going.',
+  },
+  {
+    num: '06',
+    tag: 'Offline',
+    q: 'Does BudGi work offline on Android?',
+    a: 'Yes. SMS capture and local ledger browsing work completely offline and sync cleanly when your connection returns.',
   },
 ];
 
@@ -340,14 +328,6 @@ export default function Landing() {
   const [isScrolled, setIsScrolled] = useState(false);
 
   const heroRef = useRef(null);
-  const { scrollYProgress: heroScroll } = useScroll({
-    target: heroRef,
-    offset: ['start start', 'end start'],
-  });
-  const artY = useTransform(heroScroll, [0, 1], ['0%', '14%']);
-  const artScale = useTransform(heroScroll, [0, 1], [1.02, 1.09]);
-  const copyY = useTransform(heroScroll, [0, 1], [0, 36]);
-  const deckY = useTransform(heroScroll, [0, 1], [0, -28]);
 
   useEffect(() => {
     document.body.style.overflow = isMenuOpen ? 'hidden' : '';
@@ -524,79 +504,74 @@ export default function Landing() {
           )}
         </AnimatePresence>
 
-        {/* ════════ 1. FULL-BLEED UNIFIED ART HERO + HARD-PLASTIC CARD STACK ════════ */}
+        {/* ════════ 1. CINEMATIC HERO (GPU-only motion · Zero scroll jitter) ════════ */}
         <section className="hero" ref={heroRef}>
-          <motion.div
-            className="hero-art-layer"
-            style={{ y: artY, scale: artScale }}
-            aria-hidden="true"
-          >
+          <div className="hero-art-layer" aria-hidden="true">
             <img
-              src={heroSculpture}
+              src={heroEditorialImg}
               alt=""
-              className="hero-unified-art"
+              className="hero-cinema-img"
               decoding="async"
-              fetchPriority="high"
             />
-          </motion.div>
+            <span className="hero-cinema-beam" />
+            <span className="hero-cinema-track t1" />
+            <span className="hero-cinema-track t2" />
+            <LedgerFlowCanvas variant="hero" className="hero-cinema-flow" />
+          </div>
           <div className="hero-scrim" aria-hidden="true" />
-          <div className="hero-depth-glow" aria-hidden="true" />
+          <div className="hero-aperture-vignette" aria-hidden="true" />
 
           <div className="hero-inner">
-            {/* Left: Crisp Editorial Hierarchy */}
-            <motion.div className="hero-copy" style={{ y: copyY }}>
+            <div className="hero-copy">
               <motion.div
-                className="hero-pill"
-                initial={{ opacity: 0, y: -8 }}
+                className="hero-eyebrow"
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.48, delay: 0.05, ease: LAMINAR_EASE }}
+                transition={{ duration: 0.48, ease: LAMINAR_EASE }}
               >
-                <span className="hero-pill-dot" />
-                <span>BudGi Living Ledger · v3.1</span>
+                <span className="hero-live-pulse" aria-hidden="true" />
+                BudGi · v3.1 · Web + Android
               </motion.div>
 
               <motion.h1
                 className="hero-heading"
-                initial={{ opacity: 0, y: 28, filter: 'blur(6px)' }}
-                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                transition={{ duration: 0.72, delay: 0.12, ease: LAMINAR_EASE }}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.65, ease: LAMINAR_EASE }}
               >
-                Money clarity that <span className="gradient-text">flows with you</span>
+                Money clarity,
+                <br />
+                <span>built like a ledger.</span>
               </motion.h1>
 
               <motion.p
                 className="hero-sub"
-                initial={{ opacity: 0, y: 18 }}
+                initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.22, ease: LAMINAR_EASE }}
+                transition={{ duration: 0.55, delay: 0.1, ease: LAMINAR_EASE }}
               >
-                Automatic UPI & SMS tracking, balanced double-entry envelopes, and a private Copilot — designed for
-                Web and Android with zero manual friction.
+                Automatic UPI and SMS tracking, clear monthly budgets, and private cashflow projections across web and
+                Android.
               </motion.p>
 
               <motion.div
                 className="hero-cta-row"
-                initial={{ opacity: 0, y: 14 }}
+                initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.52, delay: 0.32, ease: LAMINAR_EASE }}
+                transition={{ duration: 0.48, delay: 0.18, ease: LAMINAR_EASE }}
               >
                 <MagneticBtn
                   to={isAuthenticated ? '/app/dashboard' : '/register'}
                   className="btn-hero-primary"
                 >
-                  {isAuthenticated ? 'Open Dashboard' : 'Start for free'} <ArrowUpRight size={17} />
+                  {isAuthenticated ? 'Open Dashboard' : 'Start for free'} <ArrowUpRight size={16} />
                 </MagneticBtn>
                 <MagneticBtn onClick={() => setShowDownloadModal(true)} className="btn-hero-ghost">
-                  <AndroidSVG size={17} /> Android app
+                  <AndroidSVG size={16} /> Android app
                 </MagneticBtn>
               </motion.div>
 
-              <motion.div
-                className="hero-proof-row"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.55, delay: 0.45 }}
-              >
+              <div className="hero-proof-row">
                 <div className="hero-avatars">
                   {AVATARS.map((url, i) => (
                     <img
@@ -609,61 +584,70 @@ export default function Landing() {
                   ))}
                 </div>
                 <div className="hero-proof-meta">
-                  <span className="hero-stars">
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} size={12} fill="var(--amber)" stroke="none" />
-                    ))}
-                  </span>
-                  <span className="hero-proof-text">2,400+ users · Swiggy, Zomato, UPI & Paytm</span>
+                  <span className="hero-proof-text">2,400+ users · Swiggy, Zomato, UPI &amp; Paytm</span>
                 </div>
-              </motion.div>
-            </motion.div>
+              </div>
+            </div>
 
-            {/* Right: Compact Staggered Hard-Plastic BudGi Card Stack */}
-            <motion.div className="hero-deck-col" style={{ y: deckY }}>
+            <div className="hero-deck-col">
               <BudgiCardStack />
-            </motion.div>
+            </div>
+          </div>
+
+          <div className="hero-film-bar" aria-hidden="true">
+            <div className="hero-film-bar-inner">
+              <span>01 · ON-DEVICE SMS</span>
+              <span>02 · DOUBLE-ENTRY LEDGER</span>
+              <span>03 · WEB + ANDROID SYNC</span>
+              <span className="hero-scroll-cue">
+                SCROLL
+                <i className="hero-scroll-line" />
+              </span>
+            </div>
           </div>
         </section>
 
-        {/* ════════ 2. QUIET LAMINAR TRUST RIBBON ════════ */}
+        {/* ════════ 2. QUIET TRUST BAR ════════ */}
         <section className="trust-ribbon" aria-label="Security and architecture highlights">
           <div className="trust-ribbon-inner">
-            {TRUST_ITEMS.map(({ icon, variant, label }) => (
-              <div key={label} className="trust-item">
+            {TRUST_ITEMS.map(({ icon, variant, label }, i) => (
+              <motion.div
+                key={label}
+                className="trust-item"
+                initial={{ opacity: 0, y: 10 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.4 }}
+                transition={{ duration: 0.4, delay: i * 0.05, ease: LAMINAR_EASE }}
+              >
                 <Icon3D icon={icon} variant={variant} size="xs" />
                 <span>{label}</span>
-              </div>
+              </motion.div>
             ))}
           </div>
         </section>
 
-        {/* ════════ 3. FULL-BLEED HOW IT WORKS (LIVING FLOW REWRITE) ════════ */}
-        <HowItWorksPipeline />
-
-        {/* ════════ 4. CORE ENGINE (STREAMLINED & BALANCED) ════════ */}
+        {/* ════════ 3. COMPACT IMAGE-DRIVEN FEATURES ════════ */}
         <section className="section" id="features">
           <div className="section-inner">
             <motion.div
               className="section-header"
-              initial={{ opacity: 0, y: 24 }}
+              initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-80px' }}
-              transition={{ duration: 0.65, ease: LAMINAR_EASE }}
+              viewport={{ once: true, amount: 0.4 }}
+              transition={{ duration: 0.48, ease: LAMINAR_EASE }}
             >
-              <div className="section-pill">
-                <Code2 size={12} /> Core Architecture
-              </div>
-              <h2 className="section-heading">
-                Engineered like a ledger, <span className="gradient-text">built for speed</span>
-              </h2>
+              <div className="section-pill">Product</div>
+              <h2 className="section-heading">Everything in one calm workspace.</h2>
               <p className="section-sub">
-                Double-entry math, local-first storage, and zero-knowledge security working beneath a calm glass surface.
+                Real screens from BudGi — balanced totals, live budget pacing, and dedicated savings goals.
               </p>
             </motion.div>
           </div>
           <ModernFeatures />
         </section>
+
+        {/* ════════ 4. INTERACTIVE LIVE FLOW ════════ */}
+        <HowItWorksPipeline />
 
         {/* ════════ 5. ANDROID COMPANION ════════ */}
         <section className="section section-tinted" id="mobile-app">
@@ -671,38 +655,42 @@ export default function Landing() {
             <div className="split-showcase">
               <motion.div
                 className="app-phone-wrap"
-                initial={{ opacity: 0, y: 28 }}
+                initial={{ opacity: 0, y: 18 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.72, ease: LAMINAR_EASE }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ duration: 0.48, ease: LAMINAR_EASE }}
               >
                 <PhoneMockup />
               </motion.div>
 
               <motion.div
                 className="split-copy"
-                initial={{ opacity: 0, y: 24 }}
+                initial={{ opacity: 0, y: 18 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.65, delay: 0.1, ease: LAMINAR_EASE }}
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ duration: 0.52, ease: LAMINAR_EASE }}
               >
-                <div className="section-pill">
-                  <AndroidSVG size={12} /> Android Companion
-                </div>
-                <h2 className="section-heading">
-                  BudGi, always <span className="gradient-text">in your pocket</span>
-                </h2>
+                <div className="section-pill">Android App</div>
+                <h2 className="section-heading">Tap to explore the mobile app.</h2>
                 <p className="section-sub">
-                  Tap the device to test-drive the live Android interface — same calm glass language, synced seamlessly
-                  with your web workspace.
+                  Local SMS parsing, receipt scanning, and instant sync with your web workspace. No bank passwords
+                  shared.
                 </p>
 
                 <div className="app-feat-grid">
-                  {APP_FEATURES.map(({ icon, variant, text }) => (
-                    <LaminarCard key={text} className="app-feat-card">
+                  {APP_FEATURES.map(({ icon, variant, text }, idx) => (
+                    <motion.div
+                      key={text}
+                      className="app-feat-plain"
+                      initial={{ opacity: 0, x: -10 }}
+                      whileInView={{ opacity: 1, x: 0 }}
+                      viewport={{ once: true, amount: 0.4 }}
+                      transition={{ duration: 0.38, delay: 0.08 + idx * 0.05, ease: LAMINAR_EASE }}
+                      whileHover={{ x: 3, transition: { type: 'spring', stiffness: 360, damping: 24 } }}
+                    >
                       <Icon3D icon={icon} variant={variant} size="sm" />
                       <span>{text}</span>
-                    </LaminarCard>
+                    </motion.div>
                   ))}
                 </div>
 
@@ -724,93 +712,31 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* ════════ 6. BUDGI COPILOT ════════ */}
-        <section className="section">
-          <div className="section-inner">
-            <div className="split-showcase split-showcase-reverse">
-              <motion.div
-                className="split-copy"
-                initial={{ opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.65, ease: LAMINAR_EASE }}
-              >
-                <div className="section-pill">
-                  <Sparkles size={12} /> BudGi Copilot
-                </div>
-                <h2 className="section-heading">
-                  Your private <span className="gradient-text">personal CFO</span>
-                </h2>
-                <p className="section-sub">
-                  Ask questions in plain English and get calm, verified insights computed directly from your actual
-                  accounts — never recycled generic advice.
-                </p>
-                <ul className="check-list">
-                  {[
-                    'Pattern analysis across Swiggy, Zomato & UPI',
-                    'Early overspend alerts days ahead of month-end',
-                    'Recurring charge & unused subscription audits',
-                    'Month-over-month savings comparisons',
-                  ].map((item) => (
-                    <li key={item}>
-                      <Check size={15} className="check-icon" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-                <MagneticBtn
-                  to={isAuthenticated ? '/app/ai' : '/register'}
-                  className="btn-hero-primary"
-                  style={{ marginTop: 8, alignSelf: 'flex-start' }}
-                >
-                  {isAuthenticated ? 'Open Copilot' : 'Try BudGi Copilot'} <ArrowRight size={15} />
-                </MagneticBtn>
-              </motion.div>
-
-              <AIChatMockup />
-            </div>
-          </div>
-        </section>
-
-        {/* ════════ 7. PROOF & COMMUNITY (BALANCED 3-COL + LIVE STATS) ════════ */}
-        <section className="section section-tinted" id="testimonials">
+        {/* ════════ 6. COMMUNITY PROOF ════════ */}
+        <section className="section" id="testimonials">
           <div className="section-inner">
             <motion.div
               className="section-header"
-              initial={{ opacity: 0, y: 24 }}
+              initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.65, ease: LAMINAR_EASE }}
+              viewport={{ once: true, amount: 0.4 }}
+              transition={{ duration: 0.48, ease: LAMINAR_EASE }}
             >
-              <div className="section-pill">
-                <Star size={12} /> Community Proof
-              </div>
-              <h2 className="section-heading">
-                Trusted by <span className="gradient-text">real savers</span>
-              </h2>
-              <p className="section-sub">Clear numbers and calmer months across Bengaluru, Pune, Delhi, and beyond.</p>
+              <div className="section-pill">Community</div>
+              <h2 className="section-heading">Trusted by everyday savers.</h2>
             </motion.div>
 
             <div className="equal-grid-3">
               {TESTIMONIALS.map((t, i) => (
-                <LaminarCard key={t.name} accent={t.accent} className="testi-card" delay={i * 0.08}>
+                <LaminarCard key={t.name} className="testi-card" delay={i * 0.07}>
                   <div className="testi-top">
-                    <div className="testi-stars">
-                      {[...Array(5)].map((_, s) => (
-                        <Star key={s} size={13} fill="var(--amber)" stroke="none" />
-                      ))}
-                    </div>
-                    <span className="testi-saved">
-                      <TrendingUp size={12} /> {t.saved}
-                    </span>
+                    <span className="testi-role-top">{t.role}</span>
+                    <span className="testi-saved">{t.saved}</span>
                   </div>
                   <p className="testi-quote">&ldquo;{t.text}&rdquo;</p>
                   <div className="testi-author">
                     <img src={t.avatar} alt={t.name} className="testi-avatar" />
-                    <div>
-                      <strong>{t.name}</strong>
-                      <span>{t.role}</span>
-                    </div>
+                    <strong>{t.name}</strong>
                   </div>
                 </LaminarCard>
               ))}
@@ -820,40 +746,32 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* ════════ 8. PRICING (EQUAL-HEIGHT GLASS CARDS) ════════ */}
-        <section className="section" id="pricing">
+        {/* ════════ 7. PRICING ════════ */}
+        <section className="section section-tinted" id="pricing">
           <div className="section-inner">
             <motion.div
               className="section-header"
-              initial={{ opacity: 0, y: 24 }}
+              initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.65, ease: LAMINAR_EASE }}
+              viewport={{ once: true, amount: 0.4 }}
+              transition={{ duration: 0.48, ease: LAMINAR_EASE }}
             >
-              <div className="section-pill">
-                <Layers size={12} /> Pricing
-              </div>
-              <h2 className="section-heading">Simple pricing. No surprises.</h2>
-              <p className="section-sub">Start free with full privacy. Upgrade only when you want more.</p>
+              <div className="section-pill">Pricing</div>
+              <h2 className="section-heading">Simple plans. No surprises.</h2>
             </motion.div>
 
             <div className="equal-grid-3">
               {PLANS.map((plan, i) => (
                 <LaminarCard
                   key={plan.name}
-                  accent={plan.highlight ? 'cyan' : 'neutral'}
                   className={`plan-card ${plan.highlight ? 'plan-card-featured' : ''}`}
-                  delay={i * 0.08}
+                  delay={i * 0.07}
                 >
+                  {plan.highlight && <span className="plan-sheen-bar" aria-hidden="true" />}
                   <div className="plan-head">
-                    <Icon3D icon={plan.icon} variant={plan.variant} size="md" />
-                    {plan.highlight && (
-                      <span className="plan-badge">
-                        <Sparkles size={11} /> Most popular
-                      </span>
-                    )}
+                    <span className="plan-name">{plan.name}</span>
+                    {plan.highlight && <span className="plan-badge">Popular</span>}
                   </div>
-                  <div className="plan-name">{plan.name}</div>
                   <div className="plan-price">
                     {plan.price}
                     <span>{plan.period}</span>
@@ -881,81 +799,65 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* ════════ 9. PRINCIPLES (COMPACT 3-PILLAR MANIFESTO) ════════ */}
-        <section className="section section-tinted" id="principles">
+        {/* ════════ 8. COMPACT 2-COLUMN FAQ ════════ */}
+        <section className="faq-section" id="faq">
           <div className="section-inner">
-            <motion.div
-              className="section-header"
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.65, ease: LAMINAR_EASE }}
-            >
-              <div className="section-pill">
-                <Heart size={12} /> Craft & Values
+            <div className="faq-top-bar">
+              <div className="faq-heading-group">
+                <div className="section-pill">FAQ</div>
+                <h2 className="faq-heading">Common questions</h2>
               </div>
-              <h2 className="section-heading">
-                Built with conviction. <span className="gradient-text">Shipped with care.</span>
-              </h2>
-            </motion.div>
-
-            <div className="equal-grid-3">
-              {PRINCIPLES.map((item, i) => (
-                <LaminarCard key={item.title} accent={item.accent} className="principle-card" delay={i * 0.08}>
-                  <Icon3D icon={item.icon} variant={item.variant} size="lg" />
-                  <h3 className="principle-title">{item.title}</h3>
-                  <p className="principle-desc">{item.desc}</p>
-                </LaminarCard>
-              ))}
+              <span className="faq-sub-inline">Quick answers before you start.</span>
             </div>
-          </div>
-        </section>
-
-        {/* ════════ 10. FAQ ════════ */}
-        <section className="section" id="faq">
-          <div className="section-inner">
-            <motion.div
-              className="section-header"
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.65, ease: LAMINAR_EASE }}
-            >
-              <div className="section-pill">
-                <ShieldCheck size={12} /> Common Questions
-              </div>
-              <h2 className="section-heading">Everything you need to know</h2>
-            </motion.div>
             <FAQSection />
           </div>
         </section>
 
-        {/* ════════ 11. FINAL CTA (ZERO DUPLICATE CARD) ════════ */}
-        <section className="section cta-section">
-          <div className="section-inner">
-            <LaminarCard accent="cyan" className="final-cta-card">
-              <div className="final-cta-glow" aria-hidden="true" />
-              <div className="final-cta-inner">
-                <Icon3D icon={ShieldCheck} variant="cyan" size="xl" />
-                <h2 className="final-cta-heading">
-                  Your money deserves <span className="gradient-text">better than guesswork.</span>
-                </h2>
-                <p className="final-cta-sub">
-                  Start free in under two minutes with full data ownership across Web and Android.
-                </p>
-                <div className="final-cta-actions">
-                  <MagneticBtn
-                    to={isAuthenticated ? '/app/dashboard' : '/register'}
-                    className="btn-hero-primary"
-                  >
-                    {isAuthenticated ? 'Open Dashboard' : 'Start for free'} <ArrowUpRight size={17} />
-                  </MagneticBtn>
-                  <MagneticBtn onClick={() => setShowDownloadModal(true)} className="btn-hero-ghost">
-                    <AndroidSVG size={16} /> Get Android app
-                  </MagneticBtn>
-                </div>
+        {/* ════════ 9. FULL-WIDTH BUDGI LOGO FINAL CTA ════════ */}
+        <section className="cta-section" aria-label="Get started with BudGi">
+          <div className="cta-logo-stage">
+            {/* Full-bleed repeating seamless BudGi toucan mark pattern */}
+            <div className="cta-logo-field" aria-hidden="true">
+              <img src={budgiLogo} alt="" className="cta-emblem cta-emblem-lg" />
+              <img src={budgiLogo} alt="" className="cta-emblem cta-emblem-mid" />
+              <img src={budgiLogo} alt="" className="cta-emblem cta-emblem-sm" />
+              <div className="cta-wordmark-bleed">
+                <span>BudGi · BudGi · BudGi · BudGi</span>
+                <span>BudGi · BudGi · BudGi · BudGi</span>
+                <span>BudGi · BudGi · BudGi · BudGi</span>
               </div>
-            </LaminarCard>
+            </div>
+            <div className="cta-logo-scrim" aria-hidden="true" />
+
+            <motion.div
+              className="section-inner cta-strip-inner"
+              initial={{ opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.4 }}
+              transition={{ duration: 0.48, ease: LAMINAR_EASE }}
+            >
+              <div className="cta-strip-copy">
+                <span className="cta-eyebrow">
+                  <img src={budgiLogo} alt="" className="cta-mini-mark" />
+                  Ready to switch
+                </span>
+                <h2 className="cta-strip-title">Track every rupee with calm precision.</h2>
+                <p className="cta-strip-sub">
+                  Free forever tier · No bank passwords · Full CSV export anytime.
+                </p>
+              </div>
+              <div className="cta-strip-actions">
+                <MagneticBtn
+                  to={isAuthenticated ? '/app/dashboard' : '/register'}
+                  className="btn-hero-primary"
+                >
+                  {isAuthenticated ? 'Open Dashboard' : 'Create free account'} <ArrowUpRight size={16} />
+                </MagneticBtn>
+                <MagneticBtn onClick={() => setShowDownloadModal(true)} className="btn-hero-ghost">
+                  <AndroidSVG size={16} /> Android app
+                </MagneticBtn>
+              </div>
+            </motion.div>
           </div>
         </section>
 
@@ -1151,60 +1053,6 @@ function SavingsMetricsStrip() {
             <span>{s.label}</span>
           </div>
         ))}
-      </div>
-    </LaminarCard>
-  );
-}
-
-/* ─── Streamlined AI Chat Preview ─── */
-function AIChatMockup() {
-  return (
-    <LaminarCard accent="cyan" className="ai-card">
-      <div className="ai-card-head">
-        <div className="ai-card-avatar">
-          <img src={budgiLogo} alt="BudGi Copilot" />
-          <span className="ai-status-dot" />
-        </div>
-        <div>
-          <div className="ai-card-name">BudGi Copilot</div>
-          <div className="ai-card-sub">Grounded in your double-entry ledger</div>
-        </div>
-      </div>
-
-      <div className="ai-card-body">
-        {[
-          { role: 'user', text: 'How much did I spend on Swiggy this month?', time: '10:42' },
-          {
-            role: 'ai',
-            text: '₹4,280 — 85% of your dining envelope with 9 days left. Safe daily velocity is ₹72.',
-            time: '10:42',
-          },
-          { role: 'user', text: 'Where else can I free up buffer?', time: '10:43' },
-          {
-            role: 'ai',
-            text: '3 idle subscriptions total ₹780/mo. Pausing them boosts your reserve to ₹19,180.',
-            time: '10:43',
-          },
-        ].map((msg, i) => (
-          <motion.div
-            key={i}
-            className={`ai-msg ${msg.role === 'user' ? 'ai-msg-user' : 'ai-msg-ai'}`}
-            initial={{ opacity: 0, y: 10 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.4, delay: 0.15 + i * 0.12, ease: LAMINAR_EASE }}
-          >
-            <p>{msg.text}</p>
-            <span>{msg.time}</span>
-          </motion.div>
-        ))}
-      </div>
-
-      <div className="ai-card-input">
-        <span>Ask anything about your cashflow...</span>
-        <span className="ai-send-btn">
-          <ArrowRight size={13} />
-        </span>
       </div>
     </LaminarCard>
   );
@@ -1408,46 +1256,117 @@ function PhoneMockup() {
   );
 }
 
-/* ─── FAQ Accordion ─── */
+/* ─── Interactive Split FAQ Ledger (Zero-bloat, fixed compact height) ─── */
 function FAQSection() {
-  const [open, setOpen] = useState(null);
+  const [active, setActive] = useState(0);
+  const current = FAQ_ITEMS[active];
+
   return (
-    <LaminarCard className="faq-shell">
-      <div className="faq-list">
-        {FAQ_ITEMS.map((item, i) => (
-          <div key={item.q} className={`faq-item ${open === i ? 'open' : ''}`}>
-            <button
-              type="button"
-              className="faq-question"
-              onClick={() => setOpen(open === i ? null : i)}
-              aria-expanded={open === i}
-            >
-              <span>{item.q}</span>
-              <motion.span
-                className="faq-chevron"
-                animate={{ rotate: open === i ? 180 : 0 }}
-                transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+    <div className="faq-deck">
+      {/* Desktop: Interactive Split Ledger Deck */}
+      <div className="faq-deck-desktop">
+        <div className="faq-index-list" role="tablist" aria-label="Frequently asked questions">
+          {FAQ_ITEMS.map((item, i) => {
+            const isSelected = active === i;
+            return (
+              <button
+                key={item.num}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                className={`faq-index-row ${isSelected ? 'active' : ''}`}
+                onClick={() => setActive(i)}
+                onMouseEnter={() => setActive(i)}
               >
-                <ChevronDown size={16} />
-              </motion.span>
-            </button>
-            <AnimatePresence initial={false}>
-              {open === i && (
-                <motion.div
-                  className="faq-answer"
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.28, ease: LAMINAR_EASE }}
-                >
-                  <p>{item.a}</p>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                {isSelected && (
+                  <motion.span
+                    layoutId="faqActiveRow"
+                    className="faq-index-pill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  />
+                )}
+                <span className="faq-index-num">{item.num}</span>
+                <span className="faq-index-q">{item.q}</span>
+                <ArrowRight size={13} className="faq-index-arrow" />
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="faq-reader">
+          <div className="faq-reader-top">
+            <span className="faq-reader-tag">{current.tag}</span>
+            <span className="faq-reader-count">
+              {current.num} / 0{FAQ_ITEMS.length}
+            </span>
           </div>
-        ))}
+
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={current.num}
+              className="faq-reader-body"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2, ease: LAMINAR_EASE }}
+            >
+              <h3 className="faq-reader-q">{current.q}</h3>
+              <p className="faq-reader-a">{current.a}</p>
+            </motion.div>
+          </AnimatePresence>
+
+          <div className="faq-reader-progress" aria-hidden="true">
+            <motion.div
+              className="faq-reader-bar"
+              animate={{ width: `${((active + 1) / FAQ_ITEMS.length) * 100}%` }}
+              transition={{ duration: 0.3, ease: LAMINAR_EASE }}
+            />
+          </div>
+        </div>
       </div>
-    </LaminarCard>
+
+      {/* Mobile: Compact Numbered Accordion */}
+      <div className="faq-mobile-acc">
+        {FAQ_ITEMS.map((item, i) => {
+          const isOpen = active === i;
+          return (
+            <div key={item.num} className={`faq-tile ${isOpen ? 'open' : ''}`}>
+              <button
+                type="button"
+                className="faq-question"
+                onClick={() => setActive(isOpen ? -1 : i)}
+                aria-expanded={isOpen}
+              >
+                <span className="faq-m-left">
+                  <span className="faq-index-num">{item.num}</span>
+                  <span>{item.q}</span>
+                </span>
+                <motion.span
+                  className="faq-chevron"
+                  animate={{ rotate: isOpen ? 180 : 0 }}
+                  transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+                >
+                  <ChevronDown size={15} />
+                </motion.span>
+              </button>
+              <AnimatePresence initial={false}>
+                {isOpen && (
+                  <motion.div
+                    className="faq-answer"
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.22, ease: LAMINAR_EASE }}
+                  >
+                    <p>{item.a}</p>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 

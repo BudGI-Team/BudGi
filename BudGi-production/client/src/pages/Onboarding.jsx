@@ -85,12 +85,14 @@ export default function Onboarding() {
     return 0;
   };
 
-  const advance = () => {
+  const [isSaving, setIsSaving] = useState(false);
+
+  const advance = async () => {
     if (step === 0 && !selectedAvatar) return;
     if (step === 1 && !income) return;
     if (step === 2 && !goal) return;
     if (step === STEPS.length - 1) {
-      // Save profile + income + goal to backend via API
+      setIsSaving(true);
       const numericIncome = parseIncomeToNumber(income);
       const profileData = {
         monthlyIncome: numericIncome,
@@ -99,8 +101,11 @@ export default function Onboarding() {
         name: displayName.trim() || user?.name || 'BudGi Member',
         onboarded: true,
       };
-      updateProfile.mutate(profileData);
-      // Save locally for immediate UI update
+      try {
+        await updateProfile.mutateAsync(profileData);
+      } catch {
+        // Proceed with local update so onboarding isn't blocked if network hiccups
+      }
       updateUser({ ...user, ...profileData });
       localStorage.setItem('budgi_onboarded', 'true');
       navigate('/app/dashboard');
@@ -423,14 +428,23 @@ export default function Onboarding() {
 
             {/* CTA */}
             <motion.button
-              className={`onboarding-cta ${canAdvance ? 'onboarding-cta-active' : 'onboarding-cta-disabled'}`}
+              className={`onboarding-cta ${canAdvance ? 'onboarding-cta-active' : 'onboarding-cta-disabled'} ${isSaving ? 'is-btn-loading' : ''}`}
               onClick={advance}
-              disabled={!canAdvance}
-              whileHover={canAdvance ? { scale: 1.02 } : {}}
-              whileTap={canAdvance ? { scale: 0.98 } : {}}
+              disabled={!canAdvance || isSaving}
+              whileHover={canAdvance && !isSaving ? { scale: 1.02 } : {}}
+              whileTap={canAdvance && !isSaving ? { scale: 0.98 } : {}}
             >
-              {step === STEPS.length - 1 ? 'Go to Dashboard' : 'Continue'}
-              <ArrowRight size={16} />
+              {isSaving ? (
+                <>
+                  <span className="ui-btn-spinner" />
+                  <span>Setting up workspace…</span>
+                </>
+              ) : (
+                <>
+                  {step === STEPS.length - 1 ? 'Go to Dashboard' : 'Continue'}
+                  <ArrowRight size={16} />
+                </>
+              )}
             </motion.button>
           </motion.div>
         </AnimatePresence>

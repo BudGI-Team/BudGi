@@ -1,6 +1,8 @@
 import React from 'react';
 import Modal from './Modal';
 import { motion } from 'framer-motion';
+import { AlertTriangle, ShieldCheck } from '../../lib/icons';
+import Icon3D from './Icon3D';
 
 export default function ConfirmModal({
   open,
@@ -11,46 +13,51 @@ export default function ConfirmModal({
   confirmText = 'Delete',
   cancelText = 'Cancel',
   isDanger = true,
+  variant,
+  loading = false,
 }) {
+  const dangerMode = variant ? variant === 'danger' : isDanger;
+
   return (
-    <Modal open={open} onClose={onClose} title={title}>
-      <div style={{ padding: '16px 0', color: 'var(--text-secondary)' }}>
-        <p style={{ margin: '0 0 24px', fontSize: 15, lineHeight: 1.5 }}>{message}</p>
-        <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+    <Modal open={open} onClose={onClose} title={title} maxWidth={440}>
+      <div className="confirm-modal-body">
+        <div className="confirm-modal-lead">
+          <Icon3D
+            icon={dangerMode ? AlertTriangle : ShieldCheck}
+            variant={dangerMode ? 'coral' : 'cyan'}
+            size="lg"
+          />
+          <p className="confirm-modal-msg">{message}</p>
+        </div>
+
+        <div className="confirm-modal-actions">
           <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
+            type="button"
+            className="btn btn-secondary"
+            whileTap={{ scale: 0.96 }}
+            disabled={loading}
             onClick={onClose}
-            style={{
-              padding: '10px 20px',
-              borderRadius: 10,
-              border: '1px solid var(--border-strong)',
-              background: 'transparent',
-              color: 'var(--text-primary)',
-              cursor: 'pointer',
-              fontWeight: 600,
-            }}
           >
             {cancelText}
           </motion.button>
           <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
+            type="button"
+            className={`btn ${dangerMode ? 'btn-danger-solid' : 'btn-primary'} ${loading ? 'is-btn-loading' : ''}`}
+            whileTap={{ scale: 0.96 }}
+            disabled={loading}
             onClick={() => {
               onConfirm();
-              onClose();
-            }}
-            style={{
-              padding: '10px 20px',
-              borderRadius: 10,
-              border: 'none',
-              background: isDanger ? 'var(--red, #FF453A)' : 'var(--btn-primary-bg)',
-              color: isDanger ? '#fff' : 'var(--btn-primary-text)',
-              cursor: 'pointer',
-              fontWeight: 700,
+              if (!loading && !variant) onClose();
             }}
           >
-            {confirmText}
+            {loading ? (
+              <>
+                <span className="ui-btn-spinner" />
+                <span>Processing…</span>
+              </>
+            ) : (
+              confirmText
+            )}
           </motion.button>
         </div>
       </div>

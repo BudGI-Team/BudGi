@@ -6,17 +6,10 @@ import {
   Plus,
   Copy,
   Check,
-  Shield,
-  Target,
-  ArrowRight,
   X,
   UserPlus,
-  Share2,
-  Lock,
-  Layers,
 } from '../lib/icons';
 import { spacesApi } from '../lib/api';
-import useStore from '../store/useStore';
 import toast from 'react-hot-toast';
 import { fmt, formatDate } from '../lib/utils';
 import './Spaces.css';
@@ -30,7 +23,6 @@ const SPACE_TYPES = [
 
 export default function Spaces() {
   const qc = useQueryClient();
-  const user = useStore((s) => s.user);
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showJoinModal, setShowJoinModal] = useState(false);
@@ -215,10 +207,6 @@ export default function Spaces() {
       ) : (
         <div className="spaces-grid">
           {spaces.map((space) => {
-            const isAdmin = space.members?.some(
-              (m) => (m.userId?._id || m.userId) === (user?._id || user?.id) && m.role === 'ADMIN'
-            );
-
             return (
               <motion.div
                 key={space._id}
@@ -391,10 +379,17 @@ export default function Spaces() {
                   </button>
                   <button
                     type="submit"
-                    className="btn-primary"
+                    className={`btn-primary ${createMutation.isPending ? 'is-btn-loading' : ''}`}
                     disabled={createMutation.isPending}
                   >
-                    {createMutation.isPending ? 'Creating...' : 'Create Space'}
+                    {createMutation.isPending ? (
+                      <>
+                        <span className="ui-btn-spinner" />
+                        <span>Creating…</span>
+                      </>
+                    ) : (
+                      'Create Space'
+                    )}
                   </button>
                 </div>
               </form>
@@ -450,10 +445,17 @@ export default function Spaces() {
                   </button>
                   <button
                     type="submit"
-                    className="btn-primary"
+                    className={`btn-primary ${joinMutation.isPending ? 'is-btn-loading' : ''}`}
                     disabled={joinMutation.isPending}
                   >
-                    {joinMutation.isPending ? 'Joining...' : 'Join Space'}
+                    {joinMutation.isPending ? (
+                      <>
+                        <span className="ui-btn-spinner" />
+                        <span>Joining…</span>
+                      </>
+                    ) : (
+                      'Join Space'
+                    )}
                   </button>
                 </div>
               </form>
@@ -534,10 +536,17 @@ export default function Spaces() {
                   </button>
                   <button
                     type="submit"
-                    className="btn-primary"
+                    className={`btn-primary ${addGoalMutation.isPending ? 'is-btn-loading' : ''}`}
                     disabled={addGoalMutation.isPending}
                   >
-                    {addGoalMutation.isPending ? 'Saving...' : 'Add Goal'}
+                    {addGoalMutation.isPending ? (
+                      <>
+                        <span className="ui-btn-spinner" />
+                        <span>Saving…</span>
+                      </>
+                    ) : (
+                      'Add Goal'
+                    )}
                   </button>
                 </div>
               </form>

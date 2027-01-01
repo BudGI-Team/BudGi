@@ -782,14 +782,4 @@
   box-shadow: 0 0 10px var(--accent-mid);
 }
 
-.ai-message-ai .ai-message-bubble::after {
-  content: '✦';
-  position: absolute;
-  top: 10px;
-  right: 14px;
-  font-size: 14px; /* Larger sparkle */
-  color: var(--accent-bright);
-  opacity: 0.6;
-  animation: sparkle-float 4s infinite ease-in-out;
-  text-shadow: 0 0 8px var(--accent-glow);
-}
+/* Clean bubble edge (no sparkle glyph) */

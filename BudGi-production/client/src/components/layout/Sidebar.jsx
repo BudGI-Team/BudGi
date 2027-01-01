@@ -523,11 +523,18 @@ export default function Sidebar() {
                     </button>
                     <button
                       type="button"
-                      className="sidebar-profile-btn-primary"
+                      className={`sidebar-profile-btn-primary ${isSaving ? 'is-btn-loading' : ''}`}
                       onClick={handleSaveProfile}
                       disabled={isSaving}
                     >
-                      {isSaving ? 'Saving...' : 'Save Changes'}
+                      {isSaving ? (
+                        <>
+                          <span className="ui-btn-spinner" />
+                          <span>Saving…</span>
+                        </>
+                      ) : (
+                        'Save Changes'
+                      )}
                     </button>
                   </div>
                 </div>

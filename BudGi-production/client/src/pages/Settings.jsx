@@ -4,8 +4,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   User,
   Globe,
-  Target,
-  CreditCard,
   Shield,
   Check,
   LogOut,
@@ -15,6 +13,15 @@ import {
   Crown,
   Camera,
   Flame,
+  Database,
+  Mail,
+  Smartphone,
+  Target,
+  Sun,
+  Moon,
+  ArrowRight,
+  AlertTriangle,
+  CheckCircle2,
 } from '../lib/icons';
 import { useNavigate } from 'react-router-dom';
 import { useUpdateProfile } from '../hooks/useAuth';
@@ -25,12 +32,20 @@ import toast from 'react-hot-toast';
 import './Settings.css';
 
 const CURRENCIES = ['INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD'];
+const TABS = [
+  { id: 'profile', label: 'Profile', icon: User },
+  { id: 'preferences', label: 'Preferences', icon: Globe },
+  { id: 'security', label: 'Security', icon: Shield },
+  { id: 'account', label: 'Data & Plan', icon: Database },
+];
 
 export default function Settings() {
-  const { user, logout } = useStore();
+  const { user, logout, theme, toggleTheme } = useStore();
   const navigate = useNavigate();
   const updateProfile = useUpdateProfile();
+  const isDark = theme === 'dark';
 
+  const [activeTab, setActiveTab] = useState('profile');
   const [form, setForm] = useState({
     name: '',
     username: '',
@@ -44,12 +59,18 @@ export default function Settings() {
 
   const [usernameStatus, setUsernameStatus] = useState(null);
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
-
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState('');
-  const [exporting, setExporting] = useState(false);
+
+  // Granular loading states for every button
+  const [exportingCsv, setExportingCsv] = useState(false);
+  const [exportingJson, setExportingJson] = useState(false);
+  const [sendingReset, setSendingReset] = useState(false);
+  const [sendingVerify, setSendingVerify] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -66,7 +87,7 @@ export default function Settings() {
     }
   }, [user]);
 
-  // Debounced username validation
+  // Debounced username availability check
   useEffect(() => {
     const clean = (form.username || '').replace(/^@/, '').toLowerCase().trim();
     const original = (user?.username || '').replace(/^@/, '').toLowerCase().trim();
@@ -82,14 +103,11 @@ export default function Settings() {
       setUsernameStatus('invalid');
       return;
     }
+    setUsernameStatus('checking');
     const timer = setTimeout(async () => {
       try {
         const res = await authApi.checkUsername(clean);
-        if (res.data?.available) {
-          setUsernameStatus('available');
-        } else {
-          setUsernameStatus('taken');
-        }
+        setUsernameStatus(res.data?.available ? 'available' : 'taken');
       } catch {
         setUsernameStatus('taken');
       }
@@ -100,35 +118,70 @@ export default function Settings() {
   const fld = (e) => setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
 
   const handleFileUpload = (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
     if (!file) return;
-
     if (file.size > 2 * 1024 * 1024) {
-      return toast.error('Image too large (max 2MB)');
+      toast.error('Image too large (max 2 MB)');
+      return;
     }
-
+    setUploadingPhoto(true);
     const reader = new FileReader();
     reader.onloadend = () => {
       const base64 = reader.result;
       setForm((p) => ({ ...p, profileImage: base64 }));
-      updateProfile.mutate({ profileImage: base64 });
+      updateProfile.mutate(
+        { profileImage: base64 },
+        {
+          onSettled: () => setUploadingPhoto(false),
+        }
+      );
     };
     reader.readAsDataURL(file);
   };
 
   const submit = (e) => {
     e.preventDefault();
+    if (usernameStatus === 'taken' || usernameStatus === 'invalid') {
+      toast.error('Please pick a valid, available username.');
+      return;
+    }
     const cleanUsername = form.username ? form.username.replace(/^@/, '').toLowerCase().trim() : null;
     updateProfile.mutate({
-      name: form.name,
+      name: form.name.trim(),
       username: cleanUsername,
       dateOfBirth: form.dateOfBirth || null,
-      monthlyIncome: Number(form.monthlyIncome),
+      monthlyIncome: Number(form.monthlyIncome) || 0,
       currency: form.currency,
-      financialGoal: form.financialGoal,
+      financialGoal: form.financialGoal.trim(),
       profileImage: form.profileImage,
       avatar: form.avatar,
     });
+  };
+
+  const handlePasswordReset = async () => {
+    if (!user?.email) return toast.error('No email address linked to this account.');
+    setSendingReset(true);
+    try {
+      await authApi.forgotPassword(user.email);
+      toast.success('Password reset link sent to your email.');
+    } catch {
+      toast.error('Failed to send reset link.');
+    } finally {
+      setSendingReset(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    if (!user?.email) return toast.error('No email address linked to this account.');
+    setSendingVerify(true);
+    try {
+      await authApi.resendVerification(user.email);
+      toast.success('Verification email sent.');
+    } catch {
+      toast.error('Failed to send verification email.');
+    } finally {
+      setSendingVerify(false);
+    }
   };
 
   const handleLogout = async () => {
@@ -136,23 +189,21 @@ export default function Settings() {
     try {
       await authApi.logout();
     } catch {
-      /* ignore — logout locally regardless */
+      /* proceed with local sign-out */
     }
     logout();
     navigate('/login');
   };
 
   const handleExportData = useCallback(async () => {
-    setExporting(true);
+    setExportingCsv(true);
     try {
       const envelope = await transactionsApi.exportAll({});
       const transactions = envelope?.data?.transactions ?? [];
       if (transactions.length === 0) {
-        toast.error('No transactions to export');
-        setExporting(false);
+        toast.error('No transactions to export.');
         return;
       }
-      // Build CSV
       const headers = ['Date', 'Type', 'Category', 'Amount', 'Merchant', 'Description', 'Source'];
       const rows = transactions.map((t) => [
         new Date(t.date).toLocaleDateString('en-IN'),
@@ -164,8 +215,6 @@ export default function Settings() {
         t.source || 'manual',
       ]);
       const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-
-      // Download
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -173,15 +222,16 @@ export default function Settings() {
       link.download = `budgi-transactions-${new Date().toISOString().split('T')[0]}.csv`;
       link.click();
       URL.revokeObjectURL(url);
-      toast.success(`Exported ${transactions.length} transactions`);
+      toast.success(`Exported ${transactions.length} transactions.`);
     } catch (err) {
-      toast.error(err.userMessage || 'Export failed');
+      toast.error(err.userMessage || 'Export failed.');
+    } finally {
+      setExportingCsv(false);
     }
-    setExporting(false);
   }, []);
 
   const handleExportJSON = useCallback(async () => {
-    setExporting(true);
+    setExportingJson(true);
     try {
       const envelope = await transactionsApi.exportAll({});
       const transactions = envelope?.data?.transactions ?? [];
@@ -192,12 +242,28 @@ export default function Settings() {
       link.download = `budgi-data-${new Date().toISOString().split('T')[0]}.json`;
       link.click();
       URL.revokeObjectURL(url);
-      toast.success(`Exported ${transactions.length} transactions as JSON`);
+      toast.success(`Exported ${transactions.length} transactions as JSON.`);
     } catch (err) {
-      toast.error(err.userMessage || 'Export failed');
+      toast.error(err.userMessage || 'Export failed.');
+    } finally {
+      setExportingJson(false);
     }
-    setExporting(false);
   }, []);
+
+  const handleDeleteAccount = async () => {
+    if (deleteConfirm !== 'DELETE') return;
+    setDeletingAccount(true);
+    try {
+      await authApi.deleteAccount();
+      logout();
+      navigate('/login');
+      toast.success('Your account has been permanently deleted.');
+    } catch {
+      toast.error('Failed to delete account. Please try again.');
+    } finally {
+      setDeletingAccount(false);
+    }
+  };
 
   const initials = user?.name
     ? user.name
@@ -208,394 +274,554 @@ export default function Settings() {
         .toUpperCase()
     : '?';
 
+  const memberCode = (user?._id || user?.id || '001052').toString().slice(-6).toUpperCase();
+  const planLabel = user?.plan === 'pro' ? 'Pro' : user?.plan === 'elite' ? 'Elite' : 'Free';
+
   return (
-    <div className="settings-page">
-      <div className="settings-inner">
-        {/* Profile header */}
-        <motion.div
-          className="settings-profile-header"
-          initial={{ opacity: 0, y: 16 }}
+    <div className="pf-page">
+      <div className="pf-container">
+        {/* ── Physical Brushed Profile Identity Card ── */}
+        <motion.section
+          className="pf-identity-card"
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
+          transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
         >
-          <div className="settings-avatar-container">
-            {user?.profileImage ? (
-              <img
-                src={user.profileImage}
-                alt={user.name}
-                className="settings-avatar-img"
-                onClick={() => setShowAvatarPicker(true)}
-                style={{ cursor: 'pointer' }}
-              />
-            ) : (
-              <div className="settings-avatar" onClick={() => setShowAvatarPicker(true)} style={{ cursor: 'pointer' }}>
-                {initials}
-              </div>
-            )}
-            <button
-              type="button"
-              className="settings-avatar-edit"
-              onClick={() => document.getElementById('avatar-upload').click()}
-              aria-label="Upload profile photo"
-            >
-              <Camera size={14} />
-            </button>
-            <input type="file" id="avatar-upload" hidden accept="image/*" onChange={handleFileUpload} />
-          </div>
-          <div className="settings-profile-info">
-            <h2 className="settings-profile-name">{user?.name}</h2>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '4px 0' }}>
-              <span style={{ fontSize: '13px', color: 'var(--accent-bright)', fontWeight: 600 }}>
-                @{user?.username || 'member'}
-              </span>
-              <span style={{
-                background: 'var(--amber-dim)',
-                color: 'var(--amber)',
-                border: '0.5px solid var(--amber)',
-                borderRadius: '999px',
-                padding: '2px 8px',
-                fontSize: '11px',
-                fontWeight: 700
-              }}>
-                <Flame size={11} style={{ color: 'var(--amber)', display: 'inline', verticalAlign: '-1px', marginRight: 4 }} />
-                {user?.streak?.count || 1}d Streak
-              </span>
-              <span style={{
-                background: 'var(--accent-dim)',
-                color: 'var(--accent)',
-                border: '0.5px solid var(--accent)',
-                borderRadius: '999px',
-                padding: '2px 8px',
-                fontSize: '11px',
-                fontWeight: 700
-              }}>
-                {user?.currency || 'INR'}
-              </span>
-            </div>
-            <p className="settings-profile-email">{user?.email}</p>
-          </div>
-          <div className={`settings-plan-badge settings-plan-${user?.plan || 'free'}`}>{user?.plan || 'free'}</div>
-        </motion.div>
-
-        {/* Form */}
-        <motion.form
-          className="settings-form"
-          onSubmit={submit}
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.1 }}
-        >
-          {/* Personal info */}
-          <div className="settings-section">
-            <div className="settings-section-header">
-              <User size={15} />
-              <span>Personal Information</span>
-            </div>
-            <div className="settings-fields">
-              <div className="settings-field">
-                <label>Full name</label>
-                <input
-                  className="input-field input-md"
-                  type="text"
-                  name="name"
-                  value={form.name}
-                  onChange={fld}
-                  placeholder="Your name"
+          <span className="pf-card-grain" aria-hidden="true" />
+          <div className="pf-identity-main">
+            <div className="pf-avatar-wrap">
+              {form.profileImage || user?.profileImage ? (
+                <img
+                  src={form.profileImage || user?.profileImage}
+                  alt={user?.name || 'Profile'}
+                  className="pf-avatar-img"
+                  onClick={() => setShowAvatarPicker(true)}
                 />
-              </div>
-              <div className="settings-field">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <label>Unique Username</label>
-                  {usernameStatus === 'available' && <span style={{ color: 'var(--green)', fontSize: '11px', fontWeight: 600 }}>Available</span>}
-                  {usernameStatus === 'taken' && <span style={{ color: 'var(--red)', fontSize: '11px', fontWeight: 600 }}>Already taken</span>}
-                  {usernameStatus === 'invalid' && <span style={{ color: 'var(--amber)', fontSize: '11px', fontWeight: 600 }}>Min 3 chars</span>}
-                </div>
-                <div style={{ position: 'relative' }}>
-                  <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', fontWeight: 600 }}>@</span>
-                  <input
-                    className="input-field input-md"
-                    type="text"
-                    name="username"
-                    value={form.username}
-                    onChange={(e) => setForm(p => ({ ...p, username: e.target.value.replace(/^@/, '').replace(/\s/g, '').toLowerCase() }))}
-                    placeholder="username"
-                    style={{ paddingLeft: '28px' }}
-                  />
-                </div>
-              </div>
-              <div className="settings-field">
-                <label>Date of Birth</label>
-                <input
-                  className="input-field input-md"
-                  type="date"
-                  name="dateOfBirth"
-                  value={form.dateOfBirth}
-                  onChange={fld}
-                />
-              </div>
-              <div className="settings-field">
-                <label>Email address</label>
-                <input
-                  className="input-field input-md"
-                  type="email"
-                  value={user?.email || ''}
-                  disabled
-                  style={{ opacity: 0.5, cursor: 'not-allowed' }}
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="settings-divider" />
-
-          {/* Financial settings */}
-          <div className="settings-section">
-            <div className="settings-section-header">
-              <Globe size={15} />
-              <span>Financial Settings</span>
-            </div>
-            <div className="settings-fields">
-              <div className="settings-field">
-                <label>Currency</label>
-                <select name="currency" value={form.currency} onChange={fld} className="select-field">
-                  {CURRENCIES.map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="settings-field">
-                <label>Monthly Income</label>
-                <input
-                  className="input-field input-md"
-                  type="number"
-                  name="monthlyIncome"
-                  value={form.monthlyIncome}
-                  onChange={fld}
-                  placeholder="55000"
-                  min="0"
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="settings-divider" />
-
-          {/* Goals */}
-          <div className="settings-section">
-            <div className="settings-section-header">
-              <Target size={15} />
-              <span>Financial Goals</span>
-            </div>
-            <div className="settings-field" style={{ maxWidth: '100%' }}>
-              <label>Your goal</label>
-              <input
-                className="input-field input-md"
-                type="text"
-                name="financialGoal"
-                value={form.financialGoal}
-                onChange={fld}
-                placeholder="Save ₹1 lakh this year, build emergency fund..."
-              />
-              <span
-                style={{
-                  fontSize: 12,
-                  color: 'var(--text-muted)',
-                  marginTop: 4,
-                }}
-              >
-                This helps BudGi Copilot give you personalized advice.
-              </span>
-            </div>
-          </div>
-
-          {/* Security */}
-          <div className="settings-section">
-            <div className="settings-section-header">
-              <Shield size={15} />
-              <span>Security</span>
-            </div>
-            <div className="settings-notif-row">
-              <div className="settings-notif-info">
-                <span className="settings-notif-label">Password</span>
-                <span className="settings-notif-desc">Change your account password</span>
-              </div>
-              <motion.button
-                className="settings-export-btn"
+              ) : (
+                <button
+                  type="button"
+                  className="pf-avatar-fallback"
+                  onClick={() => setShowAvatarPicker(true)}
+                  aria-label="Choose avatar"
+                >
+                  {initials}
+                </button>
+              )}
+              <button
                 type="button"
-                whileTap={{ scale: 0.97 }}
-                onClick={async () => {
-                  try {
-                    await authApi.forgotPassword(user?.email);
-                    toast.success('Password reset link sent to your email!');
-                  } catch {
-                    toast.error('Failed to send reset link');
-                  }
-                }}
-                style={{ padding: '8px 16px', fontSize: 13 }}
+                className={`pf-avatar-cam ${uploadingPhoto ? 'is-btn-loading' : ''}`}
+                onClick={() => document.getElementById('avatar-upload')?.click()}
+                disabled={uploadingPhoto}
+                aria-label="Upload profile photo"
+                title="Upload profile photo"
               >
-                Change Password
-              </motion.button>
+                {uploadingPhoto ? <span className="ui-btn-spinner" /> : <Camera size={13} />}
+              </button>
+              <input type="file" id="avatar-upload" hidden accept="image/*" onChange={handleFileUpload} />
             </div>
-            <div className="settings-notif-row">
-              <div className="settings-notif-info">
-                <span className="settings-notif-label">Email verification</span>
-                <span className="settings-notif-desc">
-                  {user?.isEmailVerified ? 'Your email is verified' : 'Verify your email address'}
-                </span>
+
+            <div className="pf-id-meta">
+              <div className="pf-name-row">
+                <h1 className="pf-name">{user?.name || 'BudGi Member'}</h1>
+                <span className={`pf-plan-chip pf-plan-${user?.plan || 'free'}`}>{planLabel}</span>
               </div>
-              <div className="settings-notif-status">
+              <p className="pf-handle">
+                @{user?.username || 'member'} · ID {memberCode}
+              </p>
+
+              <div className="pf-status-pills">
+                <span className="pf-chip">
+                  <Flame size={12} style={{ color: 'var(--amber)' }} />
+                  {user?.streak?.count || 1}d streak
+                </span>
+                <span className="pf-chip">
+                  <Globe size={12} />
+                  {user?.currency || 'INR'}
+                </span>
                 {user?.isEmailVerified ? (
-                  <>
-                    <span className="settings-notif-active">Verified</span>
-                    <Check size={12} style={{ color: 'var(--green)' }} />
-                  </>
+                  <span className="pf-chip pf-chip-ok">
+                    <CheckCircle2 size={12} />
+                    Email verified
+                  </span>
                 ) : (
-                  <motion.button
-                    className="settings-export-btn"
-                    type="button"
-                    whileTap={{ scale: 0.97 }}
-                    onClick={async () => {
-                      try {
-                        await authApi.resendVerification(user?.email);
-                        toast.success('Verification email sent!');
-                      } catch {
-                        toast.error('Failed to send verification');
-                      }
-                    }}
-                    style={{ padding: '8px 16px', fontSize: 13 }}
-                  >
-                    Verify Now
-                  </motion.button>
+                  <span className="pf-chip">
+                    <Mail size={12} />
+                    Unverified email
+                  </span>
                 )}
               </div>
             </div>
-          </div>
 
-          <div className="settings-divider" />
-          <div className="settings-save-row">
-            <motion.button
-              type="submit"
-              className="settings-save-btn"
-              disabled={updateProfile.isPending}
-              whileTap={{ scale: 0.98 }}
-            >
-              {updateProfile.isPending ? (
-                <span
-                  className="btn-spinner"
-                  style={{
-                    border: '2px solid rgba(255,255,255,0.3)',
-                    borderTopColor: 'white',
-                    width: 16,
-                    height: 16,
-                    borderRadius: '50%',
-                    animation: 'spin 0.6s linear infinite',
-                  }}
-                />
-              ) : (
-                <>
-                  <Check size={15} /> Save Changes
-                </>
+            <div className="pf-id-actions">
+              <button
+                type="button"
+                className="pf-btn-outline"
+                onClick={() => setShowAvatarPicker(true)}
+              >
+                Change avatar
+              </button>
+              {user?.plan === 'free' && (
+                <button
+                  type="button"
+                  className="pf-btn-solid"
+                  onClick={() => setShowUpgradeModal(true)}
+                >
+                  <Crown size={14} />
+                  <span>Upgrade</span>
+                </button>
               )}
-            </motion.button>
-          </div>
-        </motion.form>
-
-        {/* Data Management */}
-        <motion.div
-          className="settings-section-card"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.15 }}
-        >
-          <div className="settings-section-header">
-            <Download size={15} />
-            <span>Data Management</span>
-          </div>
-          <div className="settings-export-row">
-            <motion.button
-              className="settings-export-btn"
-              onClick={handleExportData}
-              disabled={exporting}
-              whileTap={{ scale: 0.98 }}
-            >
-              <Download size={14} />
-              {exporting ? 'Exporting...' : 'Export as CSV'}
-            </motion.button>
-            <motion.button
-              className="settings-export-btn settings-export-secondary"
-              onClick={handleExportJSON}
-              disabled={exporting}
-              whileTap={{ scale: 0.98 }}
-            >
-              <Download size={14} />
-              Export as JSON
-            </motion.button>
-          </div>
-          <span className="settings-export-hint">Download all your transaction data. Your data, your control.</span>
-        </motion.div>
-
-        {/* Plan info */}
-        <motion.div
-          className="settings-plan-card"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.2 }}
-        >
-          <div className="settings-plan-left">
-            <CreditCard size={18} />
-            <div>
-              <div className="settings-plan-title">
-                {user?.plan === 'pro' ? 'BudGi Pro' : user?.plan === 'elite' ? 'BudGi Elite' : 'Free Plan'}
-              </div>
-              <div className="settings-plan-desc">
-                {user?.plan === 'free'
-                  ? 'Upgrade to Pro for BudGi Copilot, unlimited transactions, and predictions.'
-                  : 'Full access to all BudGi features.'}
-              </div>
             </div>
           </div>
-          {user?.plan === 'free' && (
-            <motion.button
-              className="settings-upgrade-btn"
-              onClick={() => setShowUpgradeModal(true)}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-            >
-              <Crown size={14} /> Upgrade to Pro
-            </motion.button>
-          )}
-        </motion.div>
+        </motion.section>
 
-        {/* Danger zone */}
-        <motion.div
-          className="settings-danger"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.25 }}
-        >
-          <div className="settings-section-header">
-            <Shield size={15} />
-            <span>Account</span>
-          </div>
-          <motion.button
-            className="settings-logout-btn"
-            onClick={handleLogout}
-            disabled={loggingOut}
-            whileTap={{ scale: 0.97 }}
-          >
-            <LogOut size={14} /> {loggingOut ? 'Signing out...' : 'Sign out of BudGi'}
-          </motion.button>
-          <motion.button
-            className="settings-delete-btn"
-            onClick={() => {
-              setDeleteConfirm('');
-              setShowDeleteModal(true);
-            }}
-            whileTap={{ scale: 0.97 }}
-          >
-            <Trash2 size={14} /> Delete my account
-          </motion.button>
-        </motion.div>
+        {/* ── Clean Segmented Navigation Tabs ── */}
+        <nav className="pf-tabs" aria-label="Profile sections">
+          {TABS.map(({ id, label, icon: Icon }) => {
+            const active = activeTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setActiveTab(id)}
+                className={`pf-tab ${active ? 'active' : ''}`}
+              >
+                <Icon size={14} />
+                <span>{label}</span>
+                {active && (
+                  <motion.span
+                    layoutId="pfTabUnderline"
+                    className="pf-tab-pill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* ── Tab Panels ── */}
+        <AnimatePresence mode="wait">
+          {activeTab === 'profile' && (
+            <motion.form
+              key="tab-profile"
+              className="pf-panel"
+              onSubmit={submit}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.22 }}
+            >
+              <div className="pf-panel-head">
+                <h2>Personal Details</h2>
+                <p>Control how your name, handle, and contact details appear across your workspace.</p>
+              </div>
+
+              <div className="pf-grid-2">
+                <div className="pf-field">
+                  <label htmlFor="pf-name">Full name</label>
+                  <input
+                    id="pf-name"
+                    className="pf-input"
+                    type="text"
+                    name="name"
+                    value={form.name}
+                    onChange={fld}
+                    placeholder="Your name"
+                  />
+                </div>
+
+                <div className="pf-field">
+                  <div className="pf-label-row">
+                    <label htmlFor="pf-username">Username</label>
+                    {usernameStatus === 'checking' && <span className="pf-u-muted">Checking…</span>}
+                    {usernameStatus === 'available' && <span className="pf-u-ok">Available</span>}
+                    {usernameStatus === 'taken' && <span className="pf-u-err">Already taken</span>}
+                    {usernameStatus === 'invalid' && <span className="pf-u-warn">Min 3 chars</span>}
+                  </div>
+                  <div className="pf-input-prefix-wrap">
+                    <span className="pf-prefix">@</span>
+                    <input
+                      id="pf-username"
+                      className="pf-input pf-input-prefixed"
+                      type="text"
+                      name="username"
+                      value={form.username}
+                      onChange={(e) =>
+                        setForm((p) => ({
+                          ...p,
+                          username: e.target.value.replace(/^@/, '').replace(/\s/g, '').toLowerCase(),
+                        }))
+                      }
+                      placeholder="username"
+                    />
+                  </div>
+                </div>
+
+                <div className="pf-field">
+                  <label htmlFor="pf-dob">Date of birth</label>
+                  <input
+                    id="pf-dob"
+                    className="pf-input"
+                    type="date"
+                    name="dateOfBirth"
+                    value={form.dateOfBirth}
+                    onChange={fld}
+                  />
+                </div>
+
+                <div className="pf-field">
+                  <label htmlFor="pf-email">Email address</label>
+                  <input
+                    id="pf-email"
+                    className="pf-input"
+                    type="email"
+                    value={user?.email || 'Not linked'}
+                    disabled
+                  />
+                </div>
+              </div>
+
+              <div className="pf-panel-foot">
+                <span className="pf-foot-note">Changes apply immediately across web &amp; Android.</span>
+                <button
+                  type="submit"
+                  className={`pf-btn-solid ${updateProfile.isPending ? 'is-btn-loading' : ''}`}
+                  disabled={updateProfile.isPending}
+                >
+                  {updateProfile.isPending ? (
+                    <>
+                      <span className="ui-btn-spinner" />
+                      <span>Saving…</span>
+                    </>
+                  ) : (
+                    <>
+                      <Check size={14} />
+                      <span>Save Changes</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </motion.form>
+          )}
+
+          {activeTab === 'preferences' && (
+            <motion.form
+              key="tab-preferences"
+              className="pf-panel"
+              onSubmit={submit}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.22 }}
+            >
+              <div className="pf-panel-head">
+                <h2>Financial Preferences</h2>
+                <p>Configure your base currency, monthly income baseline, and theme appearance.</p>
+              </div>
+
+              <div className="pf-grid-2">
+                <div className="pf-field">
+                  <label htmlFor="pf-currency">Base currency</label>
+                  <select
+                    id="pf-currency"
+                    name="currency"
+                    value={form.currency}
+                    onChange={fld}
+                    className="pf-input pf-select"
+                  >
+                    {CURRENCIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="pf-field">
+                  <label htmlFor="pf-income">Monthly income baseline</label>
+                  <input
+                    id="pf-income"
+                    className="pf-input"
+                    type="number"
+                    name="monthlyIncome"
+                    value={form.monthlyIncome}
+                    onChange={fld}
+                    placeholder="55000"
+                    min="0"
+                  />
+                </div>
+
+                <div className="pf-field pf-span-2">
+                  <label htmlFor="pf-goal">Primary financial focus</label>
+                  <div className="pf-input-prefix-wrap">
+                    <Target size={14} className="pf-icon-lead" />
+                    <input
+                      id="pf-goal"
+                      className="pf-input pf-input-prefixed"
+                      type="text"
+                      name="financialGoal"
+                      value={form.financialGoal}
+                      onChange={fld}
+                      placeholder="e.g. Build a 6-month emergency reserve"
+                    />
+                  </div>
+                  <span className="pf-helper">Used by BudGi Copilot to frame monthly budget insights.</span>
+                </div>
+              </div>
+
+              <div className="pf-row-divider" />
+
+              <div className="pf-setting-row">
+                <div className="pf-setting-copy">
+                  <strong>Appearance</strong>
+                  <span>Switch between Obsidian dark and Alabaster light themes.</span>
+                </div>
+                <button
+                  type="button"
+                  className="pf-btn-outline"
+                  onClick={toggleTheme}
+                >
+                  {isDark ? <Sun size={14} /> : <Moon size={14} />}
+                  <span>{isDark ? 'Switch to Light' : 'Switch to Dark'}</span>
+                </button>
+              </div>
+
+              <div className="pf-panel-foot">
+                <span className="pf-foot-note">Currency formatting updates every ledger chart.</span>
+                <button
+                  type="submit"
+                  className={`pf-btn-solid ${updateProfile.isPending ? 'is-btn-loading' : ''}`}
+                  disabled={updateProfile.isPending}
+                >
+                  {updateProfile.isPending ? (
+                    <>
+                      <span className="ui-btn-spinner" />
+                      <span>Saving…</span>
+                    </>
+                  ) : (
+                    <>
+                      <Check size={14} />
+                      <span>Save Preferences</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </motion.form>
+          )}
+
+          {activeTab === 'security' && (
+            <motion.div
+              key="tab-security"
+              className="pf-panel"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.22 }}
+            >
+              <div className="pf-panel-head">
+                <h2>Security &amp; Verification</h2>
+                <p>Manage sign-in credentials and verify ownership across email and phone channels.</p>
+              </div>
+
+              <div className="pf-rows-stack">
+                <div className="pf-setting-row">
+                  <div className="pf-setting-copy">
+                    <strong>Password</strong>
+                    <span>Receive a one-time reset link at {user?.email || 'your email'}.</span>
+                  </div>
+                  <button
+                    type="button"
+                    className={`pf-btn-outline ${sendingReset ? 'is-btn-loading' : ''}`}
+                    disabled={sendingReset || !user?.email}
+                    onClick={handlePasswordReset}
+                  >
+                    {sendingReset ? (
+                      <>
+                        <span className="ui-btn-spinner" />
+                        <span>Sending…</span>
+                      </>
+                    ) : (
+                      <span>Send reset link</span>
+                    )}
+                  </button>
+                </div>
+
+                <div className="pf-setting-row">
+                  <div className="pf-setting-copy">
+                    <strong>Email verification</strong>
+                    <span>
+                      {user?.isEmailVerified
+                        ? `${user?.email} is verified.`
+                        : 'Confirm your email address for recovery alerts.'}
+                    </span>
+                  </div>
+                  {user?.isEmailVerified ? (
+                    <span className="pf-chip pf-chip-ok">
+                      <Check size={12} /> Verified
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className={`pf-btn-outline ${sendingVerify ? 'is-btn-loading' : ''}`}
+                      disabled={sendingVerify || !user?.email}
+                      onClick={handleResendVerification}
+                    >
+                      {sendingVerify ? (
+                        <>
+                          <span className="ui-btn-spinner" />
+                          <span>Sending…</span>
+                        </>
+                      ) : (
+                        <span>Verify now</span>
+                      )}
+                    </button>
+                  )}
+                </div>
+
+                <div className="pf-setting-row">
+                  <div className="pf-setting-copy">
+                    <strong>Mobile OTP Anchor</strong>
+                    <span>{user?.phone ? `Linked to ${user.phone}` : 'No phone number linked yet.'}</span>
+                  </div>
+                  <span className={`pf-chip ${user?.phone ? 'pf-chip-ok' : ''}`}>
+                    <Smartphone size={12} />
+                    {user?.phone ? 'Active' : 'Not linked'}
+                  </span>
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {activeTab === 'account' && (
+            <motion.div
+              key="tab-account"
+              className="pf-panel-stack"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.22 }}
+            >
+              {/* Export */}
+              <div className="pf-panel">
+                <div className="pf-panel-head">
+                  <h2>Data Portability</h2>
+                  <p>Export every recorded transaction at any time. Zero lock-in.</p>
+                </div>
+                <div className="pf-export-actions">
+                  <button
+                    type="button"
+                    className={`pf-btn-solid ${exportingCsv ? 'is-btn-loading' : ''}`}
+                    onClick={handleExportData}
+                    disabled={exportingCsv || exportingJson}
+                  >
+                    {exportingCsv ? (
+                      <>
+                        <span className="ui-btn-spinner" />
+                        <span>Preparing CSV…</span>
+                      </>
+                    ) : (
+                      <>
+                        <Download size={14} />
+                        <span>Export CSV</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    className={`pf-btn-outline ${exportingJson ? 'is-btn-loading' : ''}`}
+                    onClick={handleExportJSON}
+                    disabled={exportingCsv || exportingJson}
+                  >
+                    {exportingJson ? (
+                      <>
+                        <span className="ui-btn-spinner" />
+                        <span>Preparing JSON…</span>
+                      </>
+                    ) : (
+                      <>
+                        <Download size={14} />
+                        <span>Export JSON</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Subscription */}
+              <div className="pf-panel">
+                <div className="pf-setting-row">
+                  <div className="pf-setting-copy">
+                    <strong>Current plan: {planLabel}</strong>
+                    <span>
+                      {user?.plan === 'free'
+                        ? 'Upgrade to unlock unlimited transactions, forecasts, and shared spaces.'
+                        : 'Full access to BudGi Copilot, OCR receipts, and export tooling.'}
+                    </span>
+                  </div>
+                  {user?.plan === 'free' && (
+                    <button
+                      type="button"
+                      className="pf-btn-solid"
+                      onClick={() => setShowUpgradeModal(true)}
+                    >
+                      <Crown size={14} />
+                      <span>View Pro</span>
+                      <ArrowRight size={13} />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Session & Danger Zone */}
+              <div className="pf-panel pf-panel-danger">
+                <div className="pf-setting-row">
+                  <div className="pf-setting-copy">
+                    <strong>Sign out</strong>
+                    <span>End your current session on this browser.</span>
+                  </div>
+                  <button
+                    type="button"
+                    className={`pf-btn-outline ${loggingOut ? 'is-btn-loading' : ''}`}
+                    disabled={loggingOut}
+                    onClick={handleLogout}
+                  >
+                    {loggingOut ? (
+                      <>
+                        <span className="ui-btn-spinner" />
+                        <span>Signing out…</span>
+                      </>
+                    ) : (
+                      <>
+                        <LogOut size={14} />
+                        <span>Sign out</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                <div className="pf-row-divider" />
+
+                <div className="pf-setting-row">
+                  <div className="pf-setting-copy">
+                    <strong className="pf-danger-text">Delete account</strong>
+                    <span>Permanently erase all transactions, budgets, goals, and profile records.</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="pf-btn-danger"
+                    onClick={() => {
+                      setDeleteConfirm('');
+                      setShowDeleteModal(true);
+                    }}
+                  >
+                    <Trash2 size={14} />
+                    <span>Delete account</span>
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* Upgrade Modal */}
@@ -604,65 +830,64 @@ export default function Settings() {
           <AnimatePresence>
             {showUpgradeModal && (
               <motion.div
-                className="settings-modal-overlay"
+                className="pf-modal-backdrop"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 onClick={() => setShowUpgradeModal(false)}
               >
                 <motion.div
-                  className="settings-upgrade-modal"
-                  initial={{ opacity: 0, scale: 0.92, y: 20 }}
+                  className="pf-modal"
+                  initial={{ opacity: 0, scale: 0.95, y: 16 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.92, y: 20 }}
-                  transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                  exit={{ opacity: 0, scale: 0.95, y: 12 }}
+                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <button className="settings-modal-close" onClick={() => setShowUpgradeModal(false)}>
-                    <X size={18} />
+                  <button
+                    type="button"
+                    className="pf-modal-close"
+                    onClick={() => setShowUpgradeModal(false)}
+                    aria-label="Close"
+                  >
+                    <X size={16} />
                   </button>
-
-                  <div className="upgrade-modal-icon">
-                    <Crown size={28} />
+                  <div className="pf-modal-icon">
+                    <Crown size={22} />
                   </div>
-                  <h3 className="upgrade-modal-title">Upgrade to BudGi Pro</h3>
-                  <p className="upgrade-modal-desc">Unlock the full power of advanced financial analytics</p>
-
-                  <div className="upgrade-features">
+                  <h3>BudGi Pro</h3>
+                  <p className="pf-modal-sub">Automated tracking without transaction limits.</p>
+                  <div className="pf-modal-features">
                     {[
                       'Unlimited transactions',
-                      'BudGi Copilot assistant',
-                      'ML spending predictions',
+                      'Private BudGi Copilot',
+                      'Runway & velocity forecasts',
+                      'OCR receipt scanning',
                       'Smart budget alerts',
-                      'Priority support',
-                      'Export all data',
-                    ].map((f) => (
-                      <div key={f} className="upgrade-feature-item">
+                      'Full CSV & JSON exports',
+                    ].map((item) => (
+                      <div key={item} className="pf-modal-feat">
                         <Check size={14} style={{ color: 'var(--green)' }} />
-                        <span>{f}</span>
+                        <span>{item}</span>
                       </div>
                     ))}
                   </div>
-
-                  <div className="upgrade-price-row">
-                    <span className="upgrade-price">₹299</span>
-                    <span className="upgrade-period">/month</span>
+                  <div className="pf-modal-price">
+                    <strong>₹299</strong>
+                    <span>/ month</span>
                   </div>
-
-                  <motion.button
-                    className="upgrade-cta-btn"
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
+                  <button
+                    type="button"
+                    className="pf-btn-solid pf-btn-block"
                     onClick={() => {
                       setShowUpgradeModal(false);
-                      toast.success("Pro upgrade coming soon. You'll be notified when payments are live.", {
-                        duration: 4000,
-                      });
+                      toast.success('Pro billing opens soon. Early access enabled.');
                     }}
                   >
-                    <Crown size={16} /> Upgrade to BudGi Pro
-                  </motion.button>
-                  <span className="upgrade-note">7-day free trial · Cancel anytime</span>
+                    <span>Notify me on launch</span>
+                    <ArrowRight size={14} />
+                  </button>
+                  <span className="pf-modal-note">Cancel anytime · 7-day free trial</span>
                 </motion.div>
               </motion.div>
             )}
@@ -676,76 +901,74 @@ export default function Settings() {
           <AnimatePresence>
             {showDeleteModal && (
               <motion.div
-                className="settings-modal-overlay"
+                className="pf-modal-backdrop"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                onClick={() => setShowDeleteModal(false)}
+                onClick={() => !deletingAccount && setShowDeleteModal(false)}
               >
                 <motion.div
-                  className="settings-upgrade-modal"
-                  style={{ maxWidth: 440 }}
-                  initial={{ opacity: 0, scale: 0.92, y: 20 }}
+                  className="pf-modal"
+                  initial={{ opacity: 0, scale: 0.95, y: 16 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.92, y: 20 }}
-                  transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                  exit={{ opacity: 0, scale: 0.95, y: 12 }}
+                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <button className="settings-modal-close" onClick={() => setShowDeleteModal(false)}>
-                    <X size={18} />
+                  <button
+                    type="button"
+                    className="pf-modal-close"
+                    onClick={() => !deletingAccount && setShowDeleteModal(false)}
+                    aria-label="Close"
+                  >
+                    <X size={16} />
                   </button>
-                  <div className="upgrade-modal-icon" style={{ background: 'var(--red-dim)' }}>
-                    <Trash2 size={28} style={{ color: 'var(--red)' }} />
+                  <div className="pf-modal-icon pf-modal-icon-danger">
+                    <AlertTriangle size={22} />
                   </div>
-                  <h3 className="upgrade-modal-title" style={{ color: 'var(--red)' }}>
-                    Delete Account
-                  </h3>
-                  <p className="upgrade-modal-desc">
-                    This action is <strong>permanent</strong> and cannot be undone. All your transactions, budgets, goals,
-                    and data will be permanently deleted.
+                  <h3>Delete account permanently</h3>
+                  <p className="pf-modal-sub">
+                    All transactions, budgets, goals, and settings will be wiped and cannot be recovered.
                   </p>
-                  <div style={{ marginTop: 16 }}>
-                    <label style={{ fontSize: 13, color: 'var(--text-secondary)', display: 'block', marginBottom: 8 }}>
-                      Type <strong style={{ color: 'var(--red)' }}>DELETE</strong> to confirm:
-                    </label>
+                  <div className="pf-field" style={{ textAlign: 'left', marginTop: 16 }}>
+                    <label htmlFor="pf-del-confirm">Type DELETE to confirm</label>
                     <input
-                      className="input-field input-md"
+                      id="pf-del-confirm"
+                      className="pf-input"
                       type="text"
                       value={deleteConfirm}
                       onChange={(e) => setDeleteConfirm(e.target.value)}
-                      placeholder="Type DELETE"
+                      placeholder="DELETE"
                       autoComplete="off"
-                      style={{ borderColor: deleteConfirm === 'DELETE' ? 'var(--red)' : undefined }}
                     />
                   </div>
-                  <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
-                    <motion.button
-                      className="settings-export-btn"
-                      style={{ flex: 1 }}
+                  <div className="pf-modal-actions">
+                    <button
+                      type="button"
+                      className="pf-btn-outline"
+                      disabled={deletingAccount}
                       onClick={() => setShowDeleteModal(false)}
-                      whileTap={{ scale: 0.97 }}
                     >
                       Cancel
-                    </motion.button>
-                    <motion.button
-                      className="settings-delete-btn"
-                      style={{ flex: 1 }}
-                      disabled={deleteConfirm !== 'DELETE'}
-                      whileTap={{ scale: 0.97 }}
-                      onClick={async () => {
-                        try {
-                          // Call backend to delete account
-                          await authApi.deleteAccount();
-                          logout();
-                          navigate('/login');
-                          toast.success("Account deleted. We're sorry to see you go.");
-                        } catch {
-                          toast.error('Failed to delete account. Please try again.');
-                        }
-                      }}
+                    </button>
+                    <button
+                      type="button"
+                      className={`pf-btn-danger-solid ${deletingAccount ? 'is-btn-loading' : ''}`}
+                      disabled={deleteConfirm !== 'DELETE' || deletingAccount}
+                      onClick={handleDeleteAccount}
                     >
-                      <Trash2 size={14} /> Delete Forever
-                    </motion.button>
+                      {deletingAccount ? (
+                        <>
+                          <span className="ui-btn-spinner" />
+                          <span>Deleting…</span>
+                        </>
+                      ) : (
+                        <>
+                          <Trash2 size={14} />
+                          <span>Delete forever</span>
+                        </>
+                      )}
+                    </button>
                   </div>
                 </motion.div>
               </motion.div>
@@ -753,86 +976,85 @@ export default function Settings() {
           </AnimatePresence>,
           document.body
         )}
+
       {/* Avatar Picker Modal */}
       {typeof document !== 'undefined' &&
         createPortal(
           <AnimatePresence>
             {showAvatarPicker && (
               <motion.div
-                className="settings-modal-overlay"
+                className="pf-modal-backdrop"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 onClick={() => setShowAvatarPicker(false)}
               >
                 <motion.div
-                  className="settings-upgrade-modal"
-                  style={{ maxWidth: 500 }}
-                  initial={{ opacity: 0, scale: 0.92, y: 20 }}
+                  className="pf-modal pf-modal-wide"
+                  initial={{ opacity: 0, scale: 0.95, y: 16 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.92, y: 20 }}
-                  transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                  exit={{ opacity: 0, scale: 0.95, y: 12 }}
+                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <button className="settings-modal-close" onClick={() => setShowAvatarPicker(false)}>
-                    <X size={18} />
+                  <button
+                    type="button"
+                    className="pf-modal-close"
+                    onClick={() => setShowAvatarPicker(false)}
+                    aria-label="Close"
+                  >
+                    <X size={16} />
                   </button>
+                  <h3>Profile avatar</h3>
+                  <p className="pf-modal-sub">Upload a custom photo or select a preset illustration.</p>
 
-                  <h3 className="upgrade-modal-title">Ready-to-use Bitmojis</h3>
-                  <p className="upgrade-modal-desc">Select a high-class realistic mascot that represents you.</p>
-
-                  <div className="avatar-grid">
-                    <motion.button
+                  <div className="pf-avatar-grid">
+                    <button
                       type="button"
-                      className="avatar-option upload-trigger"
+                      className="pf-avatar-opt pf-avatar-upload"
                       onClick={() => {
                         setShowAvatarPicker(false);
-                        document.getElementById('avatar-upload').click();
+                        document.getElementById('avatar-upload')?.click();
                       }}
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
                     >
-                      <div className="upload-placeholder">
-                        <Camera size={24} />
-                        <span>Upload</span>
-                      </div>
-                    </motion.button>
+                      <Camera size={20} />
+                      <span>Upload</span>
+                    </button>
                     {BITMOJIS.map((url, i) => (
-                      <motion.button
-                        key={i}
+                      <button
+                        key={url}
                         type="button"
-                        className={`avatar-option ${form.profileImage === url ? 'active' : ''}`}
+                        className={`pf-avatar-opt ${form.profileImage === url ? 'selected' : ''}`}
                         onClick={() => {
                           setForm((p) => ({ ...p, profileImage: url }));
                           setShowAvatarPicker(false);
-                          toast.success('Avatar selected. Click "Save Changes" below to apply.');
+                          updateProfile.mutate({ profileImage: url });
                         }}
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
                       >
-                        <img src={url} alt={`Avatar ${i}`} />
+                        <img src={url} alt={`Preset avatar ${i + 1}`} />
                         {form.profileImage === url && (
-                          <div className="avatar-check">
-                            <Check size={12} />
-                          </div>
+                          <span className="pf-avatar-tick">
+                            <Check size={10} />
+                          </span>
                         )}
-                      </motion.button>
+                      </button>
                     ))}
                   </div>
 
-                  <div style={{ marginTop: 24 }}>
+                  {form.profileImage && (
                     <button
-                      className="settings-export-btn settings-export-secondary"
-                      style={{ width: '100%' }}
+                      type="button"
+                      className="pf-btn-outline pf-btn-block"
+                      style={{ marginTop: 16 }}
                       onClick={() => {
                         setForm((p) => ({ ...p, profileImage: '' }));
                         setShowAvatarPicker(false);
-                        toast.success('Photo removed. Click "Save Changes" below to apply.');
+                        updateProfile.mutate({ profileImage: '' });
                       }}
                     >
                       Remove current photo
                     </button>
-                  </div>
+                  )}
                 </motion.div>
               </motion.div>
             )}

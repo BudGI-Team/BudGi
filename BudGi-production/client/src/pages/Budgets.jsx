@@ -375,6 +375,7 @@ export default function Budgets() {
             </button>
             <button
               type="submit"
+              className={upsertBudget.isPending ? 'is-btn-loading' : ''}
               disabled={upsertBudget.isPending}
               style={{
                 flex: 2,
@@ -394,13 +395,10 @@ export default function Budgets() {
               }}
             >
               {upsertBudget.isPending ? (
-                <span
-                  className="btn-spinner"
-                  style={{
-                    borderColor: 'rgba(255,255,255,0.3)',
-                    borderTopColor: 'currentColor',
-                  }}
-                />
+                <>
+                  <span className="ui-btn-spinner" />
+                  <span>Saving…</span>
+                </>
               ) : (
                 <>
                   <Check size={14} /> {editBudget ? 'Update Budget' : 'Save Budget'}
@@ -451,9 +449,9 @@ function SmartBudgetSetup({ currency, fmt, onManualCreate, upsertBudget }) {
     <motion.div className="budgets-empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}>
       <div
         className="budget-empty-icon"
-        style={{ background: 'linear-gradient(135deg, rgba(124,106,245,0.15), rgba(77,156,245,0.1))' }}
+        style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-strong)' }}
       >
-        <Sliders size={26} style={{ color: 'var(--accent-bright)' }} />
+        <Sliders size={26} style={{ color: 'var(--text-primary)' }} />
       </div>
       <h3>Smart Budget Setup</h3>
       <p style={{ marginBottom: 16 }}>
@@ -534,13 +532,22 @@ function SmartBudgetSetup({ currency, fmt, onManualCreate, upsertBudget }) {
           </div>
           <div style={{ display: 'flex', gap: 10 }}>
             <motion.button
-              className="budget-primary-btn"
+              className={`budget-primary-btn ${upsertBudget.isPending ? 'is-btn-loading' : ''}`}
               onClick={handleCreateAll}
               whileTap={{ scale: 0.97 }}
               style={{ display: 'flex', alignItems: 'center', gap: 6 }}
               disabled={upsertBudget.isPending}
             >
-              <Zap size={14} /> Create All ({suggestions.length})
+              {upsertBudget.isPending ? (
+                <>
+                  <span className="ui-btn-spinner" />
+                  <span>Creating…</span>
+                </>
+              ) : (
+                <>
+                  <Zap size={14} /> Create All ({suggestions.length})
+                </>
+              )}
             </motion.button>
             <button
               className="budget-primary-btn"
@@ -584,8 +591,8 @@ function SmartSuggestionsBar({ currency, fmt, upsertBudget }) {
       style={{
         marginBottom: 16,
         padding: '12px 16px',
-        background: 'linear-gradient(135deg, rgba(124,106,245,0.06), rgba(77,156,245,0.04))',
-        border: '1px solid rgba(124,106,245,0.15)',
+        background: 'var(--bg-surface)',
+        border: '1px solid var(--border-strong)',
         borderRadius: 12,
         display: 'flex',
         alignItems: 'center',
@@ -600,7 +607,7 @@ function SmartSuggestionsBar({ currency, fmt, upsertBudget }) {
           gap: 6,
           fontSize: 13,
           fontWeight: 600,
-          color: 'var(--accent-bright)',
+          color: 'var(--text-primary)',
           flexShrink: 0,
         }}
       >

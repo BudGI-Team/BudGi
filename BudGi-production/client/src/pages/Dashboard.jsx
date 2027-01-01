@@ -2,10 +2,8 @@ import { useMemo, useState, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import {
-  Wallet,
   TrendingDown,
   TrendingUp,
-  Vault,
   AlertTriangle,
   AlertCircle,
   ArrowRight,
@@ -42,9 +40,9 @@ import { useTransactions, useTransactionSummary } from '../hooks/useTransactions
 import { alertsApi, goalsApi, budgetApi, transactionsApi } from '../lib/api';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import useStore from '../store/useStore';
-import StatCard from '../components/ui/StatCard';
+import DashboardCardDeck from '../components/ui/DashboardCardDeck';
 import ConfirmModal from '../components/ui/ConfirmModal';
-import heroSculpture from '../assets/hero-sculpture.jpg';
+import LedgerFlowCanvas from '../components/ui/LedgerFlowCanvas';
 import toast from 'react-hot-toast';
 import './Dashboard.css';
 import { fmt, getCategoryMeta } from '../lib/utils';
@@ -334,23 +332,19 @@ export default function Dashboard() {
       {/* ── Full-Bleed Atmospheric Balance Hero + Scrim ── */}
       <section className="dash-hero-band">
         <div className="dash-hero-media" aria-hidden="true">
-          <img src={heroSculpture} alt="" className="dash-hero-img" decoding="async" />
+          <LedgerFlowCanvas variant="dash" />
         </div>
         <div className="dash-hero-scrim" aria-hidden="true" />
         <div className="dash-header">
           <div className="dash-hero-copy">
             <span className="dash-hero-eyebrow">
-              {isCurrentMonth ? 'Current Cycle Overview' : 'Historical Snapshot'} · {monthName}
+              {isCurrentMonth ? 'Current Cycle Ledger' : 'Historical Snapshot'} · {monthName}
             </span>
             <h2 className="dash-hero-balance">
-              {summaryLoading || txLoading ? (
-                <span className="shimmer" style={{ display: 'inline-block', width: 220, height: 40, borderRadius: 10 }} />
-              ) : (
-                fmt(kpiBalance, currency)
-              )}
+              {user?.name ? `${user.name.split(' ')[0]}'s Overview` : 'Financial Overview'}
             </h2>
             <p className="dash-hero-meta">
-              Net remaining balance
+              {transactions.length} transactions synced
               {kpiSavingsRate != null ? ` · ${kpiSavingsRate}% savings rate` : ''}
             </p>
           </div>
@@ -373,66 +367,29 @@ export default function Dashboard() {
       </section>
 
       <div className="dash-content">
-      {/* ── KPI Cards (Tucked cleanly into the hero bottom scrim lip) ── */}
-      <div className="dashboard-stats">
-        <StatCard
-          title="Income"
-          rawValue={kpiIncome}
-          formatter={(v) => fmt(v, currency)}
-          trend={kpiIncomeTrend}
-          trendLabel="vs prev month"
-          icon={TrendingUp}
-          color="green"
-          loading={summaryLoading || txLoading}
-          index={0}
-        />
-        <StatCard
-          title="Expenses"
-          rawValue={kpiExpense}
-          formatter={(v) => fmt(v, currency)}
-          trend={kpiExpenseTrend}
-          trendLabel="vs prev month"
-          icon={TrendingDown}
-          color="red"
-          loading={summaryLoading || txLoading}
-          index={1}
-        />
-        <StatCard
-          title="Remaining Balance"
-          rawValue={kpiBalance}
-          formatter={(v) => fmt(v, currency)}
-          trend={kpiBalanceTrend}
-          trendLabel="vs prev month"
-          icon={Wallet}
-          color="accent"
-          loading={summaryLoading || txLoading}
-          index={2}
-        />
-        <StatCard
-          title="Savings"
-          rawValue={kpiSavings}
-          formatter={(v) => fmt(v, currency)}
-          trend={
-            kpiSavingsRate != null
-              ? kpiSavingsRate >= 20
-                ? Math.abs(kpiSavingsRate - 20)
-                : -(20 - kpiSavingsRate)
-              : (kpiBalanceTrend ?? 0)
-          }
-          trendLabel={kpiSavingsRate != null ? `${kpiSavingsRate}% savings rate` : 'on track'}
-          icon={Vault}
-          color="blue"
-          loading={summaryLoading || txLoading}
-          index={3}
-          subvalue={
-            totalGoalTarget > 0
-              ? `Target: ${fmt(totalGoalTarget, currency)}`
-              : user?.financialGoal
-                ? `Goal: ${user.financialGoal}`
-                : ''
-          }
-        />
-      </div>
+      {/* ── Physical Hard-Metal BudGi Card Deck (Tucked into hero bottom scrim) ── */}
+      <DashboardCardDeck
+        user={user}
+        monthName={monthName}
+        currency={currency}
+        formatter={(v) => fmt(v, currency)}
+        income={kpiIncome}
+        expense={kpiExpense}
+        balance={kpiBalance}
+        savings={kpiSavings}
+        incomeTrend={kpiIncomeTrend}
+        expenseTrend={kpiExpenseTrend}
+        balanceTrend={kpiBalanceTrend}
+        savingsRate={kpiSavingsRate}
+        goalSubvalue={
+          totalGoalTarget > 0
+            ? `Goal target: ${fmt(totalGoalTarget, currency)}`
+            : user?.financialGoal
+              ? `Goal: ${user.financialGoal}`
+              : ''
+        }
+        loading={summaryLoading || txLoading}
+      />
 
       {/* ── Mathematical Safe-to-Spend Daily Runway ── */}
       <div className="safe-spend-runway-card">

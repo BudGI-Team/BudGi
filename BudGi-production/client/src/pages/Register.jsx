@@ -1,18 +1,34 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { User, ArrowRight, Cpu, Shield, TrendingUp, AlertCircle } from '../lib/icons';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  User,
+  ArrowRight,
+  Shield,
+  AlertCircle,
+  Sun,
+  Moon,
+  Check,
+  KeyRound,
+  Smartphone,
+  LayoutDashboard,
+} from '../lib/icons';
 import BrandLogo from '../components/ui/BrandLogo';
+import Icon3D from '../components/ui/Icon3D';
+import LedgerFlowCanvas from '../components/ui/LedgerFlowCanvas';
 import PhoneVerificationModal from '../components/auth/PhoneVerificationModal';
 import { authApi } from '../lib/api';
 import useStore from '../store/useStore';
 import toast from 'react-hot-toast';
 import './Auth.css';
 
+const EASE_LAMINAR = [0.22, 1, 0.36, 1];
+
 export default function Register() {
   const navigate = useNavigate();
-  const { setAuth } = useStore();
-  
+  const { setAuth, theme, toggleTheme } = useStore();
+  const isDark = theme === 'dark';
+
   const [step, setStep] = useState('phone'); // 'phone' | 'otp'
   const [form, setForm] = useState({ name: '', phone: '', username: '' });
   const [digits, setDigits] = useState(['', '', '', '', '', '']);
@@ -20,7 +36,10 @@ export default function Register() {
   const [canResend, setCanResend] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
+  const [isLaunching, setIsLaunching] = useState(false);
+  const [launchName, setLaunchName] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+  const [errorKey, setErrorKey] = useState(0);
   const [verificationModal, setVerificationModal] = useState({
     isOpen: false,
     preAuthToken: null,
@@ -29,64 +48,81 @@ export default function Register() {
 
   const googleBtnRef = useRef(null);
   const digitRefs = useRef([]);
+  const launchTimerRef = useRef(null);
 
-  // Countdown timer for resend OTP
   useEffect(() => {
-    let timer = null;
-    if (step === 'otp' && countdown > 0) {
-      timer = setInterval(() => {
-        setCountdown((c) => {
-          if (c <= 1) {
-            setCanResend(true);
-            return 0;
-          }
-          return c - 1;
-        });
-      }, 1000);
-    }
-    return () => clearInterval(timer);
-  }, [step, countdown]);
+    return () => {
+      if (launchTimerRef.current) clearTimeout(launchTimerRef.current);
+    };
+  }, []);
 
-  // Seamless Google Registration with Dual-Anchor phone verification support
-  const handleGoogleResponse = useCallback(async (response) => {
-    if (!response.credential) return;
-    setErrorMessage('');
-    try {
-      const res = await authApi.googleLogin(response.credential);
-      const data = res?.data || res;
-
-      if (data?.requiresPhoneVerification && data?.preAuthToken) {
-        setVerificationModal({
-          isOpen: true,
-          preAuthToken: data.preAuthToken,
-          user: data.user,
-        });
-        toast('Google account linked. Please verify your phone number to finish registration.');
-        return;
-      }
-
-      if (data?.token && data?.user) {
-        setAuth(data.user, data.token);
-        if (data.refreshToken) {
-          localStorage.setItem('budgi_refresh_token', data.refreshToken);
+  useEffect(() => {
+    if (step !== 'otp' || canResend) return;
+    const t = setInterval(() => {
+      setCountdown((prev) => {
+        if (prev <= 1) {
+          clearInterval(t);
+          setCanResend(true);
+          return 0;
         }
-        toast.success(`Welcome to BudGi, ${data.user.name?.split(' ')[0] || 'there'}!`);
-        navigate('/onboarding');
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(t);
+  }, [step, canResend]);
+
+  const showError = useCallback((msg) => {
+    setErrorMessage(msg);
+    setErrorKey((k) => k + 1);
+  }, []);
+
+  const triggerLaunch = useCallback(
+    (authUser, token, refreshToken, targetRoute = '/onboarding') => {
+      setLaunchName(authUser.name?.split(' ')[0] || '');
+      setIsLaunching(true);
+      if (refreshToken) {
+        localStorage.setItem('budgi_refresh_token', refreshToken);
       }
-    } catch (err) {
-      setErrorMessage(err.userMessage || 'Google Sign-In failed. Please try again.');
-      toast.error(err.userMessage || 'Google Sign-In failed');
-    }
-  }, [navigate, setAuth]);
+      launchTimerRef.current = setTimeout(() => {
+        setAuth(authUser, token);
+        navigate(targetRoute);
+      }, 720);
+    },
+    [navigate, setAuth]
+  );
+
+  const handleGoogleResponse = useCallback(
+    async (response) => {
+      if (!response?.credential) return;
+      setErrorMessage('');
+      try {
+        const res = await authApi.googleAuth(response.credential);
+        const data = res?.data || res;
+
+        if (data?.requiresPhoneVerification && data?.preAuthToken) {
+          setVerificationModal({
+            isOpen: true,
+            preAuthToken: data.preAuthToken,
+            user: data.user,
+          });
+          toast('Google account linked. Please verify your phone number to finish registration.');
+          return;
+        }
+
+        if (data?.token && data?.user) {
+          triggerLaunch(data.user, data.token, data.refreshToken, '/app/dashboard');
+        }
+      } catch (err) {
+        showError(err.userMessage || 'Google Sign-Up failed. Please try again.');
+        toast.error(err.userMessage || 'Google Sign-Up failed');
+      }
+    },
+    [showError, triggerLaunch]
+  );
 
   const handleModalVerified = ({ token, refreshToken, user: authUser }) => {
     setVerificationModal({ isOpen: false, preAuthToken: null, user: null });
-    setAuth(authUser, token);
-    if (refreshToken) {
-      localStorage.setItem('budgi_refresh_token', refreshToken);
-    }
-    toast.success(`Welcome to BudGi, ${authUser.name?.split(' ')[0] || 'there'}!`);
-    navigate('/onboarding');
+    triggerLaunch(authUser, token, refreshToken, authUser.onboarded ? '/app/dashboard' : '/onboarding');
   };
 
   useEffect(() => {
@@ -97,16 +133,17 @@ export default function Register() {
     const renderGsi = () => {
       if (window.google?.accounts?.id && googleBtnRef.current) {
         try {
+          googleBtnRef.current.innerHTML = '';
           window.google.accounts.id.initialize({
             client_id: clientId,
             callback: handleGoogleResponse,
           });
           window.google.accounts.id.renderButton(googleBtnRef.current, {
-            theme: 'filled_black',
+            theme: isDark ? 'filled_black' : 'outline',
             size: 'large',
             text: 'signup_with',
-            shape: 'pill',
-            width: 320,
+            shape: 'rectangular',
+            width: 340,
           });
         } catch (e) {
           console.warn('GIS render error:', e);
@@ -125,7 +162,7 @@ export default function Register() {
       }, 300);
       return () => clearInterval(interval);
     }
-  }, [handleGoogleResponse]);
+  }, [handleGoogleResponse, isDark, step]);
 
   const handleInputChange = (e) => {
     setErrorMessage('');
@@ -140,14 +177,13 @@ export default function Register() {
   const handleSendOtp = async (e) => {
     e?.preventDefault();
     setErrorMessage('');
-
     if (!form.name || form.name.trim().length < 2) {
-      setErrorMessage('Please enter your full name.');
+      showError('Please enter your full name.');
       return;
     }
     const cleanPhone = form.phone.replace(/\D/g, '');
     if (cleanPhone.length !== 10) {
-      setErrorMessage('Please enter a valid 10-digit mobile number.');
+      showError('Please enter a valid 10-digit mobile number.');
       return;
     }
 
@@ -160,18 +196,14 @@ export default function Register() {
         name: form.name.trim(),
         username: form.username ? form.username.trim() : undefined,
       });
-
       toast.success(res.message || `Verification code sent to ${fullPhone}`);
       setStep('otp');
       setCountdown(60);
       setCanResend(false);
-      setTimeout(() => {
-        digitRefs.current[0]?.focus();
-      }, 100);
+      setTimeout(() => digitRefs.current[0]?.focus(), 180);
     } catch (err) {
-      console.error('[Auth] Phone register request error:', err);
       const msg = err.userMessage || err.message || 'Failed to send verification SMS.';
-      setErrorMessage(msg);
+      showError(msg);
       toast.error(msg);
     } finally {
       setIsSending(false);
@@ -181,19 +213,12 @@ export default function Register() {
   const handleDigitChange = (index, value) => {
     const char = value.slice(-1);
     if (char && !/^\d+$/.test(char)) return;
-
     const newDigits = [...digits];
     newDigits[index] = char;
     setDigits(newDigits);
     setErrorMessage('');
-
-    if (char && index < 5) {
-      digitRefs.current[index + 1]?.focus();
-    }
-
-    if (newDigits.every((d) => d !== '') && char) {
-      handleVerifyOtp(newDigits.join(''));
-    }
+    if (char && index < 5) digitRefs.current[index + 1]?.focus();
+    if (newDigits.every((d) => d !== '') && char) handleVerifyOtp(newDigits.join(''));
   };
 
   const handleKeyDown = (index, e) => {
@@ -206,24 +231,17 @@ export default function Register() {
     e.preventDefault();
     const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
     if (!pasted) return;
-
     const newDigits = [...digits];
-    for (let i = 0; i < 6; i++) {
-      newDigits[i] = pasted[i] || '';
-    }
+    for (let i = 0; i < 6; i++) newDigits[i] = pasted[i] || '';
     setDigits(newDigits);
-    const nextIdx = Math.min(pasted.length, 5);
-    digitRefs.current[nextIdx]?.focus();
-
-    if (pasted.length === 6) {
-      handleVerifyOtp(pasted);
-    }
+    digitRefs.current[Math.min(pasted.length, 5)]?.focus();
+    if (pasted.length === 6) handleVerifyOtp(pasted);
   };
 
   const handleVerifyOtp = async (codeToSubmit) => {
     const otp = codeToSubmit || digits.join('');
     if (otp.length !== 6) {
-      setErrorMessage('Please enter the full 6-digit verification code.');
+      showError('Please enter the full 6-digit verification code.');
       return;
     }
 
@@ -232,289 +250,373 @@ export default function Register() {
 
     try {
       const cleanPhone = form.phone.replace(/\D/g, '');
-      const fullPhone = `+91${cleanPhone}`;
       const res = await authApi.phoneRegisterVerify({
-        phone: fullPhone,
+        phone: `+91${cleanPhone}`,
         otp,
         name: form.name.trim(),
         username: form.username ? form.username.trim() : undefined,
       });
-
       const { token, refreshToken, user: authUser } = res.data || res;
       if (!token || !authUser) {
         throw new Error('Registration completed but session token missing.');
       }
-
-      setAuth(authUser, token);
-      if (refreshToken) {
-        localStorage.setItem('budgi_refresh_token', refreshToken);
-      }
-
-      toast.success(`Account created! Welcome to BudGi, ${authUser.name?.split(' ')[0] || 'there'}!`);
-      navigate('/onboarding');
+      triggerLaunch(authUser, token, refreshToken, '/onboarding');
     } catch (err) {
-      setErrorMessage(err.userMessage || err.message || 'Verification failed. Please check the code and retry.');
+      showError(err.userMessage || err.message || 'Verification failed. Please retry.');
       toast.error(err.userMessage || 'Verification failed');
+      setDigits(['', '', '', '', '', '']);
+      setTimeout(() => digitRefs.current[0]?.focus(), 80);
     } finally {
       setIsVerifying(false);
     }
   };
 
+  const identityReady = form.name.trim().length >= 2 && form.phone.length === 10;
+  const currentStage = isLaunching ? 3 : step === 'otp' ? 1 : identityReady ? 1 : 0;
+  const progressPct = isLaunching ? 100 : step === 'otp' ? 68 : identityReady ? 38 : 16;
+
+  const HANDSHAKE = [
+    { id: 'id', icon: Smartphone, title: '01 Profile', desc: 'Name, mobile number, or Google' },
+    { id: 'otp', icon: KeyRound, title: '02 Verify Phone', desc: 'One-time 6-digit SMS code' },
+    { id: 'sess', icon: LayoutDashboard, title: '03 Setup Ledger', desc: 'Currency, goals, and workspace' },
+  ];
+
   return (
-    <div className="auth-page">
-      {/* Background */}
+    <div className={`auth-page ${isLaunching ? 'is-launching' : ''}`}>
       <div className="auth-bg">
-        <div className="auth-bg-grid" />
-        <div className="auth-glow-1" />
-        <div className="auth-glow-2" />
-        {/* Hidden container for Firebase invisible reCAPTCHA */}
-        <div id="recaptcha-container" style={{ position: 'absolute', opacity: 0, pointerEvents: 'none' }} />
+        <LedgerFlowCanvas variant="auth" />
+        <div className="auth-art-scrim" />
       </div>
 
-      {/* Left panel — brand */}
-      <div className="auth-left-panel">
+      <motion.button
+        type="button"
+        className="auth-theme-float"
+        onClick={toggleTheme}
+        aria-label="Toggle theme"
+        whileTap={{ scale: 0.9 }}
+      >
+        {isDark ? <Sun size={15} /> : <Moon size={15} />}
+      </motion.button>
+
+      <motion.div
+        className="auth-left-panel"
+        initial={{ opacity: 0, x: -16 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.55, ease: EASE_LAMINAR }}
+      >
         <Link to="/" className="auth-brand-logo">
-          <BrandLogo size={32} text="BudGi" />
+          <BrandLogo size={30} text="BudGi" />
         </Link>
         <h2 className="auth-tagline">
-          Your money,
+          Set up your
           <br />
-          <span className="gradient-text">your control.</span>
+          <span className="gradient-text">private workspace.</span>
         </h2>
         <p className="auth-tagline-sub">
-          Instant, unhackable verification. Sign up seamlessly with your mobile number or Google account.
+          Verify once via phone OTP or Google. No bank passwords required, and export anytime.
         </p>
-        <div className="auth-left-features">
-          {[
-            { icon: Cpu, text: 'BudGi Advisory — real-time treasury intelligence and portfolio health' },
-            { icon: TrendingUp, text: 'Predictive Cashflow — 30-day algorithmic expense & runway forecasting' },
-            { icon: Shield, text: 'Bank-Grade Vault — Zero fake credentials, OTP cryptographic anchoring' },
-          ].map(({ icon: Icon, text }) => (
-            <div key={text} className="auth-left-feature">
-              <div className="auth-feat-icon">
-                <Icon size={14} />
-              </div>
-              <span>{text}</span>
-            </div>
-          ))}
-        </div>
-      </div>
 
-      {/* Right panel — form */}
+        <div className="auth-handshake">
+          {HANDSHAKE.map((item, idx) => {
+            const done = idx < currentStage || (idx === 0 && identityReady) || isLaunching;
+            const active = idx === currentStage && !isLaunching;
+            return (
+              <div key={item.id} className={`hs-row ${done ? 'done' : ''} ${active ? 'active' : ''}`}>
+                <Icon3D icon={done ? Check : item.icon} variant={done ? 'emerald' : 'slate'} size="sm" />
+                <div className="hs-copy">
+                  <strong>{item.title}</strong>
+                  <span>{item.desc}</span>
+                </div>
+                <span className={`hs-dot ${done ? 'done' : active ? 'active' : ''}`} />
+              </div>
+            );
+          })}
+        </div>
+      </motion.div>
+
       <div className="auth-right-panel">
         <motion.div
           className="auth-card"
-          initial={{ opacity: 0, y: 30, scale: 0.97 }}
+          initial={{ opacity: 0, y: 18, scale: 0.975 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.48, ease: EASE_LAMINAR }}
         >
-          <Link to="/" className="auth-logo-mobile">
-            <BrandLogo size={28} text="BudGi" />
-          </Link>
-
-          <div className="auth-header">
-            <h1 className="auth-title">
-              {step === 'phone' ? 'Create your account' : 'Enter verification code'}
-            </h1>
-            <p className="auth-sub">
-              {step === 'phone'
-                ? 'Sign up with your mobile number or Google account.'
-                : `Enter the 6-digit code sent to +91 ${form.phone}`}
-            </p>
+          <div className="auth-progress-rail" aria-hidden="true">
+            <motion.div
+              className="auth-progress-fill"
+              animate={{ width: `${progressPct}%` }}
+              transition={{ duration: 0.45, ease: EASE_LAMINAR }}
+            />
           </div>
 
-          {errorMessage && (
-            <div className="auth-alert-error" role="alert" style={{ marginBottom: '16px' }}>
-              <AlertCircle size={15} style={{ flexShrink: 0, marginRight: 6 }} />
-              <span>{errorMessage}</span>
-            </div>
-          )}
-
-          {step === 'phone' ? (
-            <>
-              {/* Google Sign In Container */}
-              <div
-                className="auth-google-wrapper"
-                style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px', minHeight: '44px' }}
+          <AnimatePresence mode="wait">
+            {isLaunching ? (
+              <motion.div
+                key="launch"
+                className="auth-launch-view"
+                initial={{ opacity: 0, scale: 0.94, filter: 'blur(6px)' }}
+                animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+                transition={{ duration: 0.36, ease: EASE_LAMINAR }}
               >
-                <div ref={googleBtnRef} />
-              </div>
-
-              <div className="auth-divider">
-                <div className="auth-divider-line" />
-                <span>or register with mobile number</span>
-                <div className="auth-divider-line" />
-              </div>
-
-              <form className="auth-form" onSubmit={handleSendOtp}>
-                <div className="auth-field">
-                  <label className="auth-label">Full Name</label>
-                  <div className="auth-input-wrap">
-                    <User size={15} className="auth-input-icon" />
-                    <input
-                      className="auth-input"
-                      type="text"
-                      name="name"
-                      value={form.name}
-                      onChange={handleInputChange}
-                      placeholder="Rahul Sharma"
-                      required
-                      autoComplete="name"
-                      autoFocus
+                <div className="auth-launch-ring">
+                  <svg viewBox="0 0 56 56" width="56" height="56" fill="none">
+                    <motion.circle
+                      cx="28"
+                      cy="28"
+                      r="25"
+                      stroke="var(--green)"
+                      strokeWidth="2.5"
+                      initial={{ pathLength: 0 }}
+                      animate={{ pathLength: 1 }}
+                      transition={{ duration: 0.42, ease: EASE_LAMINAR }}
                     />
-                  </div>
-                </div>
-
-                <div className="auth-field">
-                  <label className="auth-label">Mobile Number</label>
-                  <div className="auth-phone-row">
-                    <span className="auth-phone-prefix">+91</span>
-                    <input
-                      className="auth-phone-input"
-                      type="tel"
-                      name="phone"
-                      placeholder="98765 43210"
-                      value={form.phone}
-                      onChange={handleInputChange}
-                      required
+                    <motion.path
+                      d="M17 29l7 7 15-15"
+                      stroke="var(--green)"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      initial={{ pathLength: 0 }}
+                      animate={{ pathLength: 1 }}
+                      transition={{ duration: 0.32, delay: 0.18, ease: EASE_LAMINAR }}
                     />
-                  </div>
+                  </svg>
                 </div>
-
-                <div className="auth-field">
-                  <label className="auth-label">
-                    Username <span style={{ opacity: 0.6, fontSize: '11px', fontWeight: 400 }}>(optional)</span>
-                  </label>
-                  <div className="auth-input-wrap">
-                    <span style={{ position: 'absolute', left: 14, color: 'var(--text-muted)', fontSize: 14 }}>@</span>
-                    <input
-                      className="auth-input"
-                      style={{ paddingLeft: 34 }}
-                      type="text"
-                      name="username"
-                      value={form.username}
-                      onChange={handleInputChange}
-                      placeholder="rahul_sharma"
-                      autoComplete="username"
-                    />
-                  </div>
-                </div>
-
-                <motion.button
-                  type="submit"
-                  className={`auth-submit ${isSending ? 'is-loading' : ''}`}
-                  disabled={isSending || form.phone.length < 10 || !form.name.trim()}
-                  whileTap={!isSending && form.name.trim() && form.phone.length >= 10 ? { scale: 0.985 } : {}}
-                >
-                  {isSending ? (
-                    <div className="auth-btn-loader-wrap">
-                      <span className="auth-spinner-ring" />
-                      <span className="auth-btn-loader-text">Sending verification code...</span>
-                    </div>
-                  ) : (
-                    <>
-                      <span>Continue with Phone</span>
-                      <ArrowRight size={16} />
-                    </>
-                  )}
-                </motion.button>
-              </form>
-            </>
-          ) : (
-            <div>
-              {/* 6-Digit input boxes */}
-              <div className="auth-digits-container" onPaste={handlePaste}>
-                {digits.map((digit, index) => (
-                  <input
-                    key={index}
-                    ref={(el) => (digitRefs.current[index] = el)}
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={1}
-                    value={digit}
-                    onChange={(e) => handleDigitChange(index, e.target.value)}
-                    onKeyDown={(e) => handleKeyDown(index, e)}
-                    className={`auth-digit-box ${digit ? 'filled' : ''}`}
+                <h3>{launchName ? `Welcome to BudGi, ${launchName}` : 'Account created'}</h3>
+                <p>Preparing your workspace…</p>
+                <div className="auth-launch-bar">
+                  <motion.div
+                    initial={{ scaleX: 0 }}
+                    animate={{ scaleX: 1 }}
+                    transition={{ duration: 0.65, ease: EASE_LAMINAR }}
                   />
-                ))}
-              </div>
-
-              <motion.button
-                type="button"
-                className={`auth-submit ${isVerifying ? 'is-loading' : ''}`}
-                onClick={() => handleVerifyOtp()}
-                disabled={isVerifying || digits.some((d) => !d)}
-                whileTap={!isVerifying && digits.every((d) => d) ? { scale: 0.985 } : {}}
+                </div>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="form-shell"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0, scale: 0.96, filter: 'blur(6px)' }}
+                transition={{ duration: 0.24 }}
               >
-                {isVerifying ? (
-                  <div className="auth-btn-loader-wrap">
-                    <span className="auth-spinner-ring" />
-                    <span className="auth-btn-loader-text">Creating your account...</span>
-                  </div>
-                ) : (
-                  <>
-                    <span>Verify & Create Account</span>
-                    <ArrowRight size={16} />
-                  </>
-                )}
-              </motion.button>
+                <Link to="/" className="auth-logo-mobile">
+                  <BrandLogo size={26} text="BudGi" />
+                </Link>
 
-              <div className="auth-otp-meta-row">
-                {canResend ? (
-                  <button
-                    type="button"
-                    className="auth-resend-btn"
-                    onClick={handleSendOtp}
-                    disabled={isSending}
-                  >
-                    {isSending ? (
-                      <>
-                        <span className="auth-resend-spinner" />
-                        <span>Resending...</span>
-                      </>
-                    ) : (
-                      'Resend Code'
-                    )}
-                  </button>
-                ) : (
-                  <span className="auth-resend-timer">Resend in {countdown}s</span>
-                )}
-                <button
-                  type="button"
-                  className="auth-change-link"
-                  onClick={() => {
-                    setStep('phone');
-                    setDigits(['', '', '', '', '', '']);
-                    setErrorMessage('');
-                  }}
-                >
-                  Change mobile number
-                </button>
-              </div>
-            </div>
-          )}
+                <div className="auth-header">
+                  <h1 className="auth-title">
+                    {step === 'phone' ? 'Create your account' : 'Enter verification code'}
+                  </h1>
+                  <p className="auth-sub">
+                    {step === 'phone'
+                      ? 'Start free with Google or your mobile number.'
+                      : `6-digit code sent to +91 ${form.phone}`}
+                  </p>
+                </div>
 
-          <p className="auth-terms" style={{ marginTop: '18px' }}>
-            By signing up, you agree to our{' '}
-            <a href="/#terms" target="_blank" rel="noopener noreferrer">
-              Terms of Service
-            </a>{' '}
-            and{' '}
-            <a href="/#privacy" target="_blank" rel="noopener noreferrer">
-              Privacy Policy
-            </a>
-            .
-          </p>
+                <AnimatePresence mode="wait">
+                  {errorMessage && (
+                    <motion.div
+                      key={errorKey}
+                      className="auth-alert-error"
+                      role="alert"
+                      initial={{ opacity: 0, x: -6 }}
+                      animate={{ opacity: 1, x: [0, -6, 6, -3, 3, 0] }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.35 }}
+                    >
+                      <AlertCircle size={15} style={{ flexShrink: 0 }} />
+                      <span>{errorMessage}</span>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
 
-          <div className="auth-divider">
-            <div className="auth-divider-line" />
-            <span>already registered?</span>
-            <div className="auth-divider-line" />
-          </div>
+                <AnimatePresence mode="wait">
+                  {step === 'phone' ? (
+                    <motion.div
+                      key="reg-form"
+                      initial={{ opacity: 0, x: -12, filter: 'blur(4px)' }}
+                      animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+                      exit={{ opacity: 0, x: 12, filter: 'blur(4px)' }}
+                      transition={{ duration: 0.24, ease: EASE_LAMINAR }}
+                    >
+                      <div className="auth-google-wrapper">
+                        <div ref={googleBtnRef} />
+                      </div>
 
-          <p className="auth-footer-text">
-            Already have an account? <Link to="/login">Sign in instead</Link>
-          </p>
+                      <div className="auth-divider">
+                        <div className="auth-divider-line" />
+                        <span>or</span>
+                        <div className="auth-divider-line" />
+                      </div>
+
+                      <form className="auth-form" onSubmit={handleSendOtp}>
+                        <div className="auth-field">
+                          <label className="auth-label">Full name</label>
+                          <div className="auth-input-wrap">
+                            <User size={15} className="auth-input-icon" />
+                            <input
+                              className="auth-input"
+                              type="text"
+                              name="name"
+                              value={form.name}
+                              onChange={handleInputChange}
+                              placeholder="Rahul Sharma"
+                              required
+                              autoComplete="name"
+                              autoFocus
+                            />
+                          </div>
+                        </div>
+
+                        <div className="auth-field">
+                          <label className="auth-label">Mobile number</label>
+                          <div className="auth-phone-row">
+                            <span className="auth-phone-prefix">+91</span>
+                            <input
+                              className="auth-phone-input"
+                              type="tel"
+                              name="phone"
+                              placeholder="98765 43210"
+                              value={form.phone}
+                              onChange={handleInputChange}
+                              required
+                            />
+                          </div>
+                        </div>
+
+                        <div className="auth-field">
+                          <label className="auth-label">
+                            Username <span style={{ opacity: 0.55, fontWeight: 400 }}>(optional)</span>
+                          </label>
+                          <div className="auth-input-wrap">
+                            <span style={{ position: 'absolute', left: 15, color: 'var(--text-muted)', fontSize: 13 }}>@</span>
+                            <input
+                              className="auth-input"
+                              style={{ paddingLeft: 34 }}
+                              type="text"
+                              name="username"
+                              value={form.username}
+                              onChange={handleInputChange}
+                              placeholder="rahul_sharma"
+                              autoComplete="username"
+                            />
+                          </div>
+                        </div>
+
+                        <motion.button
+                          type="submit"
+                          className={`auth-submit ${isSending ? 'is-loading is-btn-loading' : ''}`}
+                          disabled={isSending || form.phone.length < 10 || !form.name.trim()}
+                          whileTap={!isSending && identityReady ? { scale: 0.985 } : {}}
+                        >
+                          {isSending ? (
+                            <span className="auth-btn-loader-wrap">
+                              <span className="ui-btn-spinner" />
+                              <span>Sending code…</span>
+                            </span>
+                          ) : (
+                            <>
+                              <span>Continue</span>
+                              <ArrowRight size={15} />
+                            </>
+                          )}
+                        </motion.button>
+                      </form>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="reg-otp"
+                      initial={{ opacity: 0, x: 16, filter: 'blur(4px)' }}
+                      animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+                      exit={{ opacity: 0, x: -16, filter: 'blur(4px)' }}
+                      transition={{ duration: 0.28, ease: EASE_LAMINAR }}
+                    >
+                      <div className="auth-digits-container" onPaste={handlePaste}>
+                        {digits.map((digit, index) => (
+                          <motion.input
+                            key={index}
+                            ref={(el) => (digitRefs.current[index] = el)}
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={1}
+                            value={digit}
+                            onChange={(e) => handleDigitChange(index, e.target.value)}
+                            onKeyDown={(e) => handleKeyDown(index, e)}
+                            className={`auth-digit-box ${digit ? 'filled' : ''}`}
+                            animate={digit ? { scale: [1, 1.09, 1] } : { scale: 1 }}
+                            transition={{ duration: 0.2 }}
+                          />
+                        ))}
+                      </div>
+
+                      <motion.button
+                        type="button"
+                        className={`auth-submit ${isVerifying ? 'is-loading is-btn-loading' : ''}`}
+                        onClick={() => handleVerifyOtp()}
+                        disabled={isVerifying || digits.some((d) => !d)}
+                        whileTap={!isVerifying && digits.every((d) => d) ? { scale: 0.985 } : {}}
+                      >
+                        {isVerifying ? (
+                          <span className="auth-btn-loader-wrap">
+                            <span className="ui-btn-spinner" />
+                            <span>Creating account…</span>
+                          </span>
+                        ) : (
+                          <>
+                            <span>Verify &amp; create account</span>
+                            <ArrowRight size={15} />
+                          </>
+                        )}
+                      </motion.button>
+
+                      <div className="auth-otp-meta-row">
+                        {canResend ? (
+                          <button
+                            type="button"
+                            className="auth-resend-btn"
+                            onClick={handleSendOtp}
+                            disabled={isSending}
+                          >
+                            {isSending ? 'Resending…' : 'Resend code'}
+                          </button>
+                        ) : (
+                          <span className="auth-resend-timer">Resend in {countdown}s</span>
+                        )}
+                        <button
+                          type="button"
+                          className="auth-change-link"
+                          onClick={() => {
+                            setStep('phone');
+                            setDigits(['', '', '', '', '', '']);
+                            setErrorMessage('');
+                          }}
+                        >
+                          Change number
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                <p className="auth-terms">
+                  By signing up, you agree to the{' '}
+                  <a href="/#terms" target="_blank" rel="noopener noreferrer">Terms</a> and{' '}
+                  <a href="/#privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.
+                </p>
+
+                <div className="auth-card-foot">
+                  <p className="auth-footer-text">
+                    Already have an account? <Link to="/login">Sign in</Link>
+                  </p>
+                  <span className="auth-trust-inline">
+                    <Shield size={11} /> TLS 1.3 · Encrypted session
+                  </span>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </motion.div>
       </div>
 

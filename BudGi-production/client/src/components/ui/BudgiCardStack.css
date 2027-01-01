@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════
-   BUDGI CARD STACK — Compact Tactile Hard-Plastic Polycarbonate Deck
-   Staggered reveal · EMV metal chip · Specular tilt · Rubber cycling
+   BUDGI CARD STACK — Brushed Titanium · Graphite · Silver Finishes
+   Physical anodized metal aesthetic (zero neon/AI-slop tints).
    ═══════════════════════════════════════════════════════════════════ */
 
 .bcs-stage {
@@ -8,9 +8,9 @@
   --cy: 30%;
   position: relative;
   width: 100%;
-  max-width: 440px;
-  padding-top: 72px;
-  padding-bottom: 48px;
+  max-width: 420px;
+  padding-top: 64px;
+  padding-bottom: 36px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -21,39 +21,60 @@
 
 .bcs-floor-shadow {
   position: absolute;
-  bottom: 52px;
+  bottom: 38px;
   left: 50%;
   transform: translateX(-50%);
-  width: 78%;
+  width: 82%;
   height: 36px;
   border-radius: 50%;
-  background: radial-gradient(
-    ellipse at center,
-    rgba(0, 0, 0, 0.72) 0%,
-    rgba(2, 132, 199, 0.16) 42%,
-    transparent 74%
-  );
-  filter: blur(18px);
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.56) 0%, rgba(0, 0, 0, 0.16) 44%, transparent 72%);
   pointer-events: none;
-  transition: transform 400ms var(--laminar-ease, cubic-bezier(0.22, 1, 0.36, 1)), opacity 400ms ease;
+  transition: transform 320ms var(--laminar-ease), opacity 320ms ease;
 }
 [data-theme='light'] .bcs-floor-shadow {
-  background: radial-gradient(
-    ellipse at center,
-    rgba(15, 23, 42, 0.24) 0%,
-    rgba(2, 132, 199, 0.14) 46%,
-    transparent 75%
-  );
+  background: radial-gradient(ellipse at center, rgba(11, 13, 18, 0.2) 0%, rgba(11, 13, 18, 0.06) 44%, transparent 72%);
 }
 .bcs-floor-shadow.lifted {
-  transform: translateX(-50%) scale(1.08);
-  opacity: 0.75;
+  transform: translateX(-50%) scale(1.06);
+  opacity: 0.72;
+}
+
+/* Pure-GPU sheen sweep across the front card (zero parent float / scroll conflict) */
+@keyframes bcsGlint {
+  0% {
+    transform: translate3d(-160%, 0, 0) skewX(-18deg);
+  }
+  38%, 100% {
+    transform: translate3d(340%, 0, 0) skewX(-18deg);
+  }
+}
+.bcs-card.is-front::after {
+  content: '';
+  position: absolute;
+  top: -15%;
+  bottom: -15%;
+  left: 0;
+  width: 36%;
+  pointer-events: none;
+  z-index: 4;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.13) 50%,
+    transparent 100%
+  );
+  animation: bcsGlint 7.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bcs-card.is-front::after {
+    animation: none;
+  }
 }
 
 .bcs-deck-pivot {
   position: relative;
-  width: min(356px, 88vw);
-  aspect-ratio: 1.586 / 1; /* Exact ISO/IEC 7810 ID-1 bank card ratio */
+  width: min(344px, 88vw);
+  aspect-ratio: 1.586 / 1;
   transform-style: preserve-3d;
 }
 
@@ -63,8 +84,8 @@
   width: 100%;
   height: 100%;
   padding: 20px 24px;
-  border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -77,170 +98,142 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Hard-plastic layered thickness & edge shadow */
+/* Front: Brushed Obsidian Titanium */
 .bcs-card-obsidian {
-  color: #F5F7FA;
+  color: #F4F5F7;
   background:
-    radial-gradient(120% 95% at 12% 0%, rgba(56, 189, 248, 0.20) 0%, transparent 48%),
-    radial-gradient(90% 80% at 96% 100%, rgba(234, 88, 12, 0.14) 0%, transparent 52%),
-    linear-gradient(145deg, #1E2533 0%, #10141D 52%, #090C12 100%);
+    radial-gradient(110% 80% at 15% 0%, rgba(255, 255, 255, 0.08) 0%, transparent 52%),
+    linear-gradient(155deg, #1E2128 0%, #111318 52%, #0A0B0E 100%);
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.38),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.72),
-    inset 1px 0 0 rgba(255, 255, 255, 0.16),
-    inset -1px 0 0 rgba(0, 0, 0, 0.45),
-    0 3px 0 #05070B,
-    0 4px 0 rgba(255, 255, 255, 0.08),
-    0 24px 48px -12px rgba(0, 0, 0, 0.78),
-    0 8px 20px -6px rgba(0, 0, 0, 0.52);
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1.5px 0 rgba(0, 0, 0, 0.75),
+    0 3px 0 #050608,
+    0 22px 46px -14px rgba(0, 0, 0, 0.72);
 }
 
-[data-theme='light'] .bcs-card-obsidian {
-  color: #F8FAFC;
-  background:
-    radial-gradient(120% 95% at 12% 0%, rgba(56, 189, 248, 0.24) 0%, transparent 48%),
-    radial-gradient(90% 80% at 96% 100%, rgba(234, 88, 12, 0.14) 0%, transparent 52%),
-    linear-gradient(145deg, #1F293B 0%, #111827 56%, #0B101B 100%);
-  box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.44),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.65),
-    0 3px 0 #0F172A,
-    0 24px 46px -14px rgba(15, 23, 42, 0.40),
-    0 8px 18px -6px rgba(15, 23, 42, 0.24);
-}
-
+/* Mid: Anodized Graphite Carbon */
 .bcs-card-cyan {
-  color: #F0F9FF;
+  color: #ECEDEF;
   background:
-    radial-gradient(110% 90% at 18% 0%, rgba(125, 211, 252, 0.42) 0%, transparent 52%),
-    linear-gradient(145deg, #075985 0%, #0C4A6E 48%, #082F49 100%);
-  border-color: rgba(125, 211, 252, 0.36);
+    radial-gradient(110% 80% at 18% 0%, rgba(255, 255, 255, 0.09) 0%, transparent 52%),
+    linear-gradient(155deg, #2C303A 0%, #1B1E25 56%, #12141A 100%);
+  border-color: rgba(255, 255, 255, 0.16);
   box-shadow:
-    inset 0 1.5px 0 rgba(224, 242, 254, 0.56),
-    inset 0 -2px 0 rgba(6, 38, 60, 0.72),
-    0 3px 0 #06263C,
-    0 20px 44px -12px rgba(2, 132, 199, 0.48),
-    0 6px 16px -4px rgba(0, 0, 0, 0.44);
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1.5px 0 rgba(0, 0, 0, 0.65),
+    0 3px 0 #0B0C10,
+    0 18px 40px -14px rgba(0, 0, 0, 0.56);
 }
 
+/* Back: Milled Brushed Silver / Titanium */
 .bcs-card-emerald {
-  color: #ECFDF5;
+  color: #111318;
   background:
-    radial-gradient(110% 90% at 18% 0%, rgba(110, 231, 183, 0.36) 0%, transparent 52%),
-    linear-gradient(145deg, #065F46 0%, #064E3B 50%, #042F2E 100%);
-  border-color: rgba(110, 231, 183, 0.32);
+    radial-gradient(120% 80% at 18% 0%, rgba(255, 255, 255, 0.75) 0%, transparent 55%),
+    linear-gradient(155deg, #E5E7EB 0%, #CBD0D8 55%, #B4BAC4 100%);
+  border-color: rgba(255, 255, 255, 0.68);
   box-shadow:
-    inset 0 1.5px 0 rgba(209, 250, 229, 0.48),
-    inset 0 -2px 0 rgba(3, 40, 32, 0.72),
-    0 3px 0 #032820,
-    0 20px 44px -12px rgba(16, 185, 129, 0.42),
-    0 6px 16px -4px rgba(0, 0, 0, 0.44);
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1.5px 0 rgba(15, 23, 42, 0.22),
+    0 3px 0 #949CA8,
+    0 18px 36px -14px rgba(0, 0, 0, 0.36);
 }
 
-/* Brushed polycarbonate micro-texture */
+.bcs-card-emerald .bcs-badge {
+  background: rgba(15, 23, 42, 0.08);
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #111318;
+}
+.bcs-card-emerald .bcs-emv-chip {
+  background: linear-gradient(135deg, #E2E8F0 0%, #CBD5E1 48%, #94A3B8 100%);
+  border-color: rgba(15, 23, 42, 0.28);
+}
+
+/* Fine horizontal brushed aluminum grain */
 .bcs-texture {
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  opacity: 0.14;
+  opacity: 0.10;
   background-image: repeating-linear-gradient(
-    -35deg,
-    rgba(255, 255, 255, 0.08) 0px,
-    rgba(255, 255, 255, 0.08) 1px,
+    0deg,
+    rgba(255, 255, 255, 0.14) 0px,
+    rgba(255, 255, 255, 0.14) 1px,
     transparent 1px,
-    transparent 4px
+    transparent 3px
   );
 }
 
-/* Dynamic glossy specular sweep reacting to pointer */
+/* Pointer specular sheen */
 .bcs-specular-sweep {
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
   background: radial-gradient(
-    320px circle at var(--cx) var(--cy),
-    rgba(255, 255, 255, 0.24) 0%,
-    rgba(255, 255, 255, 0.06) 36%,
-    transparent 70%
+    280px circle at var(--cx) var(--cy),
+    rgba(255, 255, 255, 0.14) 0%,
+    transparent 65%
   );
   mix-blend-mode: screen;
-  transition: opacity 260ms ease;
 }
 
 .bcs-plastic-edge {
   position: absolute;
   inset: 1px;
-  border-radius: 19px;
+  border-radius: 15px;
   pointer-events: none;
   z-index: 2;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.12) 0%,
-    transparent 28%,
-    transparent 82%,
-    rgba(0, 0, 0, 0.18) 100%
-  );
+  border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-/* Card interior layout */
 .bcs-top,
 .bcs-mid,
 .bcs-bottom {
   position: relative;
   z-index: 3;
 }
-
 .bcs-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
-
 .bcs-chip-row {
   display: inline-flex;
   align-items: center;
   gap: 10px;
 }
 
-/* Realistic brushed gold EMV smart chip */
 .bcs-emv-chip {
-  position: relative;
-  width: 38px;
-  height: 28px;
-  border-radius: 6px;
-  background: linear-gradient(135deg, #FDE68A 0%, #D99B26 48%, #B47812 100%);
-  border: 1px solid rgba(66, 32, 6, 0.42);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.72),
-    inset 0 -1px 1px rgba(113, 63, 18, 0.45),
-    0 2px 6px rgba(0, 0, 0, 0.36);
+  width: 34px;
+  height: 24px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, #D6C39E 0%, #B89D6A 52%, #8F7546 100%);
+  border: 1px solid rgba(40, 30, 15, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: 1fr 1fr;
   gap: 1px;
-  padding: 4px;
-  overflow: hidden;
+  padding: 3px;
 }
 .bcs-emv-chip i {
   display: block;
-  border: 0.75px solid rgba(66, 32, 6, 0.36);
-  border-radius: 1.5px;
+  border: 0.75px solid rgba(40, 30, 15, 0.32);
+  border-radius: 1px;
 }
 
 .bcs-contactless {
-  opacity: 0.65;
+  opacity: 0.52;
   transform: rotate(90deg);
 }
-
 .bcs-wordmark {
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
   letter-spacing: -0.04em;
-  opacity: 0.94;
+  opacity: 0.9;
 }
 
 .bcs-mid {
@@ -248,51 +241,44 @@
   flex-direction: column;
   gap: 4px;
 }
-
 .bcs-label {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 600;
   letter-spacing: 0.12em;
-  opacity: 0.68;
+  opacity: 0.6;
 }
-
 .bcs-value-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
-
 .bcs-value {
   font-family: var(--font-display);
-  font-size: clamp(24px, 3vw, 30px);
+  font-size: clamp(22px, 2.8vw, 28px);
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.05;
   font-feature-settings: 'tnum';
-  font-variant-numeric: tabular-nums;
 }
-
 .bcs-badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 8px;
+  padding: 3px 8px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  backdrop-filter: blur(8px);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 600;
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
-
 .bcs-sub {
-  font-size: 11.5px;
-  opacity: 0.72;
+  font-size: 11px;
+  opacity: 0.62;
 }
 
 .bcs-bottom {
@@ -301,101 +287,82 @@
   justify-content: space-between;
   gap: 12px;
 }
-
 .bcs-meta-block {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
-
 .bcs-number {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 11.5px;
   letter-spacing: 0.1em;
-  opacity: 0.88;
+  opacity: 0.8;
 }
-
 .bcs-holder {
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 9px;
   letter-spacing: 0.12em;
-  opacity: 0.58;
+  opacity: 0.5;
 }
-
 .bcs-meta-right {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 1px;
 }
-
 .bcs-meta-k {
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: 8px;
   letter-spacing: 0.1em;
-  opacity: 0.56;
+  opacity: 0.5;
 }
-
 .bcs-meta-v {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
-  letter-spacing: 0.04em;
 }
 
-/* Pagination dots + hint */
 .bcs-dots {
   position: relative;
   z-index: 4;
-  margin-top: 24px;
+  margin-top: 20px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px;
+  padding: 5px 12px;
   border-radius: 9999px;
-  background: var(--glass-bg-lite);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--shadow-sm);
+  background: transparent;
+  border: 1px solid var(--border);
 }
-
 .bcs-dot {
   width: 6px;
   height: 6px;
   border-radius: 9999px;
   background: var(--text-muted);
-  opacity: 0.45;
+  opacity: 0.4;
   cursor: pointer;
   padding: 0;
-  transition: all 240ms var(--rubber-ease, cubic-bezier(0.34, 1.48, 0.64, 1));
+  transition: all 220ms ease;
 }
 .bcs-dot.active {
-  width: 20px;
-  background: var(--accent);
+  width: 18px;
+  background: var(--text-primary);
   opacity: 1;
 }
-
 .bcs-hint {
-  margin-left: 6px;
+  margin-left: 4px;
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.06em;
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-muted);
 }
 
 @media (max-width: 640px) {
   .bcs-stage {
-    padding-top: 56px;
-    padding-bottom: 16px;
+    padding-top: 48px;
+    padding-bottom: 8px;
   }
   .bcs-card {
     padding: 16px 20px;
-    border-radius: 16px;
-  }
-  .bcs-emv-chip {
-    width: 32px;
-    height: 24px;
   }
 }

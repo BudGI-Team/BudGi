@@ -921,8 +921,22 @@ export default function Transactions() {
             >
               Cancel
             </button>
-            <button type="submit" className="txns-add-btn" style={{ flex: 2, justifyContent: 'center' }}>
-              {editTx ? 'Update Transaction' : 'Save Transaction'}
+            <button
+              type="submit"
+              className={`txns-add-btn ${createTx.isPending || updateTx.isPending ? 'is-btn-loading' : ''}`}
+              disabled={createTx.isPending || updateTx.isPending}
+              style={{ flex: 2, justifyContent: 'center' }}
+            >
+              {createTx.isPending || updateTx.isPending ? (
+                <>
+                  <span className="ui-btn-spinner" />
+                  <span>{editTx ? 'Updating…' : 'Saving…'}</span>
+                </>
+              ) : editTx ? (
+                'Update Transaction'
+              ) : (
+                'Save Transaction'
+              )}
             </button>
           </div>
         </form>

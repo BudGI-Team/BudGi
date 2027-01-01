@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { ShieldCheck, TrendingUp, Wifi, Sparkles } from '../../lib/icons';
+import { ShieldCheck, TrendingUp, Wifi, Activity } from '../../lib/icons';
 import './BudgiCardStack.css';
 
 const DECK_CARDS = [
@@ -27,7 +27,7 @@ const DECK_CARDS = [
     holder: 'FLOW ENGINE',
     metaLabel: 'HEALTH',
     metaValue: 'GRADE A',
-    badgeIcon: Sparkles,
+    badgeIcon: Activity,
     badgeText: 'Live Pace',
   },
   {

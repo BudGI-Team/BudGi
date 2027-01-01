@@ -393,7 +393,7 @@ export default function TopBar() {
                   onClick={(e) => e.stopPropagation()}
                 >
                   <div className="kbd-modal-header">
-                    <h3>⌨️ Keyboard Shortcuts</h3>
+                    <h3>Keyboard Shortcuts</h3>
                     <button onClick={() => setKbdOpen(false)} aria-label="Close shortcuts">
                       <X size={16} />
                     </button>

@@ -967,7 +967,7 @@
 .safe-spend-unit {
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--accent, #06b6d4);
+  color: var(--text-secondary);
 }
 
 .safe-spend-desc {
@@ -996,9 +996,9 @@
 }
 
 .formula-equation code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 0.75rem;
-  color: var(--accent, #06b6d4);
+  color: var(--text-primary);
   background: transparent;
   padding: 0;
 }
@@ -1030,18 +1030,6 @@
   inset: 0;
   z-index: 0;
   pointer-events: none;
-}
-.dash-hero-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 58%;
-  display: block;
-  transition: filter 420ms var(--laminar-ease, cubic-bezier(0.22, 1, 0.36, 1)), opacity 380ms ease;
-}
-[data-theme='light'] .dash-hero-img {
-  filter: invert(0.935) hue-rotate(180deg) saturate(0.88) brightness(1.03);
-  opacity: 0.72;
 }
 .dash-hero-scrim {
   position: absolute;
@@ -1085,17 +1073,15 @@
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--accent-bright);
+  color: var(--text-muted);
 }
 .dash-hero-balance {
   font-family: var(--font-display);
-  font-size: clamp(32px, 4vw, 48px);
+  font-size: clamp(26px, 3vw, 36px);
   font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 1.05;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
   color: var(--text-primary);
-  font-feature-settings: 'tnum';
-  font-variant-numeric: tabular-nums;
   margin: 0;
   background: none;
   -webkit-text-fill-color: currentColor;
@@ -1161,15 +1147,12 @@
 }
 
 .dash-copilot-card {
-  background:
-    linear-gradient(135deg, rgba(56, 189, 248, 0.09) 0%, rgba(2, 132, 199, 0.03) 100%),
-    var(--glass-bg);
-  border-color: var(--border-accent);
+  background: var(--glass-bg);
+  border-color: var(--border-strong);
 }
 [data-theme='light'] .dash-copilot-card {
-  background:
-    linear-gradient(135deg, rgba(2, 132, 199, 0.08) 0%, rgba(255, 255, 255, 0.72) 100%);
-  border-color: var(--border-accent);
+  background: var(--glass-bg);
+  border-color: var(--border-strong);
 }
 
 .dash-card-title {
