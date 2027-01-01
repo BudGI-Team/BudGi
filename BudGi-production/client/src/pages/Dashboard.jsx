@@ -44,8 +44,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import useStore from '../store/useStore';
 import StatCard from '../components/ui/StatCard';
 import ConfirmModal from '../components/ui/ConfirmModal';
-import heroObsidian from '../assets/hero-obsidian.jpg';
-import heroPearl from '../assets/hero-pearl.jpg';
+import heroSculpture from '../assets/hero-sculpture.jpg';
 import toast from 'react-hot-toast';
 import './Dashboard.css';
 import { fmt, getCategoryMeta } from '../lib/utils';
@@ -65,8 +64,7 @@ const CATEGORY_COLORS = [
 ];
 
 export default function Dashboard() {
-  const { user, theme } = useStore();
-  const isDark = (theme || 'dark') === 'dark';
+  const { user } = useStore();
   const queryClient = useQueryClient();
   const currency = user?.currency || 'INR';
 
@@ -336,7 +334,7 @@ export default function Dashboard() {
       {/* ── Full-Bleed Atmospheric Balance Hero + Scrim ── */}
       <section className="dash-hero-band">
         <div className="dash-hero-media" aria-hidden="true">
-          <img src={isDark ? heroObsidian : heroPearl} alt="" className="dash-hero-img" decoding="async" />
+          <img src={heroSculpture} alt="" className="dash-hero-img" decoding="async" />
         </div>
         <div className="dash-hero-scrim" aria-hidden="true" />
         <div className="dash-header">
@@ -967,7 +965,9 @@ export default function Dashboard() {
                 </div>
               ) : (
                 <div className="empty-mini">
-                  <span style={{ color: 'var(--green)', fontSize: 13 }}>✓ Your finances look stable today</span>
+                  <span style={{ color: 'var(--green)', fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <CheckCircle2 size={14} /> Your finances look stable today
+                  </span>
                 </div>
               )}
             </motion.div>

@@ -784,7 +784,7 @@ function MessageContent({ content }) {
                 <span style={{ color: '#94a3b8' }}>
                   "{actionIntent.merchantKeyword}" ({actionIntent.count} txs)
                 </span>
-                <span style={{ color: '#38bdf8', fontWeight: 700 }}>➔ {actionIntent.targetCategory}</span>
+                <span style={{ color: '#38bdf8', fontWeight: 700 }}>→ {actionIntent.targetCategory}</span>
               </div>
             )}
           </div>

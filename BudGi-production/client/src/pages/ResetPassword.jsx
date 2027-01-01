@@ -177,7 +177,7 @@ export default function ResetPassword() {
                     { label: 'Match', ok: password.length > 0 && password === confirm },
                   ].map((r) => (
                     <span key={r.label} className={`strength-rule ${r.ok ? 'strength-ok' : ''}`}>
-                      {r.ok ? '✓' : '○'} {r.label}
+                      {r.ok ? '•' : '◦'} {r.label}
                     </span>
                   ))}
                 </div>

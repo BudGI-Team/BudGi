@@ -61,7 +61,7 @@ export default function Register() {
           preAuthToken: data.preAuthToken,
           user: data.user,
         });
-        toast('Google account linked. Please verify your phone number to finish registration.', { icon: '📱' });
+        toast('Google account linked. Please verify your phone number to finish registration.');
         return;
       }
 

@@ -306,8 +306,8 @@ export default function Settings() {
               <div className="settings-field">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <label>Unique Username</label>
-                  {usernameStatus === 'available' && <span style={{ color: 'var(--green)', fontSize: '11px', fontWeight: 600 }}>✓ Available</span>}
-                  {usernameStatus === 'taken' && <span style={{ color: 'var(--red)', fontSize: '11px', fontWeight: 600 }}>✗ Already taken</span>}
+                  {usernameStatus === 'available' && <span style={{ color: 'var(--green)', fontSize: '11px', fontWeight: 600 }}>Available</span>}
+                  {usernameStatus === 'taken' && <span style={{ color: 'var(--red)', fontSize: '11px', fontWeight: 600 }}>Already taken</span>}
                   {usernameStatus === 'invalid' && <span style={{ color: 'var(--amber)', fontSize: '11px', fontWeight: 600 }}>Min 3 chars</span>}
                 </div>
                 <div style={{ position: 'relative' }}>
@@ -655,7 +655,7 @@ export default function Settings() {
                     whileTap={{ scale: 0.98 }}
                     onClick={() => {
                       setShowUpgradeModal(false);
-                      toast.success("🎉 Pro upgrade coming soon! You'll be notified when payments are live.", {
+                      toast.success("Pro upgrade coming soon. You'll be notified when payments are live.", {
                         duration: 4000,
                       });
                     }}

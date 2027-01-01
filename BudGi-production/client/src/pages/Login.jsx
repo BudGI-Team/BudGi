@@ -64,7 +64,7 @@ export default function Login() {
           preAuthToken: data.preAuthToken,
           user: data.user,
         });
-        toast('Google verified. Please verify your mobile number to complete authentication.', { icon: '📱' });
+        toast('Google verified. Please verify your mobile number to complete authentication.');
         return;
       }
 
@@ -101,7 +101,7 @@ export default function Login() {
           preAuthToken: data.preAuthToken,
           user: data.user,
         });
-        toast('Dual-Anchor Security: Please verify your phone number.', { icon: '🛡️' });
+        toast('Dual-Anchor Security: Please verify your phone number.');
         return;
       }
 

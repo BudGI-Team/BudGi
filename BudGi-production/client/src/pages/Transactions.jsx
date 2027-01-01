@@ -580,8 +580,8 @@ export default function Transactions() {
                       <div className="txn-card-date" style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 3 }}>
                         <CategoryPill category={tx.category} size="xs" />
                         {tx.accountLast4 && (
-                          <span style={{ fontSize: '10px', padding: '1px 6px', borderRadius: '4px', background: 'rgba(255,255,255,0.08)', color: 'var(--text-secondary)', fontWeight: 500 }}>
-                            {tx.method?.toLowerCase().includes('card') ? '💳 CC ••' : tx.method?.toLowerCase().includes('upi') ? '⚡ ••' : '🏦 ••'}{tx.accountLast4}
+                          <span style={{ fontSize: '10px', padding: '2px 6px', borderRadius: '4px', background: 'rgba(255,255,255,0.08)', color: 'var(--text-secondary)', fontWeight: 500, fontFamily: 'var(--font-mono)' }}>
+                            {tx.method?.toLowerCase().includes('card') ? 'CC ••' : tx.method?.toLowerCase().includes('upi') ? 'UPI ••' : 'ACCT ••'}{tx.accountLast4}
                           </span>
                         )}
                         <span style={{ color: 'var(--text-muted)' }}>•</span>
@@ -893,7 +893,7 @@ export default function Transactions() {
                   className={`txns-split-settle-btn ${split.settled ? 'settled' : ''}`}
                   title={split.settled ? 'Mark as Unpaid' : 'Mark as Paid'}
                 >
-                  {split.settled ? '✓ Paid' : 'Unpaid'}
+                  {split.settled ? 'Paid' : 'Unpaid'}
                 </button>
                 <button
                   type="button"

@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Trash2, Edit2, Check, X, Sliders, Layers, Zap } from '../lib/icons';
+import { Plus, Trash2, Edit2, Check, X, Sliders, Layers, Zap, AlertTriangle } from '../lib/icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { budgetApi } from '../lib/api';
@@ -14,15 +14,15 @@ import './Budgets.css';
 
 // BudGi signature minimal calm category palette
 const COLORS = [
-  '#5E72E4',
-  '#38A169',
+  '#0284C7',
+  '#1DBF81',
   '#E07A5F',
-  '#4A90E2',
-  '#8E7CC3',
+  '#38BDF8',
+  '#0D9488',
   '#D97706',
   '#2A9D8F',
   '#D95D74',
-  '#3A9AB7',
+  '#60BCD4',
   '#5C768D',
 ];
 
@@ -287,11 +287,15 @@ export default function Budgets() {
 
                     <div className="budget-card-status">
                       {over ? (
-                        <span className="status-over">⚠ Over budget by {fmt(spent - budget.limit, currency)}</span>
+                        <span className="status-over" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                          <AlertTriangle size={12} /> Over budget by {fmt(spent - budget.limit, currency)}
+                        </span>
                       ) : warn ? (
                         <span className="status-warn">Approaching limit</span>
                       ) : (
-                        <span className="status-ok">✓ On track</span>
+                        <span className="status-ok" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                          <Check size={12} /> On track
+                        </span>
                       )}
                     </div>
                   </motion.div>

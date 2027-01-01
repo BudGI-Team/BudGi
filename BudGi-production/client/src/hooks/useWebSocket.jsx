@@ -87,7 +87,7 @@ export function WebSocketProvider({ children }) {
             qc.invalidateQueries({ queryKey: ['transactions'] });
             qc.invalidateQueries({ queryKey: ['analytics'] });
             qc.invalidateQueries({ queryKey: ['ai'] });
-            toast.success(`✅ Import completed: ${msg.data?.imported || 0} transactions added`);
+            toast.success(`Import completed: ${msg.data?.imported || 0} transactions added`);
           }
 
           if (msg.type === 'BUDGET_ADDED' || msg.type === 'BUDGET_UPDATED' || msg.type === 'BUDGET_DELETED') {
@@ -112,9 +112,9 @@ export function WebSocketProvider({ children }) {
             if (alert?.severity === 'critical') {
               toast.error(alert.message || 'Budget exceeded!', { duration: 5000 });
             } else if (alert?.severity === 'warning') {
-              toast(alert.message || 'Spending alert', { icon: '⚠️', duration: 4000 });
+              toast(alert.message || 'Spending alert', { duration: 4000 });
             } else if (alert?.type === 'ai_nightly_briefing') {
-              toast(alert.message?.slice(0, 100) || 'New AI insight available', { icon: '🧠', duration: 5000 });
+              toast(alert.message?.slice(0, 100) || 'New AI insight available', { duration: 5000 });
             }
           }
 
@@ -126,13 +126,13 @@ export function WebSocketProvider({ children }) {
             qc.invalidateQueries({ queryKey: ['budgets'] });
             qc.invalidateQueries({ queryKey: ['alerts'] });
             qc.invalidateQueries({ queryKey: ['alerts-count'] });
-            toast.error(`⚠️ Budget exceeded for ${msg.data?.category || 'a category'}!`, { duration: 5000 });
+            toast.error(`Budget exceeded for ${msg.data?.category || 'a category'}.`, { duration: 5000 });
           }
 
           if (msg.type === 'WEEKLY_SUMMARY') {
             qc.invalidateQueries({ queryKey: ['alerts'] });
             qc.invalidateQueries({ queryKey: ['alerts-count'] });
-            toast('📊 Your weekly spending summary is ready!', { icon: '📊', duration: 4000 });
+            toast('Your weekly spending summary is ready.', { duration: 4000 });
           }
         } catch (err) {
           console.error('[WS] Error parsing message', err);

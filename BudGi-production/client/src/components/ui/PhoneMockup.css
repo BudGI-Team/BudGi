@@ -1,0 +1,660 @@
+﻿/* â•â•â•â•â•â•â•â• APP SECTION â•â•â•â•â•â•â•â• */
+.app-section-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px;
+  align-items: center;
+}
+.app-phone-wrap {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   BUDGI NATIVE ANDROID INTERACTIVE PHONE MOCKUP
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+.interactive-phone-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 380px;
+  margin: 0 auto;
+}
+
+.android-device-chassis {
+  position: relative;
+  width: 304px;
+  height: 636px;
+  border-radius: 44px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Dark Titanium Finish */
+.android-device-chassis.theme-dark {
+  background: #14151a;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 0 0 2px #262833,
+    0 0 0 4.5px #0a0b0e,
+    0 24px 60px -8px rgba(0, 0, 0, 0.65),
+    0 8px 20px -4px rgba(0, 0, 0, 0.4);
+}
+
+.android-device-chassis.theme-dark:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.16),
+    0 0 0 2px #2f3240,
+    0 0 0 4.5px #0a0b0e,
+    0 32px 75px -8px rgba(0, 0, 0, 0.75),
+    0 12px 28px -4px rgba(0, 0, 0, 0.45);
+}
+
+/* Light Natural Titanium Finish */
+.android-device-chassis.theme-light {
+  background: #f1f2f6;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.1),
+    0 0 0 2px #cbcfdb,
+    0 0 0 4.5px #a7abb9,
+    0 24px 60px -8px rgba(0, 0, 0, 0.18),
+    0 8px 20px -4px rgba(0, 0, 0, 0.1);
+}
+
+.android-device-chassis.theme-light:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.14),
+    0 0 0 2px #babfcb,
+    0 0 0 4.5px #9ba0af,
+    0 32px 75px -8px rgba(0, 0, 0, 0.24),
+    0 12px 28px -4px rgba(0, 0, 0, 0.14);
+}
+
+/* Hardware Buttons */
+.device-btn-volume {
+  position: absolute;
+  left: -7.5px;
+  top: 114px;
+  width: 3.5px;
+  height: 58px;
+  border-radius: 2px 0 0 2px;
+  transition: background 0.2s ease;
+}
+
+.theme-dark .device-btn-volume {
+  background: #272934;
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.12);
+}
+
+.theme-light .device-btn-volume {
+  background: #b2b6c4;
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.4);
+}
+
+.device-btn-power {
+  position: absolute;
+  right: -7.5px;
+  top: 136px;
+  width: 3.5px;
+  height: 40px;
+  border-radius: 0 2px 2px 0;
+  transition: background 0.2s ease;
+}
+
+.theme-dark .device-btn-power {
+  background: #272934;
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.12);
+}
+
+.theme-light .device-btn-power {
+  background: #b2b6c4;
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.4);
+}
+
+/* Speaker Earpiece Slit */
+.device-earpiece-slit {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 44px;
+  height: 2.5px;
+  background: #000;
+  border-radius: 2px;
+  z-index: 40;
+  opacity: 0.6;
+}
+
+.theme-light .device-earpiece-slit {
+  opacity: 0.45;
+}
+
+/* Display Screen */
+.android-device-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 36px;
+  background: #000000;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+
+.theme-light .android-device-screen {
+  background: #ffffff;
+}
+
+/* Realistic Glass Specular Sheen */
+.device-glass-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 36px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.05) 0%,
+    rgba(255, 255, 255, 0.015) 28%,
+    transparent 55%
+  );
+  pointer-events: none;
+  z-index: 35;
+}
+
+.theme-light .device-glass-sheen {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.25) 0%,
+    rgba(255, 255, 255, 0.05) 30%,
+    transparent 60%
+  );
+}
+
+/* Punch-Hole Camera */
+.punchhole-camera {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 10.5px;
+  height: 10.5px;
+  background: radial-gradient(circle at 35% 35%, #182236 0%, #06090e 60%, #000000 100%);
+  border-radius: 50%;
+  z-index: 40;
+  box-shadow:
+    inset 0 0 1.5px rgba(255, 255, 255, 0.35),
+    0 0 0 1px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
+
+/* Standby Status Bar */
+.android-status-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 28px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 30;
+  pointer-events: none;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.theme-dark .android-status-bar {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.theme-light .android-status-bar {
+  color: rgba(0, 0, 0, 0.85);
+}
+
+.status-time {
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+}
+
+.status-icons {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  opacity: 0.85;
+}
+
+.status-battery {
+  display: inline-flex;
+  align-items: center;
+  width: 16px;
+  height: 9px;
+  border-radius: 2px;
+  padding: 1px;
+  position: relative;
+}
+
+.theme-dark .status-battery {
+  border: 1px solid rgba(255, 255, 255, 0.85);
+}
+
+.theme-light .status-battery {
+  border: 1px solid rgba(0, 0, 0, 0.8);
+}
+
+.status-battery::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  top: 2px;
+  width: 1.5px;
+  height: 3px;
+  border-radius: 0 1px 1px 0;
+}
+
+.theme-dark .status-battery::after {
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.theme-light .status-battery::after {
+  background: rgba(0, 0, 0, 0.8);
+}
+
+.status-battery-level {
+  width: 80%;
+  height: 100%;
+  border-radius: 1px;
+}
+
+.theme-dark .status-battery-level {
+  background: #ffffff;
+}
+
+.theme-light .status-battery-level {
+  background: #111215;
+}
+
+/* Standby View */
+.mockup-standby-view {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  transition: background 0.3s ease;
+}
+
+.theme-dark .mockup-standby-view {
+  background: radial-gradient(circle at 50% 35%, #181920 0%, #08090b 100%);
+}
+
+.theme-light .mockup-standby-view {
+  background: radial-gradient(circle at 50% 35%, #f6f7fa 0%, #e8ebf2 100%);
+}
+
+.standby-app-icon-wrap {
+  width: 76px;
+  height: 76px;
+  border-radius: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease;
+}
+
+.theme-dark .standby-app-icon-wrap {
+  background: #0f1015;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.theme-light .standby-app-icon-wrap {
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.android-device-chassis:hover .standby-app-icon-wrap {
+  transform: scale(1.04);
+}
+
+.standby-app-icon {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.standby-app-name {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.theme-dark .standby-app-name {
+  color: #ffffff;
+}
+
+.theme-light .standby-app-name {
+  color: #111215;
+}
+
+.standby-app-tag {
+  font-size: 11px;
+  margin-top: -6px;
+}
+
+.theme-dark .standby-app-tag {
+  color: #717382;
+}
+
+.theme-light .standby-app-tag {
+  color: #838896;
+}
+
+.standby-tap-prompt {
+  margin-top: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.theme-dark .standby-tap-prompt {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.theme-dark .android-device-chassis:hover .standby-tap-prompt {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.theme-light .standby-tap-prompt {
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  color: #111215;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.theme-light .android-device-chassis:hover .standby-tap-prompt {
+  background: #fcfcfd;
+}
+
+/* Screen Viewport & Images */
+.mockup-screen-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000000;
+}
+
+.theme-light .mockup-screen-viewport {
+  background: #ffffff;
+}
+
+.mockup-screenshot-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+/* Splash View */
+.mockup-splash-view {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+}
+
+.theme-dark .mockup-splash-view {
+  background: #000000;
+}
+
+.theme-light .mockup-splash-view {
+  background: #f7f8fa;
+}
+
+/* Bottom Nav Hotspots */
+.mockup-bottom-hotspots {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  display: flex;
+  z-index: 25;
+}
+
+.mockup-nav-hotspot {
+  flex: 1;
+  height: 100%;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  outline: none;
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mockup-nav-hotspot:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.theme-light .mockup-nav-hotspot:hover {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+/* Copilot Back Hotspot */
+.mockup-top-back-hotspot {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  z-index: 26;
+}
+
+.mockup-top-back-hotspot:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.theme-light .mockup-top-back-hotspot:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+/* Tactile Ripple */
+.mockup-touch-ripple {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  animation: ripple-pop 0.35s ease-out forwards;
+  pointer-events: none;
+  z-index: 30;
+}
+
+.theme-dark .mockup-touch-ripple {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.theme-light .mockup-touch-ripple {
+  background: rgba(0, 0, 0, 0.15);
+}
+
+/* Standby Gesture Bar */
+.android-gesture-pill {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 78px;
+  height: 3px;
+  border-radius: 999px;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.theme-dark .android-gesture-pill {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.theme-light .android-gesture-pill {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+/* Minimal Repeat / Restart Button */
+.mockup-replay-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mockup-replay-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text-primary);
+  transform: translateY(-1px);
+}
+
+[data-theme='light'] .mockup-replay-btn {
+  background: rgba(0, 0, 0, 0.04);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  color: #666;
+}
+
+[data-theme='light'] .mockup-replay-btn:hover {
+  background: rgba(0, 0, 0, 0.08);
+  color: #111;
+}
+
+.app-orbit-badge {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-primary);
+  box-shadow: var(--shadow-glass);
+  white-space: nowrap;
+}
+.app-orbit-1 {
+  top: 10%;
+  right: -30px;
+  animation: float 5s ease-in-out infinite;
+}
+.app-orbit-2 {
+  bottom: 25%;
+  right: -40px;
+  animation: float 7s ease-in-out 1s infinite;
+}
+.app-orbit-3 {
+  top: 40%;
+  left: -30px;
+  animation: float 6s ease-in-out 0.5s infinite;
+}
+.app-section-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.app-features-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.app-feature-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.app-download-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.app-download-btn {
+  padding: 12px 20px;
+  border-radius: var(--radius-lg);
+  gap: 12px;
+}
+.app-btn-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.app-btn-sub {
+  font-size: 10px;
+  font-weight: 400;
+  opacity: 0.8;
+  letter-spacing: 0.02em;
+}
+.app-btn-main {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.app-coming-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.app-rating {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.app-downloads {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+

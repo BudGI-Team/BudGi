@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Smartphone,
   Receipt,
@@ -9,374 +10,430 @@ import {
   ArrowLeft,
   ShieldCheck,
   Zap,
+  Layers,
+  Pause,
+  Play,
+  Sparkles,
 } from '../../lib/icons';
-import budgiLogo from '../../logo/budgi-logo-new.png';
+import Icon3D from './Icon3D';
+import LaminarCard from './LaminarCard';
 import './HowItWorksPipeline.css';
 
-const STEPS = [
+const FLOW_STEPS = [
   {
-    id: 'tracking',
+    id: 'capture',
     num: '01',
-    navTitle: 'Auto-Tracking',
+    name: 'Capture',
+    summary: 'Bank SMS & UPI alerts parsed locally.',
+    stat: '< 3.8ms',
     icon: Smartphone,
-    pill: 'STEP 01 · REAL-TIME INGESTION',
-    title: 'You spend. BudGi logs it instantly.',
-    description:
-      'Incoming UPI and bank SMS alerts are parsed on-device in milliseconds as you pay. No manual typing, no forgotten coffee receipts, and zero cloud delay.',
-    highlights: [
-      'Sub-4ms local regex parser running on Android',
-      'Auto-detects HDFC, SBI, ICICI, Axis, Swiggy, Blinkit, Zerodha',
-      'Zero raw message content transmitted to external servers',
+    variant: 'cyan',
+    accent: 'cyan',
+    pill: 'STAGE 01 · ON-DEVICE INGESTION',
+    title: 'You pay. BudGi captures it before your phone locks.',
+    desc: 'Incoming UPI and bank SMS alerts pass through compiled regex automata directly on your device. No raw SMS text ever leaves your phone.',
+    points: [
+      'Sub-4ms local parser across 40+ Indian banks & rails',
+      'Auto-detects Swiggy, Blinkit, Zomato, Uber, Zerodha & UPI',
+      'Zero manual logging or forgotten coffee spends',
     ],
-    screenTopTitle: 'ANDROID NOTIFICATION LISTENER · 9:41 AM',
-    screenStatus: 'LIVE CAPTURE',
   },
   {
-    id: 'receipts',
+    id: 'classify',
     num: '02',
-    navTitle: 'Bill & Receipt OCR',
+    name: 'Classify',
+    summary: 'Receipts & splits settled with integer precision.',
+    stat: '0.00% drift',
     icon: Receipt,
-    pill: 'STEP 02 · AUTONOMOUS OCR',
-    title: 'Bills and receipts converted to clean data.',
-    description:
-      'Snap a photo or upload a statement. BudGi extracts line items, detects merchant GSTINs, and categorizes split totals with integer-paisa double-entry precision.',
-    highlights: [
-      'Itemized line-by-line extraction with tax breakdowns',
-      'Eliminates floating-point calculation drift via integer math',
-      'Automatic envelope debit allocation in under 2 seconds',
+    variant: 'emerald',
+    accent: 'emerald',
+    pill: 'STAGE 02 · DOUBLE-ENTRY LEDGER',
+    title: 'Clean, balanced double-entry accounting automatically.',
+    desc: 'Every transaction and scanned bill posts as a balanced debit/credit pair using integer-paisa math — eliminating rounding errors and phantom balances.',
+    points: [
+      'OCR extracts line items, merchant GSTIN & taxes cleanly',
+      'Strict double-entry invariant verifies every ledger write',
+      'Instant envelope allocation with full audit trail',
     ],
-    screenTopTitle: 'OPTICAL RECEIPT PARSER · INVOICE #BK-9412',
-    screenStatus: 'OCR EXTRACTED',
   },
   {
-    id: 'guardrails',
+    id: 'protect',
     num: '03',
-    navTitle: 'Smart Envelopes',
+    name: 'Protect',
+    summary: 'Live burn velocity & daily safe allowance.',
+    stat: '64d runway',
     icon: Activity,
-    pill: 'STEP 03 · PREDICTIVE GUARDRAILS',
-    title: 'Predictive envelopes stop overspending.',
-    description:
-      'BudGi analyzes your daily burn velocity against 60-day historical trajectories. If dining or shopping trends pace too fast, you get an early alert before money runs out.',
-    highlights: [
-      'Real-time "Safe to Spend" daily allowance calculation',
-      'Proactive velocity warnings before weekend overspending',
-      'One-tap rebalance transfer from emergency surplus buffer',
+    variant: 'amber',
+    accent: 'amber',
+    pill: 'STAGE 03 · ADAPTIVE GUARDRAILS',
+    title: 'Know your safe spend before a budget breaks.',
+    desc: 'Rolling velocity modeling compares today’s pace against upcoming bills, SIPs, and reserves — surfacing calm early nudges days before an overrun.',
+    points: [
+      'Live daily Safe-to-Spend allowance updated every entry',
+      'Detects recurring subscriptions & upcoming auto-debits',
+      'One-tap rebalance from your protected surplus buffer',
     ],
-    screenTopTitle: 'ENVELOPE VELOCITY ENGINE · 64-DAY RUNWAY',
-    screenStatus: 'PACING HEALTHY',
   },
   {
-    id: 'copilot',
+    id: 'guide',
     num: '04',
-    navTitle: 'Private Copilot',
+    name: 'Guide',
+    summary: 'Private Copilot grounded in your actual ledger.',
+    stat: 'Private AI',
     icon: Bot,
-    pill: 'STEP 04 · FINANCIAL INTELLIGENCE',
-    title: 'A private CFO that knows your actual ledger.',
-    description:
-      'Ask questions in plain English. Get instant, mathematically accurate answers drawn directly from your double-entry ledger — without sharing financial data with ad networks.',
-    highlights: [
-      'Sub-100ms Groq LLaMA 3.3 70B financial inference',
-      'Answers drawn from verified mathematical accounts, not guesses',
-      'Strict zero-ad monetization or broker telemetry guarantee',
+    variant: 'slate',
+    accent: 'cyan',
+    pill: 'STAGE 04 · LEDGER COPILOT',
+    title: 'Ask anything. Get math-verified answers.',
+    desc: 'Powered by Groq LLaMA 3.3 inference grounded strictly in your verified account totals — crisp answers tailored to your real cashflow, never generic tips.',
+    points: [
+      'Sub-100ms answers from verified double-entry totals',
+      'Flags anomalies, spikes & unused recurring charges',
+      'Zero ad brokers, zero credit bureau syndication',
     ],
-    screenTopTitle: 'BUDGI COPILOT INTELLIGENCE · GROQ INFERENCE',
-    screenStatus: 'ACTIVE QUERY',
   },
 ];
 
 export default function HowItWorksPipeline() {
   const [activeIdx, setActiveIdx] = useState(0);
-  const currentStep = STEPS[activeIdx];
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [isHovered, setIsHovered] = useState(false);
 
-  const goNext = () => setActiveIdx((prev) => Math.min(STEPS.length - 1, prev + 1));
-  const goPrev = () => setActiveIdx((prev) => Math.max(0, prev - 1));
+  useEffect(() => {
+    if (!isPlaying || isHovered) return;
+    const id = setInterval(() => {
+      setActiveIdx((prev) => (prev + 1) % FLOW_STEPS.length);
+    }, 5200);
+    return () => clearInterval(id);
+  }, [isPlaying, isHovered]);
+
+  const current = FLOW_STEPS[activeIdx];
+  const goPrev = () => setActiveIdx((p) => (p - 1 + FLOW_STEPS.length) % FLOW_STEPS.length);
+  const goNext = () => setActiveIdx((p) => (p + 1) % FLOW_STEPS.length);
 
   return (
-    <section className="how-works-section" id="how" aria-label="How BudGi Works Visual Product Walkthrough">
-      <div className="how-works-container">
-        {/* Concise Section Header */}
-        <div className="how-works-header">
-          <div className="how-works-badge">
-            <span className="how-works-badge-dot" />
-            <span>Interactive Experience</span>
+    <section
+      className="lf-section"
+      id="how"
+      aria-label="How BudGi Living Flow Architecture Works"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+    >
+      {/* Full-bleed living atmospheric backdrop + laminar horizon glow */}
+      <div className="lf-backdrop" aria-hidden="true">
+        <div className="lf-ambient-key" />
+        <div className="lf-ambient-counter" />
+        <div className="lf-mesh-lines" />
+      </div>
+
+      <div className="lf-inner">
+        <motion.div
+          className="lf-header"
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: '-80px' }}
+          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <div className="section-pill">
+            <Layers size={12} /> Living Flow Architecture
           </div>
-          <h2 className="how-works-title">
-            See exactly how BudGi
-            <br />
-            manages your money.
+          <h2 className="section-heading">
+            From payment tap to <span className="gradient-text">financial clarity</span>
           </h2>
-          <p className="how-works-subtitle">
-            Experience the actual product workflow from incoming UPI payment to intelligent envelope guardrails.
+          <p className="section-sub">
+            Four connected stages working silently in real time — laminar, deterministic, and built for Indian UPI.
           </p>
-        </div>
+        </motion.div>
 
-        {/* 4 Interactive Step Selector Tabs */}
-        <div className="how-works-tabs" role="tablist">
-          {STEPS.map((step, idx) => {
-            const Icon = step.icon;
-            const isActive = activeIdx === idx;
-            return (
-              <button
-                key={step.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                className={`how-works-tab-btn ${isActive ? 'active' : ''}`}
-                onClick={() => setActiveIdx(idx)}
-              >
-                <div className="hwt-icon-box">
-                  <Icon size={18} strokeWidth={2} />
-                </div>
-                <div className="hwt-info">
-                  <span className="hwt-step-label">Step {step.num}</span>
-                  <span className="hwt-step-title">{step.navTitle}</span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
+        {/* ── Living Laminar River & 4 Balanced Equal-Height Nodes ── */}
+        <div className="lf-river-wrap">
+          <svg
+            className="lf-river-svg"
+            viewBox="0 0 1200 120"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="lfStreamBase" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.18" />
+                <stop offset="50%" stopColor="var(--green)" stopOpacity="0.22" />
+                <stop offset="100%" stopColor="var(--accent-bright)" stopOpacity="0.18" />
+              </linearGradient>
+              <linearGradient id="lfStreamPulse" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="transparent" />
+                <stop offset="45%" stopColor="var(--accent-bright)" stopOpacity="0.95" />
+                <stop offset="65%" stopColor="var(--green)" stopOpacity="0.9" />
+                <stop offset="100%" stopColor="transparent" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M 40 60 C 200 18, 280 102, 420 60 S 660 18, 800 60 S 1020 102, 1160 60"
+              fill="none"
+              stroke="url(#lfStreamBase)"
+              strokeWidth="2.5"
+            />
+            <path
+              className="lf-stream-flow"
+              d="M 40 60 C 200 18, 280 102, 420 60 S 660 18, 800 60 S 1020 102, 1160 60"
+              fill="none"
+              stroke="url(#lfStreamPulse)"
+              strokeWidth="3"
+              strokeLinecap="round"
+            />
+            <path
+              className="lf-stream-flow lf-stream-flow-delay"
+              d="M 40 72 C 210 34, 290 108, 430 70 S 670 30, 810 70 S 1030 108, 1160 68"
+              fill="none"
+              stroke="url(#lfStreamPulse)"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              opacity="0.55"
+            />
+          </svg>
 
-        {/* Active Step Showcase: Split View */}
-        <div className="how-works-showcase">
-          {/* Left: Concise Human Explanation */}
-          <div className="showcase-info">
-            <span className="showcase-step-pill">{currentStep.pill}</span>
-            <h3 className="showcase-title">{currentStep.title}</h3>
-            <p className="showcase-desc">{currentStep.description}</p>
-
-            <div className="showcase-highlights">
-              {currentStep.highlights.map((hText, hIdx) => (
-                <div key={hIdx} className="showcase-hl-item">
-                  <CheckCircle2 size={16} strokeWidth={2} className="showcase-hl-icon" />
-                  <span>{hText}</span>
-                </div>
-              ))}
-            </div>
-
-            {/* Step Controls */}
-            <div className="showcase-nav-row">
-              <button
-                type="button"
-                className="showcase-nav-btn"
-                onClick={goPrev}
-                disabled={activeIdx === 0}
-                aria-label="Previous step"
-              >
-                <ArrowLeft size={14} /> <span>Previous</span>
-              </button>
-              <button
-                type="button"
-                className="showcase-nav-btn"
-                onClick={goNext}
-                disabled={activeIdx === STEPS.length - 1}
-                aria-label="Next step"
-              >
-                <span>Next</span> <ArrowRight size={14} />
-              </button>
-
-              <div className="showcase-step-dots">
-                {STEPS.map((_, dotIdx) => (
-                  <span
-                    key={dotIdx}
-                    className={`showcase-dot ${activeIdx === dotIdx ? 'active' : ''}`}
-                    onClick={() => setActiveIdx(dotIdx)}
-                  />
-                ))}
-              </div>
-            </div>
+          <div className="lf-nodes-grid" role="tablist" aria-label="Flow stages">
+            {FLOW_STEPS.map((step, idx) => {
+              const isActive = idx === activeIdx;
+              return (
+                <button
+                  key={step.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  className={`lf-node-btn ${isActive ? 'is-active' : ''}`}
+                  onClick={() => setActiveIdx(idx)}
+                >
+                  <LaminarCard
+                    accent={step.accent}
+                    className={`lf-node-card ${isActive ? 'is-active' : ''}`}
+                    delay={idx * 0.07}
+                  >
+                    <div className="lf-node-top">
+                      <Icon3D icon={step.icon} variant={step.variant} size="md" />
+                      <span className="lf-node-num">{step.num}</span>
+                    </div>
+                    <h3 className="lf-node-name">{step.name}</h3>
+                    <p className="lf-node-summary">{step.summary}</p>
+                    <div className="lf-node-foot">
+                      <span className="lf-node-stat">{step.stat}</span>
+                      <span className={`lf-node-dot ${isActive ? 'active' : ''}`} />
+                    </div>
+                    {isActive && (
+                      <motion.span
+                        layoutId="lfActiveBeam"
+                        className="lf-active-beam"
+                        transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+                      />
+                    )}
+                  </LaminarCard>
+                </button>
+              );
+            })}
           </div>
+        </div>
 
-          {/* Right: Actual Product Interface Preview */}
-          <div className="showcase-screen-wrap">
-            <div className="screen-frame">
-              {/* Window Controls Topbar */}
-              <div className="screen-topbar">
-                <div className="screen-topbar-left">
-                  <span className="screen-dot red" />
-                  <span className="screen-dot yellow" />
-                  <span className="screen-dot green" />
-                  <span className="screen-topbar-title">{currentStep.screenTopTitle}</span>
+        {/* ── Live Refractive Stage Showcase (Balanced Equal Height) ── */}
+        <LaminarCard accent={current.accent} className="lf-stage-card">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={current.id}
+              className="lf-stage-grid"
+              initial={{ opacity: 0, filter: 'blur(8px)', y: 12 }}
+              animate={{ opacity: 1, filter: 'blur(0px)', y: 0 }}
+              exit={{ opacity: 0, filter: 'blur(8px)', y: -10 }}
+              transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {/* Left Explanation Column */}
+              <div className="lf-stage-copy">
+                <span className="lf-stage-pill">{current.pill}</span>
+                <h3 className="lf-stage-title">{current.title}</h3>
+                <p className="lf-stage-desc">{current.desc}</p>
+
+                <ul className="lf-stage-points">
+                  {current.points.map((pt) => (
+                    <li key={pt}>
+                      <CheckCircle2 size={16} className="lf-point-icon" />
+                      <span>{pt}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="lf-stage-controls">
+                  <div className="lf-ctrl-group">
+                    <button
+                      type="button"
+                      className="lf-ctrl-btn"
+                      onClick={goPrev}
+                      aria-label="Previous stage"
+                    >
+                      <ArrowLeft size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      className="lf-ctrl-btn"
+                      onClick={() => setIsPlaying((p) => !p)}
+                      aria-label={isPlaying ? 'Pause auto flow' : 'Play auto flow'}
+                    >
+                      {isPlaying ? <Pause size={13} /> : <Play size={13} />}
+                    </button>
+                    <button
+                      type="button"
+                      className="lf-ctrl-btn"
+                      onClick={goNext}
+                      aria-label="Next stage"
+                    >
+                      <ArrowRight size={14} />
+                    </button>
+                  </div>
+                  <div className="lf-progress-track">
+                    <motion.div
+                      key={`${current.id}-${isPlaying}`}
+                      className="lf-progress-fill"
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: isPlaying && !isHovered ? 1 : (activeIdx + 1) / FLOW_STEPS.length }}
+                      transition={{
+                        duration: isPlaying && !isHovered ? 5.2 : 0.4,
+                        ease: 'linear',
+                      }}
+                    />
+                  </div>
+                  <span className="lf-step-counter">
+                    {current.num} / 0{FLOW_STEPS.length}
+                  </span>
                 </div>
-                <span className="screen-topbar-badge">{currentStep.screenStatus}</span>
               </div>
 
-              {/* Dynamic Screen Visual Body */}
-              <div className="screen-content-area">
-                {/* Visual Screen 1: Auto Ingestion */}
+              {/* Right Live Interactive Visual */}
+              <div className="lf-stage-visual">
                 {activeIdx === 0 && (
-                  <div className="screen1-flow">
-                    <div className="phone-push-card">
-                      <div className="pp-head">
-                        <span className="pp-bank-badge">
-                          <Zap size={13} /> HDFC Bank · UPI Instant
-                        </span>
-                        <span className="pp-time">Just now</span>
-                      </div>
-                      <div className="pp-text">
-                        Debited <strong>₹480.00</strong> to <strong>Blinkit Grocery</strong> via UPI Ref 409218.
-                        Available Balance: ₹84,200.
+                  <div className="lf-vis-stack">
+                    <div className="lf-vis-tile">
+                      <Icon3D icon={Zap} variant="cyan" size="sm" />
+                      <div className="lf-vis-body">
+                        <div className="lf-vis-row">
+                          <strong>HDFC Bank · UPI Instant</strong>
+                          <span className="lf-vis-time">3.4ms</span>
+                        </div>
+                        <p>Debited ₹480.00 to Blinkit Grocery · Ref 409218</p>
                       </div>
                     </div>
 
-                    <div className="screen-arrow-connect">
-                      <div className="screen-arrow-line" />
-                      <span>Parsed on-device in 3.4ms</span>
-                      <div className="screen-arrow-line" />
+                    <div className="lf-vis-connector" aria-hidden="true">
+                      <span className="lf-conn-line" />
+                      <span className="lf-conn-chip">Regex Parsed On-Device</span>
+                      <span className="lf-conn-line" />
                     </div>
 
-                    <div className="app-live-txn-card">
-                      <div className="alt-logo-box">BK</div>
-                      <div className="alt-meta">
-                        <span className="alt-merchant">Blinkit Grocery & Kitchen</span>
-                        <span className="alt-category">
-                          <span>Household Groceries</span>
-                          <span>·</span>
-                          <span className="alt-auto-tag">✓ Auto-Categorized</span>
-                        </span>
+                    <div className="lf-vis-tile lf-vis-tile-accent">
+                      <Icon3D icon={CheckCircle2} variant="emerald" size="sm" />
+                      <div className="lf-vis-body">
+                        <div className="lf-vis-row">
+                          <strong>Blinkit Grocery</strong>
+                          <span className="lf-vis-amt neg">-₹480.00</span>
+                        </div>
+                        <p>Groceries · Zero raw SMS uploaded</p>
                       </div>
-                      <span className="alt-amount">-₹480.00</span>
                     </div>
                   </div>
                 )}
 
-                {/* Visual Screen 2: Receipt OCR */}
                 {activeIdx === 1 && (
-                  <div className="screen2-flow">
-                    <div className="receipt-slip">
-                      <div className="receipt-header">
-                        <span className="receipt-store">BLINKIT COMMERCE LTD</span>
-                        <span className="receipt-sub">14 Oct 2026 · Invoice #BK-9412</span>
+                  <div className="lf-vis-stack">
+                    <div className="lf-vis-ledger-card">
+                      <div className="lf-vis-ledger-head">
+                        <span>Journal #BK-9412</span>
+                        <span className="lf-vis-ok">Balanced</span>
                       </div>
-                      <div className="receipt-items">
-                        <div className="receipt-row">
-                          <span>1x Organic Milk (1L)</span>
-                          <span>₹64.00</span>
+                      <div className="lf-vis-ledger-rows">
+                        <div className="lf-lr">
+                          <span>expenses:groceries</span>
+                          <span className="lf-lr-num pos">+₹181.00 DR</span>
                         </div>
-                        <div className="receipt-row">
-                          <span>1x Sourdough Bread</span>
-                          <span>₹55.00</span>
+                        <div className="lf-lr">
+                          <span>assets:hdfc_savings</span>
+                          <span className="lf-lr-num neg">-₹181.00 CR</span>
                         </div>
-                        <div className="receipt-row">
-                          <span>1x Farm Butter 100g</span>
-                          <span>₹62.00</span>
+                        <div className="lf-lr lf-lr-total">
+                          <span>Invariant check (Σ)</span>
+                          <span className="lf-lr-num">0.00 Paisa Drift</span>
                         </div>
-                      </div>
-                      <div className="receipt-total">
-                        <span>TOTAL PAID</span>
-                        <span>₹181.00</span>
                       </div>
                     </div>
-
-                    <div className="ocr-parsed-result">
-                      <div className="ocr-item-badge">
-                        <div className="oib-label">Merchant & GSTIN</div>
-                        <div className="oib-val">Blinkit Commerce (07AABCB2212E1ZU)</div>
-                      </div>
-                      <div className="ocr-item-badge">
-                        <div className="oib-label">Allocated Envelope</div>
-                        <div className="oib-val" style={{ color: 'var(--green)' }}>
-                          Groceries & Essentials (+₹181.00)
+                    <div className="lf-vis-tile">
+                      <Icon3D icon={Receipt} variant="emerald" size="sm" />
+                      <div className="lf-vis-body">
+                        <div className="lf-vis-row">
+                          <strong>3 line items & GSTIN verified</strong>
+                          <span className="lf-vis-time">1.4s OCR</span>
                         </div>
-                      </div>
-                      <div className="ocr-item-badge">
-                        <div className="oib-label">Double-Entry Status</div>
-                        <div className="oib-val" style={{ color: 'var(--accent-bright)' }}>
-                          ✓ Balanced · 0.00 Paisa Drift
-                        </div>
+                        <p>Milk ₹64 · Sourdough ₹55 · Butter ₹62</p>
                       </div>
                     </div>
                   </div>
                 )}
 
-                {/* Visual Screen 3: Envelopes */}
                 {activeIdx === 2 && (
-                  <div className="screen3-flow">
-                    <div className="s3-top-metric">
-                      <div className="s3-metric-left">
-                        <span className="s3-m-lbl">Safe to Spend Today</span>
-                        <span className="s3-m-val">₹650 / day</span>
+                  <div className="lf-vis-stack">
+                    <div className="lf-vis-metric-bar">
+                      <div>
+                        <span className="lf-vis-lbl">SAFE TO SPEND TODAY</span>
+                        <div className="lf-vis-big">₹650 <span>/ day</span></div>
                       </div>
-                      <span className="s3-runway-chip">64 Days Safe Runway</span>
+                      <span className="lf-vis-pill-ok">64d Runway</span>
                     </div>
 
-                    <div className="s3-envelopes-list">
-                      <div className="s3-env-card">
-                        <div className="s3-env-header">
-                          <span>Dining & Swiggy</span>
-                          <span style={{ color: 'var(--amber)' }}>₹4,280 / ₹5,000 (85%)</span>
+                    {[
+                      { name: 'Dining & Swiggy', spent: '₹4,280 / ₹5,000', pct: 85, color: 'var(--amber)' },
+                      { name: 'Groceries', spent: '₹3,100 / ₹6,000', pct: 52, color: 'var(--green)' },
+                      { name: 'Subscriptions', spent: '₹1,499 / ₹2,000', pct: 75, color: 'var(--accent)' },
+                    ].map((row) => (
+                      <div key={row.name} className="lf-env-row">
+                        <div className="lf-env-top">
+                          <span>{row.name}</span>
+                          <span className="lf-env-amt">{row.spent}</span>
                         </div>
-                        <div className="s3-env-track">
-                          <div className="s3-env-fill" style={{ width: '85%', background: 'var(--amber)' }} />
-                        </div>
-                        <div className="s3-env-footer">
-                          <span>Burn velocity high (₹72/day left)</span>
-                          <span style={{ color: 'var(--accent-bright)', fontWeight: 600 }}>Suggested: +₹500 buffer</span>
-                        </div>
-                      </div>
-
-                      <div className="s3-env-card">
-                        <div className="s3-env-header">
-                          <span>Groceries & Supermarket</span>
-                          <span style={{ color: 'var(--green)' }}>₹3,100 / ₹6,000 (51%)</span>
-                        </div>
-                        <div className="s3-env-track">
-                          <div className="s3-env-fill" style={{ width: '51%', background: 'var(--green)' }} />
-                        </div>
-                        <div className="s3-env-footer">
-                          <span>Healthy trajectory (₹170/day left)</span>
-                          <span style={{ color: 'var(--green)' }}>● Optimal Pace</span>
+                        <div className="lf-env-track">
+                          <motion.div
+                            className="lf-env-fill"
+                            style={{ background: row.color }}
+                            initial={{ width: 0 }}
+                            animate={{ width: `${row.pct}%` }}
+                            transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+                          />
                         </div>
                       </div>
-
-                      <div className="s3-env-card">
-                        <div className="s3-env-header">
-                          <span>Cloud & Subscriptions</span>
-                          <span style={{ color: 'var(--blue)' }}>₹1,499 / ₹2,000 (75%)</span>
-                        </div>
-                        <div className="s3-env-track">
-                          <div className="s3-env-fill" style={{ width: '75%', background: 'var(--blue)' }} />
-                        </div>
-                        <div className="s3-env-footer">
-                          <span>Monthly renewals verified</span>
-                          <span>Zero overspend risk</span>
-                        </div>
-                      </div>
-                    </div>
+                    ))}
                   </div>
                 )}
 
-                {/* Visual Screen 4: Copilot */}
                 {activeIdx === 3 && (
-                  <div className="screen4-flow">
-                    <div className="copilot-bubble-user">
-                      Can I afford the ₹12,000 weekend trip to Goa?
+                  <div className="lf-vis-stack">
+                    <div className="lf-chat-user">
+                      Can I afford a ₹12,000 weekend trip to Goa?
                     </div>
-
-                    <div className="copilot-bubble-ai">
-                      <div className="ai-author-row">
-                        <img src={budgiLogo} alt="BudGi Copilot" className="ai-logo-tiny" />
-                        <span>BudGi Treasury Copilot</span>
+                    <div className="lf-chat-ai">
+                      <div className="lf-chat-head">
+                        <Icon3D icon={Sparkles} variant="cyan" size="xs" />
+                        <span>BudGi Copilot · Verified Ledger</span>
                       </div>
-                      <div>
-                        Yes, you're fully covered. After reserving <strong>₹28,500</strong> for upcoming rent and your
-                        scheduled <strong>₹15,000</strong> SIP, you still have <strong>₹18,400</strong> discretionary
-                        buffer in your primary account.
-                      </div>
-                      <div className="ai-metric-pill-box">
-                        <span className="ai-mpill">
-                          <ShieldCheck size={12} /> ₹6,400 Emergency Buffer Intact
+                      <p>
+                        Yes. After reserving <strong>₹28,500</strong> for rent and your{' '}
+                        <strong>₹15,000</strong> SIP, you keep an{' '}
+                        <strong>₹18,400</strong> discretionary buffer with 64 days of runway intact.
+                      </p>
+                      <div className="lf-chat-tags">
+                        <span>
+                          <ShieldCheck size={12} /> ₹6,400 reserve locked
                         </span>
-                        <span className="ai-mpill" style={{ color: 'var(--accent-bright)', borderColor: 'var(--border-accent)', background: 'var(--accent-dim)' }}>
-                          Runway: 64 Days Preserved
-                        </span>
+                        <span>0 ads · Private inference</span>
                       </div>
                     </div>
                   </div>
                 )}
               </div>
-            </div>
-          </div>
-        </div>
+            </motion.div>
+          </AnimatePresence>
+        </LaminarCard>
       </div>
     </section>
   );

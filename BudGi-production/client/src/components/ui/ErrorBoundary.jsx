@@ -1,4 +1,6 @@
 import { Component } from 'react';
+import { AlertTriangle } from '../../lib/icons';
+import Icon3D from './Icon3D';
 
 /**
  * ErrorBoundary — Catches rendering errors and shows a recovery UI
@@ -38,20 +40,8 @@ export default class ErrorBoundary extends Component {
             color: 'var(--text-primary, #fff)',
           }}
         >
-          <div
-            style={{
-              width: 72,
-              height: 72,
-              borderRadius: 20,
-              background: 'rgba(245, 97, 106, 0.1)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginBottom: 24,
-              fontSize: 32,
-            }}
-          >
-            ⚠️
+          <div style={{ marginBottom: 24 }}>
+            <Icon3D icon={AlertTriangle} variant="amber" size="xl" />
           </div>
           <h2
             style={{
