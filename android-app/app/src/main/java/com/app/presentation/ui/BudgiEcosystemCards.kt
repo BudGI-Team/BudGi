@@ -343,14 +343,17 @@ fun BudgiEcosystemCardsSection(
     if (showWebPortalDialog) {
         AlertDialog(
             onDismissRequest = { showWebPortalDialog = false },
-            containerColor = glassFillColor(GlassTier.Chrome),
+            containerColor = glassModalColor(),
+            tonalElevation = 0.dp,
             shape = RoundedCornerShape(BudgiRadius.Large),
             icon = {
-                Icon(
-                    imageVector = Icons.Outlined.Devices,
-                    contentDescription = null,
-                    tint = DarkColors.Accent,
-                    modifier = Modifier.size(28.dp)
+                ApplyModalWindowBlur()
+                IconBadge3D(
+                    icon = Icons.Outlined.Devices,
+                    primaryColor = DarkColors.Accent,
+                    size = 48.dp,
+                    iconSize = 24.dp,
+                    showShadow = true
                 )
             },
             title = {

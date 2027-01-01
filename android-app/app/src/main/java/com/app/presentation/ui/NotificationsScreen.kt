@@ -422,9 +422,11 @@ fun NotificationsScreen(
     if (showClearDialog) {
         AlertDialog(
             onDismissRequest = { showClearDialog = false },
-            containerColor = glassFillColor(GlassTier.Chrome),
+            containerColor = glassModalColor(),
+            tonalElevation = 0.dp,
             shape = RoundedCornerShape(BudgiRadius.Large),
             title = {
+                ApplyModalWindowBlur()
                 Text(
                     text = "Clear all notifications?",
                     style = BudgiType.TitleBold,
@@ -552,25 +554,14 @@ private fun FrostedNotificationCard(
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
     ) {
-        // Recessed Glass Vector Badge
-        Box(
-            modifier = Modifier
-                .size(BudgiSpace.XL)
-                .liquidGlass(
-                    tier = GlassTier.Recessed,
-                    shape = RoundedCornerShape(BudgiRadius.Small),
-                    accentTint = spec.accent,
-                    shadowEnabled = false
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = spec.icon,
-                contentDescription = null,
-                tint = spec.accent,
-                modifier = Modifier.size(20.dp)
-            )
-        }
+        // Living 3D Ceramic Notification Medallion
+        IconBadge3D(
+            icon = spec.icon,
+            primaryColor = spec.accent,
+            size = BudgiSpace.XL,
+            iconSize = 20.dp,
+            showShadow = !item.isRead
+        )
 
         Column(
             modifier = Modifier.weight(1f),

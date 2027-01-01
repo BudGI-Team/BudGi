@@ -210,7 +210,7 @@ fun ReportsScreen(
                             selectedMainTab = 1 // Switch to Trends
                         },
                         icon = {
-                            val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                            val isDark = LocalIsDarkTheme.current
                             Icon(
                                 imageVector = Icons.Default.Add,
                                 contentDescription = null,
@@ -336,7 +336,8 @@ private fun KeyInsightsSection(summary: AnalyticsSummary, currencySymbol: String
                 iconTint = catColor,
                 iconBg = catColor.copy(alpha = 0.15f),
                 title = "Top Spending Category",
-                subtitle = "$topCatName ($currencySymbol${"%,.0f".format(topCategory.value)} • $topCatPct%)"
+                subtitle = "$topCatName ($currencySymbol${"%,.0f".format(topCategory.value)} · $topCatPct%)",
+                category3D = topCatName
             )
         }
 
@@ -360,7 +361,8 @@ private fun InsightPillCard(
     iconTint: Color,
     iconBg: Color,
     title: String,
-    subtitle: String
+    subtitle: String,
+    category3D: String? = null
 ) {
     val isDark = LocalIsDarkTheme.current
     val itemCardBg = glassFillColor(GlassTier.Base)
@@ -369,14 +371,12 @@ private fun InsightPillCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(itemCardBg)
-            .border(
-                width = 0.8.dp,
-                color = itemCardBorder,
-                shape = RoundedCornerShape(20.dp)
+            .liquidGlass(
+                tier = GlassTier.Base,
+                shape = RoundedCornerShape(BudgiRadius.Large),
+                accentTint = iconTint
             )
-            .padding(horizontal = 16.dp, vertical = 14.dp)
+            .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.SM)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -385,21 +385,23 @@ private fun InsightPillCard(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(BudgiSpace.SM),
                 modifier = Modifier.weight(1f)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(iconBg),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = iconTint,
-                        modifier = Modifier.size(20.dp)
+                if (category3D != null) {
+                    CategoryBadge3D(
+                        category = category3D,
+                        size = 42.dp,
+                        iconSize = 20.dp,
+                        showShadow = true
+                    )
+                } else {
+                    IconBadge3D(
+                        icon = icon,
+                        primaryColor = iconTint,
+                        size = 42.dp,
+                        iconSize = 20.dp,
+                        showShadow = true
                     )
                 }
                 Column {
@@ -1040,20 +1042,12 @@ private fun ExpenseByCategoryList(summary: AnalyticsSummary, currencySymbol: Str
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(item.color.copy(alpha = 0.15f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = getCategoryIcon(item.name),
-                                        contentDescription = null,
-                                        tint = item.color,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
+                                CategoryBadge3D(
+                                    category = item.name,
+                                    size = 38.dp,
+                                    iconSize = 19.dp,
+                                    showShadow = false
+                                )
                                 Column {
                                     Text(
                                         text = item.name,

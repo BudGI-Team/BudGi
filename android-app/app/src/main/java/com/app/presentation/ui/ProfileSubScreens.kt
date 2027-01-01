@@ -324,7 +324,7 @@ private fun HelpAndSupportOverview(
     onOpenFeedback: () -> Unit
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val isDark = LocalIsDarkTheme.current
     val haptic = LocalHapticFeedback.current
 
     Scaffold(
@@ -490,7 +490,7 @@ private fun HelpAndSupportOverview(
             )
             Spacer(modifier = Modifier.height(14.dp))
 
-            val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+            val isDark = LocalIsDarkTheme.current
 
             // Contact Us Card with Chat with Us Button
             Box(
@@ -1193,7 +1193,7 @@ fun SupportChatScreen(onBack: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val isDark = LocalIsDarkTheme.current
     val cardBg = MaterialTheme.colorScheme.surface
     val cardBorder = if (isDark) DarkColors.Border else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
 

@@ -1462,7 +1462,7 @@ fun HomeScreenTotalBalanceCard(
     modifier: Modifier = Modifier
 ) {
     var isBalanceVisible by rememberSaveable { mutableStateOf(true) }
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val isDark = LocalIsDarkTheme.current
     val bgColor = MaterialTheme.colorScheme.background
     val haptic = LocalHapticFeedback.current
 
@@ -3222,17 +3222,21 @@ fun ProfileSidebarDrawer(
     if (showLogoutConfirm) {
         AlertDialog(
             onDismissRequest = { showLogoutConfirm = false },
+            containerColor = glassModalColor(),
+            tonalElevation = 0.dp,
+            shape = RoundedCornerShape(BudgiRadius.Large),
             title = {
+                ApplyModalWindowBlur()
                 Text(
                     text = "Sign Out?",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = BudgiType.TitleBold,
+                    color = MaterialTheme.colorScheme.onBackground
                 )
             },
             text = {
                 Text(
                     text = "Are you sure you want to sign out of your BudGi account?",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = BudgiType.Body,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             },
@@ -3243,20 +3247,19 @@ fun ProfileSidebarDrawer(
                         onLogout()
                     },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error
+                        containerColor = AmbientPalette.CoralAlert,
+                        contentColor = Color.White
                     ),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(BudgiRadius.Pill)
                 ) {
-                    Text("Sign Out", fontWeight = FontWeight.Bold)
+                    Text("Sign Out", style = BudgiType.BodyStrong)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showLogoutConfirm = false }) {
-                    Text("Cancel", color = MaterialTheme.colorScheme.onSurface)
+                    Text("Cancel", style = BudgiType.BodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-            },
-            shape = RoundedCornerShape(20.dp),
-            containerColor = MaterialTheme.colorScheme.surface
+            }
         )
     }
 
@@ -3264,17 +3267,21 @@ fun ProfileSidebarDrawer(
     if (showDeleteAccountConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteAccountConfirm = false },
+            containerColor = glassModalColor(),
+            tonalElevation = 0.dp,
+            shape = RoundedCornerShape(BudgiRadius.Large),
             title = {
+                ApplyModalWindowBlur()
                 Text(
                     text = "Delete Account Data?",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = BudgiType.TitleBold,
+                    color = MaterialTheme.colorScheme.onBackground
                 )
             },
             text = {
                 Text(
                     text = "Are you sure you want to permanently delete your BudGi account? All recorded transactions, budgets, spaces, and personal credentials will be permanently erased. This cannot be undone.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = BudgiType.Body,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             },
@@ -3285,20 +3292,19 @@ fun ProfileSidebarDrawer(
                         onDeleteAccount()
                     },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error
+                        containerColor = AmbientPalette.CoralAlert,
+                        contentColor = Color.White
                     ),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(BudgiRadius.Pill)
                 ) {
-                    Text("Delete Account", fontWeight = FontWeight.Bold)
+                    Text("Delete Account", style = BudgiType.BodyStrong)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteAccountConfirm = false }) {
-                    Text("Cancel", color = MaterialTheme.colorScheme.onSurface)
+                    Text("Cancel", style = BudgiType.BodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-            },
-            shape = RoundedCornerShape(20.dp),
-            containerColor = MaterialTheme.colorScheme.surface
+            }
         )
     }
 }
@@ -3315,7 +3321,7 @@ fun DrawerThemeSelector(
     val systemIsDark = isSystemInDarkTheme()
     var isExpanded by remember { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val isDark = LocalIsDarkTheme.current
 
     val currentLabel = when (themePreference) {
         null -> "System default (${if (systemIsDark) "Dark" else "Light"})"
@@ -3520,7 +3526,7 @@ private fun DrawerToggleRow(
 ) {
     val haptic = LocalHapticFeedback.current
 
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val isDark = LocalIsDarkTheme.current
 
     Row(
         modifier = Modifier
@@ -3598,7 +3604,7 @@ private fun DrawerNavRow(
     onClick: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val isDark = LocalIsDarkTheme.current
 
     Row(
         modifier = Modifier

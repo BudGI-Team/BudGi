@@ -1168,9 +1168,11 @@ fun SpaceDetailScreen(
 
                 AlertDialog(
                     onDismissRequest = { showAddExpenseDialog = false },
-                    containerColor = glassFillColor(GlassTier.Chrome),
+                    containerColor = glassModalColor(),
+                    tonalElevation = 0.dp,
                     shape = RoundedCornerShape(BudgiRadius.Large),
                     title = {
+                        ApplyModalWindowBlur()
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
@@ -1382,9 +1384,11 @@ fun SpaceDetailScreen(
 
                 AlertDialog(
                     onDismissRequest = { showSettleUpDialog = false },
-                    containerColor = glassFillColor(GlassTier.Chrome),
+                    containerColor = glassModalColor(),
+                    tonalElevation = 0.dp,
                     shape = RoundedCornerShape(BudgiRadius.Large),
                     title = {
+                        ApplyModalWindowBlur()
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(BudgiSpace.XS)
@@ -1496,9 +1500,13 @@ fun SpaceDetailScreen(
             deleteExpenseTarget?.let { targetExp ->
                 AlertDialog(
                     onDismissRequest = { deleteExpenseTarget = null },
-                    containerColor = glassFillColor(GlassTier.Chrome),
+                    containerColor = glassModalColor(),
+                    tonalElevation = 0.dp,
                     shape = RoundedCornerShape(BudgiRadius.Large),
-                    title = { Text("Delete Entry?", style = BudgiType.TitleBold, color = MaterialTheme.colorScheme.onBackground) },
+                    title = {
+                        ApplyModalWindowBlur()
+                        Text("Delete Entry?", style = BudgiType.TitleBold, color = MaterialTheme.colorScheme.onBackground)
+                    },
                     text = {
                         Text(
                             text = "Remove \"${targetExp.description}\" (₹${"%,.0f".format(targetExp.amount)}) from this space? Balances recalculate immediately.",
@@ -1531,9 +1539,13 @@ fun SpaceDetailScreen(
                 var goalTarget by remember { mutableStateOf("") }
                 AlertDialog(
                     onDismissRequest = { showAddGoalDialog = false },
-                    containerColor = glassFillColor(GlassTier.Chrome),
+                    containerColor = glassModalColor(),
+                    tonalElevation = 0.dp,
                     shape = RoundedCornerShape(BudgiRadius.Large),
-                    title = { Text("Add Shared Goal", style = BudgiType.TitleBold, color = MaterialTheme.colorScheme.onBackground) },
+                    title = {
+                        ApplyModalWindowBlur()
+                        Text("Add Shared Goal", style = BudgiType.TitleBold, color = MaterialTheme.colorScheme.onBackground)
+                    },
                     text = {
                         Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
                             OutlinedTextField(
@@ -1586,9 +1598,13 @@ fun SpaceDetailScreen(
                 var depositAmount by remember { mutableStateOf("") }
                 AlertDialog(
                     onDismissRequest = { contributeGoalTarget = null },
-                    containerColor = glassFillColor(GlassTier.Chrome),
+                    containerColor = glassModalColor(),
+                    tonalElevation = 0.dp,
                     shape = RoundedCornerShape(BudgiRadius.Large),
-                    title = { Text("Deposit to $goalTitle", style = BudgiType.TitleBold, color = MaterialTheme.colorScheme.onBackground) },
+                    title = {
+                        ApplyModalWindowBlur()
+                        Text("Deposit to $goalTitle", style = BudgiType.TitleBold, color = MaterialTheme.colorScheme.onBackground)
+                    },
                     text = {
                         Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.XS)) {
                             Text(
@@ -1636,9 +1652,13 @@ fun SpaceDetailScreen(
             deleteGoalTarget?.let { goalTitle ->
                 AlertDialog(
                     onDismissRequest = { deleteGoalTarget = null },
-                    containerColor = glassFillColor(GlassTier.Chrome),
+                    containerColor = glassModalColor(),
+                    tonalElevation = 0.dp,
                     shape = RoundedCornerShape(BudgiRadius.Large),
-                    title = { Text("Delete Goal?", style = BudgiType.TitleBold, color = MaterialTheme.colorScheme.onBackground) },
+                    title = {
+                        ApplyModalWindowBlur()
+                        Text("Delete Goal?", style = BudgiType.TitleBold, color = MaterialTheme.colorScheme.onBackground)
+                    },
                     text = {
                         Text(
                             text = "Remove \"$goalTitle\" from this space? This cannot be undone.",
@@ -1669,9 +1689,13 @@ fun SpaceDetailScreen(
             if (showDeleteSpaceConfirm) {
                 AlertDialog(
                     onDismissRequest = { showDeleteSpaceConfirm = false },
-                    containerColor = glassFillColor(GlassTier.Chrome),
+                    containerColor = glassModalColor(),
+                    tonalElevation = 0.dp,
                     shape = RoundedCornerShape(BudgiRadius.Large),
-                    title = { Text("Delete Shared Space?", style = BudgiType.TitleBold, color = MaterialTheme.colorScheme.onBackground) },
+                    title = {
+                        ApplyModalWindowBlur()
+                        Text("Delete Shared Space?", style = BudgiType.TitleBold, color = MaterialTheme.colorScheme.onBackground)
+                    },
                     text = {
                         Text(
                             text = "All splits, goals, and ledger history in this space will be permanently deleted.",

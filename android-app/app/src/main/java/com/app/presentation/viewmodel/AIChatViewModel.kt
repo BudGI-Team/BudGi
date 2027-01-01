@@ -182,7 +182,7 @@ class AIChatViewModel @Inject constructor(
                     executeActionIntent(UUID.randomUUID().toString(), intent)
                     val confirmMsg = AIChatMessage(
                         role = "assistant",
-                        content = "⚡ **Executed**: Monthly budget for **$matchedCategory** set to **₹${"%,.0f".format(rawLimit)}**.\nYour limits and progress bars have been updated across your dashboard.",
+                        content = "Updated your monthly **$matchedCategory** budget to **₹${"%,.0f".format(rawLimit)}**. Your Planner and dashboard pacing bars reflect this limit right away.",
                         actionIntent = intent,
                         isActionExecuted = true
                     )
@@ -211,7 +211,7 @@ class AIChatViewModel @Inject constructor(
                     executeActionIntent(UUID.randomUUID().toString(), intent)
                     val confirmMsg = AIChatMessage(
                         role = "assistant",
-                        content = "🎯 **Executed**: Created savings goal **'$goalTitle'** with target **₹${"%,.0f".format(goalTarget)}**.\nTrack its progress anytime in your Goals tab.",
+                        content = "Created savings goal **$goalTitle** with a target of **₹${"%,.0f".format(goalTarget)}**. You can track contributions and milestones in your Goals tab.",
                         actionIntent = intent,
                         isActionExecuted = true
                     )
@@ -243,7 +243,7 @@ class AIChatViewModel @Inject constructor(
                     }
                     val confirmMsg = AIChatMessage(
                         role = "assistant",
-                        content = "⚡ **Executed**: Auto-calibrated smart budget limits for **$count active categories** based on your real spending velocity with a 15% discretionary buffer."
+                        content = "Auto-calibrated limits for **$count active categories** from your spending pace with a 15% safety buffer."
                     )
                     _uiState.update { state -> state.copy(messages = state.messages + confirmMsg) }
                 } catch (e: Exception) {

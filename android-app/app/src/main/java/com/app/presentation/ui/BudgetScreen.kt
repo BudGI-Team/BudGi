@@ -786,9 +786,11 @@ private fun CategoryBudgetCard(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            containerColor = glassFillColor(GlassTier.Chrome),
+            containerColor = glassModalColor(),
+            tonalElevation = 0.dp,
             shape = RoundedCornerShape(BudgiRadius.Large),
             title = {
+                ApplyModalWindowBlur()
                 Text(
                     text = "Remove Budget?",
                     style = BudgiType.TitleBold,
@@ -987,11 +989,13 @@ fun AddBudgetDialog(
         )
     ) {
         BudgiAmbientCanvas(preset = AmbientPreset.Budget) {
+            ConfigureFullScreenDialogWindow()
+            val safeBottom = safeDialogBottomPadding(minimum = 28.dp)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .statusBarsPadding()
-                    .navigationBarsPadding()
+                    .imePadding()
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     // ── Fixed Top Chrome ──
@@ -1453,7 +1457,12 @@ fun AddBudgetDialog(
                                 shape = RoundedCornerShape(topStart = BudgiRadius.Large, topEnd = BudgiRadius.Large),
                                 shadowEnabled = true
                             )
-                            .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.SM)
+                            .padding(
+                                start = BudgiSpace.SM,
+                                end = BudgiSpace.SM,
+                                top = BudgiSpace.SM,
+                                bottom = safeBottom
+                            )
                     ) {
                         BudgiPrimaryPillButton(
                             text = if (isEditing) "Update $selectedCategory" else "Save Budget Limit",

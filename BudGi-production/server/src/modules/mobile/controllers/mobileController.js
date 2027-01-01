@@ -114,16 +114,16 @@ const LATEST_APK_URL = `https://github.com/${GITHUB_REPO}/releases/latest/downlo
 const RELEASES_PAGE_URL = `https://github.com/${GITHUB_REPO}/releases`;
 
 const APP_UPDATE_INFO = {
-  latestVersionCode: 14,
-  latestVersionName: '1.4.3',
+  latestVersionCode: 15,
+  latestVersionName: '1.4.4',
   minSupportedVersionCode: 1,
   forceUpdate: false,
   maintenance: false,
   apkUrl: LATEST_APK_URL,
   apkChecksumSha256: null,
   releasesUrl: RELEASES_PAGE_URL,
-  releaseNotes: '• Optical Liquid Glass Edges: Added dual-layer Fresnel rims, inner refractive bevel hairlines, and diagonal glass sheen across cards and elevated surfaces\n• Living 3D Category & Space Medallions: Built 39 curated glass-ceramic 3D icons with Indian & global merchant mapping, specular dome lenses, spring entry pops, and animated category swaps\n• Complete Category Modal Redesign: Ambient frosted screen with live 3D hero icon, group filters, inline custom category preview, Before → After pill, and smart merchant learning rules\n• Complete Planner (Budgets) Redesign: Monthly Plan Cockpit with animated radial pacing ring, days left, safe daily spend KPI strip, Categories / Pacing & Risk tabs, edit-in-place dialog, and quick amount presets\n• Flagship Spaces Redesign: Unified monochrome high-contrast pill buttons across all Spaces screens, Total Pooled Funds cockpit, quick-start starter templates (Roommates, Couple Goals, Group Trip, Family Budget), stacked member avatars, quick Invite pills, and frosted SpaceDetail/Invite/Join screens',
-  publishedAt: '2027-01-01T04:01:44Z',
+  releaseNotes: '• Hardware Modal Blur & Dense Frost Backing: Added Android 12+ window backdrop blur and high-density frosted surfaces across Spaces, Planner, Goals, Notifications, Profile, Settings, Update, and Copilot dialogs\n• Fixed Modal Bottom Inset Clipping: Added reliable edge-to-edge dialog window insets and safe bottom clearance so Save/Apply pills sit cleanly above gesture and 3-button nav bars in Category, Budget, Goal, and Add Transaction modals\n• App-Wide 3D Glass-Ceramic Medallions: Added reusable IconBadge3D and rolled out living 3D icons across Transactions filters, Reports, Goals, Notifications, Spaces, Update, and Copilot cards\n• Complete BudGi Copilot Redesign: Calm editorial message layout, pulsing live health score pill, natural 2×2 starter cards, animated reasoning indicator, upgraded action cards with 3D category medallions, area-filled 30-day cashflow forecast, and floating pill composer\n• Consistency & Cleanup: Replaced remaining luminance() checks with LocalIsDarkTheme, removed unused parseMessageContent and getCategoryEmoji helpers, and deleted unused ic_agent_shield and ic_agent_target drawables',
+  publishedAt: '2027-01-01T04:53:51Z',
 };
 
 const getAppConfig = asyncHandler(async (_req, res) => {

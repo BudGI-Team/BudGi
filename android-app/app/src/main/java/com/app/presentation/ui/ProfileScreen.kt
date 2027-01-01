@@ -481,11 +481,15 @@ fun ProfileScreen(
             if (showLogoutDialog) {
                 AlertDialog(
                     onDismissRequest = { showLogoutDialog = false },
+                    containerColor = glassModalColor(),
+                    tonalElevation = 0.dp,
+                    shape = RoundedCornerShape(BudgiRadius.Large),
                     title = {
+                        ApplyModalWindowBlur()
                         Text(
                             text = "Log Out of BudGi?",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            style = BudgiType.TitleBold,
+                            color = MaterialTheme.colorScheme.onBackground
                         )
                     },
                     text = {
@@ -716,23 +720,18 @@ fun ProfileScreen(
             if (showDeleteDialog) {
                 AlertDialog(
                     onDismissRequest = { showDeleteDialog = false },
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(24.dp),
+                    containerColor = glassModalColor(),
+                    tonalElevation = 0.dp,
+                    shape = RoundedCornerShape(BudgiRadius.Large),
                     icon = {
-                        Box(
-                            modifier = Modifier
-                                .size(52.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.error.copy(alpha = 0.15f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.DeleteForever,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(28.dp)
-                            )
-                        }
+                        ApplyModalWindowBlur()
+                        IconBadge3D(
+                            icon = Icons.Outlined.DeleteForever,
+                            primaryColor = AmbientPalette.CoralAlert,
+                            size = 52.dp,
+                            iconSize = 26.dp,
+                            showShadow = true
+                        )
                     },
                     title = {
                         Text(

@@ -159,14 +159,14 @@ val DarkGlassPalette = BudgiGlassPalette(
         grainAlpha = 0.028f
     ),
     chrome = GlassTierSpec(
-        fillTop = Color(0xDB19202F),         // ~86% dense frosted dock/drawer/modal
-        fillBottom = Color(0xCC0E131C),      // ~80%
+        fillTop = Color(0xEB151B27),         // ~92% dense frosted dock/drawer/modal (prevents bleed clutter)
+        fillBottom = Color(0xE30C1018),      // ~89%
         borderTopLeft = Color(0x61FFFFFF),   // 38% crisp optical lip
         borderBottomRight = Color(0x21FFFFFF), // 13% grounded rim
         innerSheen = Color(0x21FFFFFF),
-        shadowColor = Color(0xA6000000),
-        shadowElevationDp = 22f,
-        grainAlpha = 0.030f
+        shadowColor = Color(0xB3000000),
+        shadowElevationDp = 24f,
+        grainAlpha = 0.032f
     ),
     divider = Color(0x17FFFFFF),
     cardHeroTop = Color(0xEB1B2436),
@@ -206,13 +206,13 @@ val LightGlassPalette = BudgiGlassPalette(
         grainAlpha = 0.020f
     ),
     chrome = GlassTierSpec(
-        fillTop = Color(0xEBFFFFFF),         // ~92% dense frosted overlay chrome
-        fillBottom = Color(0xDBF2F6FC),      // ~86%
+        fillTop = Color(0xF5FFFFFF),         // ~96% dense frosted mineral chrome
+        fillBottom = Color(0xEBF2F6FC),      // ~92%
         borderTopLeft = Color(0xFFFFFFFF),   // 100% pure rim
         borderBottomRight = Color(0x300F172A), // 19% grounded edge
         innerSheen = Color(0x99FFFFFF),
-        shadowColor = Color(0x2B0F172A),
-        shadowElevationDp = 18f,
+        shadowColor = Color(0x300F172A),
+        shadowElevationDp = 20f,
         grainAlpha = 0.022f
     ),
     divider = Color(0x140F172A),

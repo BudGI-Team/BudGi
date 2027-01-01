@@ -901,6 +901,86 @@ fun SpaceTypeBadge3D(
 }
 
 /**
+ * Reusable 3D glass-ceramic medallion for arbitrary vector icons (Goals, Notifications,
+ * Reports, Copilot action cards, and Settings) matching CategoryBadge3D pixel-for-pixel.
+ */
+@Composable
+fun IconBadge3D(
+    icon: ImageVector,
+    primaryColor: Color,
+    modifier: Modifier = Modifier,
+    depthColor: Color = lerp(primaryColor, Color.Black, 0.44f),
+    highlightColor: Color = lerp(primaryColor, Color.White, 0.48f),
+    contentDescription: String? = null,
+    size: Dp = 44.dp,
+    iconSize: Dp = size * 0.48f,
+    shape: Shape = RoundedCornerShape(size * 0.30f),
+    isSelected: Boolean = false,
+    animateEntry: Boolean = false,
+    showShadow: Boolean = true
+) {
+    val spec = remember(icon, primaryColor, depthColor, highlightColor, contentDescription) {
+        CategoryVisualSpec(
+            id = contentDescription ?: "icon_3d",
+            label = contentDescription ?: "",
+            icon = icon,
+            primaryColor = primaryColor,
+            depthColor = depthColor,
+            highlightColor = highlightColor,
+            group = "UI"
+        )
+    }
+    val reducedMotion = isReducedMotionEnabled()
+    val isDark = LocalIsDarkTheme.current
+    var appeared by remember { mutableStateOf(!animateEntry || reducedMotion) }
+    LaunchedEffect(Unit) {
+        if (animateEntry && !reducedMotion) appeared = true
+    }
+    val entryScale by animateFloatAsState(
+        targetValue = when {
+            !appeared -> 0.80f
+            isSelected -> 1.07f
+            else -> 1f
+        },
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "icon_badge3d_scale"
+    )
+
+    Box(
+        modifier = modifier
+            .size(size)
+            .graphicsLayer {
+                scaleX = entryScale
+                scaleY = entryScale
+            }
+            .then(
+                if (showShadow) {
+                    Modifier.shadow(
+                        elevation = if (isSelected) 9.dp else 4.dp,
+                        shape = shape,
+                        ambientColor = depthColor.copy(alpha = if (isDark) 0.50f else 0.30f),
+                        spotColor = primaryColor.copy(alpha = if (isDark) 0.50f else 0.38f),
+                        clip = false
+                    )
+                } else Modifier
+            )
+            .clip(shape),
+        contentAlignment = Alignment.Center
+    ) {
+        CeramicMedallionFace(
+            spec = spec,
+            iconSize = iconSize,
+            shape = shape,
+            isSelected = isSelected,
+            isDark = isDark
+        )
+    }
+}
+
+/**
  * Tiny luminous 3D glass dot indicator used cleanly on headers / legend rows (zero emoji).
  */
 @Composable

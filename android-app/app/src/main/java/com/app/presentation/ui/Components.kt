@@ -358,37 +358,6 @@ fun getCategoryColor(category: String): Color {
     }
 }
 
-fun getCategoryEmoji(category: String): String {
-    val normalized = category.lowercase().trim()
-    return when {
-        normalized.contains("food") || normalized.contains("dining") || normalized.contains("swiggy") || normalized.contains("zomato") || normalized.contains("restaurant") -> "🍕"
-        normalized.contains("vegetable") || normalized.contains("mandi") || normalized.contains("sabzi") || normalized.contains("sabji") -> "🥦"
-        normalized.contains("dairy") || normalized.contains("milk") || normalized.contains("doodh") -> "🥛"
-        normalized.contains("grocery") || normalized.contains("groceries") || normalized.contains("blinkit") || normalized.contains("zepto") -> "🛒"
-        normalized.contains("flight") || normalized.contains("air") || normalized.contains("trip") || normalized.contains("hotel") -> "✈️"
-        normalized.contains("transport") || normalized.contains("cab") || normalized.contains("uber") || normalized.contains("ola") || normalized.contains("fuel") -> "🚗"
-        normalized.contains("shopping") || normalized.contains("amazon") || normalized.contains("flipkart") || normalized.contains("myntra") -> "🛍️"
-        normalized.contains("entertainment") || normalized.contains("movie") || normalized.contains("netflix") || normalized.contains("cinema") -> "🍿"
-        normalized.contains("gaming") || normalized.contains("game") -> "🎮"
-        normalized.contains("bill") || normalized.contains("electricity") || normalized.contains("recharge") || normalized.contains("wifi") -> "⚡"
-        normalized.contains("home") || normalized.contains("rent") || normalized.contains("house") -> "🏡"
-        normalized.contains("health") || normalized.contains("medical") || normalized.contains("pharmacy") || normalized.contains("doctor") -> "💊"
-        normalized.contains("fitness") || normalized.contains("gym") || normalized.contains("workout") -> "💪"
-        normalized.contains("education") || normalized.contains("school") || normalized.contains("course") || normalized.contains("college") -> "🎓"
-        normalized.contains("investment") || normalized.contains("stock") || normalized.contains("mutual fund") || normalized.contains("crypto") -> "📈"
-        normalized.contains("salary") || normalized.contains("income") || normalized.contains("bonus") -> "💰"
-        normalized.contains("transfer") || normalized.contains("upi") || normalized.contains("sent") || normalized.contains("received") -> "🔄"
-        normalized.contains("salon") || normalized.contains("beauty") || normalized.contains("spa") || normalized.contains("grooming") || normalized.contains("barber") -> "✂️"
-        normalized.contains("domestic") || normalized.contains("maid") || normalized.contains("cook") || normalized.contains("laundry") || normalized.contains("dhobi") -> "🧹"
-        normalized.contains("pooja") || normalized.contains("puja") || normalized.contains("temple") || normalized.contains("mandir") || normalized.contains("devotion") -> "🪔"
-        normalized.contains("pet") || normalized.contains("vet") -> "🐾"
-        normalized.contains("subscription") -> "🔁"
-        normalized.contains("gift") || normalized.contains("donation") -> "🎁"
-        normalized.contains("bank") || normalized.contains("atm") || normalized.contains("tax") -> "🏦"
-        else -> "🏷️"
-    }
-}
-
 /**
  * Tactile 3D Liquid Glass Category Medallion.
  * Delegates to CategoryBadge3D so Transactions, Dashboard, and Budgets automatically share
@@ -408,13 +377,13 @@ fun CategoryBadgeIcon(
         size = size,
         iconSize = iconSize,
         shape = shape,
-        showShadow = false
+        showShadow = size >= 40.dp
     )
 }
 
 /**
  * Minimal Sleek Category Pill
- * Compact rounded pill badge with micro-icon and subtle category tint (12.sp Caption floor).
+ * Compact rounded pill badge with living 3D mini-medallion (12.sp Caption floor).
  */
 @Composable
 fun CategoryPill(
@@ -423,16 +392,15 @@ fun CategoryPill(
     isSelected: Boolean = false,
     onClick: (() -> Unit)? = null
 ) {
-    val catColor = getCategoryColor(category)
-    val icon = getCategoryIcon(category)
-    val textColor = if (isSelected) catColor else MaterialTheme.colorScheme.onSurfaceVariant
+    val spec = remember(category) { resolveCategorySpec(category) }
+    val textColor = if (isSelected) spec.primaryColor else MaterialTheme.colorScheme.onSurfaceVariant
 
     Row(
         modifier = modifier
             .liquidGlass(
                 tier = if (isSelected) GlassTier.Elevated else GlassTier.Recessed,
                 shape = CircleShape,
-                accentTint = if (isSelected) catColor else null,
+                accentTint = if (isSelected) spec.primaryColor else null,
                 shadowEnabled = false
             )
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
@@ -440,11 +408,12 @@ fun CategoryPill(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = if (isSelected) catColor else textColor,
-            modifier = Modifier.size(14.dp)
+        CategoryBadge3D(
+            category = category,
+            size = 18.dp,
+            iconSize = 10.dp,
+            shape = CircleShape,
+            showShadow = false
         )
         Text(
             text = category,

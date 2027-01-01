@@ -75,7 +75,7 @@ fun TransactionsScreen(
 
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val context = androidx.compose.ui.platform.LocalContext.current
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val isDark = LocalIsDarkTheme.current
 
     val galleryLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         contract = androidx.activity.result.contract.ActivityResultContracts.GetContent()
@@ -304,12 +304,15 @@ fun TransactionsScreen(
     if (showClearConfirmDialog) {
         AlertDialog(
             onDismissRequest = { showClearConfirmDialog = false },
+            containerColor = glassModalColor(),
+            tonalElevation = 0.dp,
+            shape = RoundedCornerShape(BudgiRadius.Large),
             title = {
+                ApplyModalWindowBlur()
                 Text(
                     text = "Clear All Activity?",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    style = BudgiType.TitleBold,
+                    color = MaterialTheme.colorScheme.onBackground
                 )
             },
             text = {
@@ -342,8 +345,7 @@ fun TransactionsScreen(
                 ) {
                     Text("Cancel")
                 }
-            },
-            shape = RoundedCornerShape(20.dp)
+            }
         )
     }
 
@@ -997,36 +999,49 @@ fun TransactionsScreen(
                     }
                 }
 
-                // Category Chips (BudGi Sleek Minimal Filter Pills)
+                // Category Chips (BudGi Sleek Liquid Glass Pills with 3D Mini-Medallions)
                 items(categories) { cat ->
                     val isSelected = selectedCategory.equals(cat, ignoreCase = true)
-                    val emoji = if (cat == "All") "✦" else getCategoryEmoji(cat)
-                    val catColor = if (cat == "All") MaterialTheme.colorScheme.primary else getCategoryColor(cat)
+                    val catColor = if (cat == "All") MaterialTheme.colorScheme.onBackground else resolveCategorySpec(cat).primaryColor
 
-                    Box(
+                    Row(
                         modifier = Modifier
-                            .clip(CircleShape)
-                            .background(
-                                if (isSelected) catColor.copy(alpha = 0.16f)
-                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
-                            )
-                            .border(
-                                1.dp,
-                                if (isSelected) catColor.copy(alpha = 0.55f)
-                                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
-                                CircleShape
+                            .liquidGlass(
+                                tier = if (isSelected) GlassTier.Elevated else GlassTier.Recessed,
+                                shape = CircleShape,
+                                accentTint = if (isSelected && cat != "All") catColor else null,
+                                shadowEnabled = isSelected
                             )
                             .clickable {
                                 haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                                 selectedCategory = cat
                             }
-                            .padding(horizontal = 13.dp, vertical = 6.dp)
+                            .padding(start = 6.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
+                        if (cat == "All") {
+                            IconBadge3D(
+                                icon = Icons.Default.AutoAwesome,
+                                primaryColor = Color(0xFF0284C7),
+                                size = 20.dp,
+                                iconSize = 11.dp,
+                                shape = CircleShape,
+                                showShadow = false
+                            )
+                        } else {
+                            CategoryBadge3D(
+                                category = cat,
+                                size = 20.dp,
+                                iconSize = 11.dp,
+                                shape = CircleShape,
+                                showShadow = false
+                            )
+                        }
                         Text(
-                            text = "$emoji $cat",
-                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (isSelected) catColor else MaterialTheme.colorScheme.onSurfaceVariant
+                            text = cat,
+                            style = if (isSelected) BudgiType.CaptionStrong else BudgiType.Caption,
+                            color = if (isSelected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -1089,7 +1104,7 @@ fun TransactionsScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             if (hasActiveFilter) {
-                                val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                                val isDark = LocalIsDarkTheme.current
                                 Button(
                                     onClick = {
                                         searchQuery = ""
@@ -1304,7 +1319,7 @@ fun AddTransactionDialog(
 
     val datePickerState = rememberDatePickerState()
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val isDark = LocalIsDarkTheme.current
 
     val defaultCategories = listOf(
         "Food & Dining", "Transport", "Shopping", "Entertainment",
@@ -1349,11 +1364,13 @@ fun AddTransactionDialog(
         )
     ) {
         BudgiAmbientCanvas(preset = AmbientPreset.Transactions) {
+            ConfigureFullScreenDialogWindow()
+            val safeBottom = safeDialogBottomPadding(minimum = 28.dp)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .statusBarsPadding()
-                    .navigationBarsPadding()
+                    .imePadding()
             ) {
                 val scrollState = rememberScrollState()
             Column(
@@ -1958,7 +1975,7 @@ fun AddTransactionDialog(
                         }
                 )
 
-                Spacer(modifier = Modifier.height(BudgiSpace.LG))
+                Spacer(modifier = Modifier.height(safeBottom))
             }
         }
         }
@@ -2004,12 +2021,12 @@ fun TransactionActionBottomSheet(
     onScanReceiptClick: () -> Unit,
     onImportCsvClick: () -> Unit
 ) {
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val isDark = LocalIsDarkTheme.current
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = glassFillColor(GlassTier.Chrome),
+        containerColor = glassModalColor(),
         dragHandle = {
             Box(
                 modifier = Modifier
@@ -2088,7 +2105,7 @@ private fun TransactionActionOptionItem(
     subtitle: String,
     onClick: () -> Unit
 ) {
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val isDark = LocalIsDarkTheme.current
 
     Surface(
         onClick = onClick,

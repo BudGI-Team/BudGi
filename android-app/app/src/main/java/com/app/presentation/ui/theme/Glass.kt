@@ -3,14 +3,20 @@ package com.app.presentation.ui.theme
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Shader
+import android.os.Build
+import android.view.WindowManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,8 +36,13 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import kotlin.random.Random
 
 /**
@@ -405,4 +416,77 @@ fun glassFillColor(tier: GlassTier = GlassTier.Base): Color {
         GlassTier.Elevated -> palette.elevated.fillTop
         GlassTier.Chrome -> palette.chrome.fillTop
     }
+}
+
+/**
+ * High-density optical modal surface color that prevents underlying cards/text from
+ * cluttering through AlertDialogs and BottomSheets while preserving frosted depth.
+ */
+@Composable
+fun glassModalColor(): Color {
+    val isDark = LocalIsDarkTheme.current
+    return if (isDark) Color(0xF6131823) else Color(0xFAF8FAFD)
+}
+
+/**
+ * Applies hardware-accelerated window backdrop blur behind Compose Dialog / AlertDialog windows
+ * on Android 12+ (API 31+) and a deep calibrated dim scrim on all API levels so underlying UI
+ * never visually competes with modal content.
+ */
+@Composable
+fun ApplyModalWindowBlur(
+    blurRadiusPx: Int = 44,
+    dimAmount: Float = 0.62f
+) {
+    val view = LocalView.current
+    SideEffect {
+        val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        window.setDimAmount(dimAmount)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+            window.attributes = window.attributes.apply {
+                blurBehindRadius = blurRadiusPx
+            }
+        }
+    }
+}
+
+/**
+ * Configures a full-screen Compose Dialog window for reliable edge-to-edge rendering and
+ * accurate system bar / gesture-bar insets across Android 8–16.
+ */
+@Composable
+fun ConfigureFullScreenDialogWindow() {
+    val view = LocalView.current
+    val isDark = LocalIsDarkTheme.current
+    SideEffect {
+        val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
+        val controller = WindowCompat.getInsetsController(window, view)
+        controller.isAppearanceLightStatusBars = !isDark
+        controller.isAppearanceLightNavigationBars = !isDark
+    }
+}
+
+/**
+ * Computes safe bottom clearance inside full-screen Dialog windows, guaranteeing buttons
+ * never clip behind 3-button or gesture navigation bars even when dialog insets report 0.
+ */
+@Composable
+fun safeDialogBottomPadding(minimum: Dp = 28.dp): Dp {
+    val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val view = LocalView.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val rawInsetDp = remember(view, density) {
+        val insets = ViewCompat.getRootWindowInsets(view)
+        val navPx = insets?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
+        with(density) { navPx.toDp() }
+    }
+    return maxOf(navInset, rawInsetDp, minimum)
 }

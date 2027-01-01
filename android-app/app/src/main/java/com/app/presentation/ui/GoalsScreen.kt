@@ -523,24 +523,16 @@ private fun GoalCategoryBadge(
     val (icon, baseAccent) = remember(category) { goalCategoryVisual(category) }
     val badgeColor = if (isCompleted) AmbientPalette.EmeraldGrowth else baseAccent
 
-    Box(
-        modifier = modifier
-            .size(size)
-            .liquidGlass(
-                tier = GlassTier.Recessed,
-                shape = RoundedCornerShape(BudgiRadius.Small),
-                accentTint = badgeColor,
-                shadowEnabled = false
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = if (isCompleted) Icons.Default.CheckCircle else icon,
-            contentDescription = category,
-            tint = badgeColor,
-            modifier = Modifier.size(22.dp)
-        )
-    }
+    IconBadge3D(
+        icon = if (isCompleted) Icons.Default.CheckCircle else icon,
+        primaryColor = badgeColor,
+        contentDescription = category,
+        modifier = modifier,
+        size = size,
+        iconSize = size * 0.48f,
+        animateEntry = true,
+        showShadow = true
+    )
 }
 
 @Composable
@@ -793,9 +785,11 @@ private fun GoalItemCard(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { if (!isDeleting) showDeleteConfirm = false },
-            containerColor = glassFillColor(GlassTier.Chrome),
+            containerColor = glassModalColor(),
+            tonalElevation = 0.dp,
             shape = RoundedCornerShape(BudgiRadius.Large),
             title = {
+                ApplyModalWindowBlur()
                 Text("Delete goal?", style = BudgiType.TitleBold, color = MaterialTheme.colorScheme.onBackground)
             },
             text = {
@@ -918,11 +912,13 @@ private fun CreateGoalDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
         BudgiAmbientCanvas(preset = AmbientPreset.Goals) {
+            ConfigureFullScreenDialogWindow()
+            val safeBottom = safeDialogBottomPadding(minimum = 28.dp)
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .statusBarsPadding()
-                    .navigationBarsPadding()
+                    .imePadding()
                     .padding(horizontal = BudgiSpace.MD)
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(BudgiSpace.MD)
@@ -1149,7 +1145,7 @@ private fun CreateGoalDialog(
                         }
                     }
                 )
-                Spacer(modifier = Modifier.height(BudgiSpace.MD))
+                Spacer(modifier = Modifier.height(safeBottom))
             }
         }
     }
@@ -1171,9 +1167,11 @@ private fun AddSavingsDialog(
 
     AlertDialog(
         onDismissRequest = { if (!isSubmitting) onDismiss() },
-        containerColor = glassFillColor(GlassTier.Chrome),
+        containerColor = glassModalColor(),
+        tonalElevation = 0.dp,
         shape = RoundedCornerShape(BudgiRadius.Large),
         title = {
+            ApplyModalWindowBlur()
             Column(verticalArrangement = Arrangement.spacedBy(BudgiSpace.Micro)) {
                 Text("Deposit to goal", style = BudgiType.TitleBold, color = MaterialTheme.colorScheme.onBackground)
                 Text(goalTitle, style = BudgiType.Caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1343,14 +1341,14 @@ private fun EmptyGoalsCard(
                         horizontalArrangement = Arrangement.spacedBy(BudgiSpace.SM),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(BudgiSpace.XL)
-                                .liquidGlass(tier = GlassTier.Base, shape = RoundedCornerShape(BudgiRadius.Small), accentTint = item.accent, shadowEnabled = false),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(item.icon, contentDescription = null, tint = item.accent, modifier = Modifier.size(20.dp))
-                        }
+                        IconBadge3D(
+                            icon = item.icon,
+                            primaryColor = item.accent,
+                            size = BudgiSpace.XL,
+                            iconSize = 20.dp,
+                            animateEntry = true,
+                            showShadow = false
+                        )
                         Column {
                             Text(item.title, style = BudgiType.BodyStrong, color = MaterialTheme.colorScheme.onBackground)
                             Text(item.subtitle, style = BudgiType.Caption, color = MaterialTheme.colorScheme.onSurfaceVariant)

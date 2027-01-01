@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.app.data.updater.UpdateState
+import com.app.presentation.ui.theme.*
 
 @Composable
 fun AppUpdateDialog(
@@ -45,43 +46,27 @@ fun AppUpdateDialog(
                 )
             ) {
                 Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 8.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(
-                            1.dp,
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
-                            RoundedCornerShape(24.dp)
-                        )
+                    shape = RoundedCornerShape(BudgiRadius.Large),
+                    color = glassModalColor(),
+                    tonalElevation = 0.dp,
+                    border = glassBorderStroke(GlassTier.Elevated),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
+                    ApplyModalWindowBlur()
                     Column(
                         modifier = Modifier
-                            .padding(24.dp)
+                            .padding(BudgiSpace.MD)
                             .verticalScroll(rememberScrollState()),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        // Icon Badge
-                        Box(
-                            modifier = Modifier
-                                .size(56.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
-                                .border(
-                                    1.dp,
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
-                                    CircleShape
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.SystemUpdate,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(28.dp)
-                            )
-                        }
+                        IconBadge3D(
+                            icon = Icons.Outlined.SystemUpdate,
+                            primaryColor = DarkColors.Accent,
+                            size = 56.dp,
+                            iconSize = 28.dp,
+                            animateEntry = true,
+                            showShadow = true
+                        )
 
                         Spacer(modifier = Modifier.height(16.dp))
 
@@ -191,11 +176,13 @@ fun AppUpdateDialog(
                 properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 8.dp,
+                    shape = RoundedCornerShape(BudgiRadius.Large),
+                    color = glassModalColor(),
+                    tonalElevation = 0.dp,
+                    border = glassBorderStroke(GlassTier.Elevated),
                     modifier = Modifier.fillMaxWidth()
                 ) {
+                    ApplyModalWindowBlur()
                     Column(
                         modifier = Modifier.padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -228,10 +215,13 @@ fun AppUpdateDialog(
         is UpdateState.UpToDate -> {
             Dialog(onDismissRequest = onDismiss) {
                 Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(BudgiRadius.Large),
+                    color = glassModalColor(),
+                    tonalElevation = 0.dp,
+                    border = glassBorderStroke(GlassTier.Elevated),
                     modifier = Modifier.fillMaxWidth()
                 ) {
+                    ApplyModalWindowBlur()
                     Column(
                         modifier = Modifier.padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -272,10 +262,13 @@ fun AppUpdateDialog(
         is UpdateState.Error -> {
             Dialog(onDismissRequest = onDismiss) {
                 Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(BudgiRadius.Large),
+                    color = glassModalColor(),
+                    tonalElevation = 0.dp,
+                    border = glassBorderStroke(GlassTier.Elevated),
                     modifier = Modifier.fillMaxWidth()
                 ) {
+                    ApplyModalWindowBlur()
                     Column(
                         modifier = Modifier.padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally

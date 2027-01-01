@@ -56,6 +56,7 @@ import com.app.data.local.SpaceJsonCodec
 import com.app.data.local.entity.SharedSpaceEntity
 import com.app.presentation.ui.BudgiPrimaryPillButton
 import com.app.presentation.ui.GlassAccentDot
+import com.app.presentation.ui.IconBadge3D
 import com.app.presentation.ui.LiquidProgressIndicator
 import com.app.presentation.ui.SkeletonList
 import com.app.presentation.ui.SpaceTypeBadge3D
@@ -1103,9 +1104,11 @@ fun CreateSpaceDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = glassFillColor(GlassTier.Chrome),
+        containerColor = glassModalColor(),
+        tonalElevation = 0.dp,
         shape = RoundedCornerShape(BudgiRadius.Large),
         title = {
+            ApplyModalWindowBlur()
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
@@ -1222,31 +1225,22 @@ fun JoinSpaceDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = glassFillColor(GlassTier.Chrome),
+        containerColor = glassModalColor(),
+        tonalElevation = 0.dp,
         shape = RoundedCornerShape(BudgiRadius.Large),
         title = {
+            ApplyModalWindowBlur()
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(BudgiSpace.SM)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .liquidGlass(
-                            tier = GlassTier.Recessed,
-                            shape = RoundedCornerShape(BudgiRadius.Small),
-                            accentTint = AmbientPalette.EmeraldGrowth,
-                            shadowEnabled = false
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.PersonAddAlt1,
-                        contentDescription = null,
-                        tint = AmbientPalette.EmeraldGrowth,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                IconBadge3D(
+                    icon = Icons.Default.PersonAddAlt1,
+                    primaryColor = AmbientPalette.EmeraldGrowth,
+                    size = 40.dp,
+                    iconSize = 20.dp,
+                    showShadow = false
+                )
                 Text(
                     text = "Join Shared Space",
                     style = BudgiType.TitleBold,

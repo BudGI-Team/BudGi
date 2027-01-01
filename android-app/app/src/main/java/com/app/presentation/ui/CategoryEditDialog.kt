@@ -131,11 +131,13 @@ fun CategoryEditDialog(
         )
     ) {
         BudgiAmbientCanvas(preset = AmbientPreset.Transactions) {
+            ConfigureFullScreenDialogWindow()
+            val safeBottom = safeDialogBottomPadding(minimum = 28.dp)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .statusBarsPadding()
-                    .navigationBarsPadding()
+                    .imePadding()
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     // ── Fixed Header Chrome ──
@@ -776,7 +778,12 @@ fun CategoryEditDialog(
                                 shape = RoundedCornerShape(topStart = BudgiRadius.Large, topEnd = BudgiRadius.Large),
                                 shadowEnabled = true
                             )
-                            .padding(horizontal = BudgiSpace.SM, vertical = BudgiSpace.SM)
+                            .padding(
+                                start = BudgiSpace.SM,
+                                end = BudgiSpace.SM,
+                                top = BudgiSpace.SM,
+                                bottom = safeBottom
+                            )
                     ) {
                         val canSubmit = selectedCategory.isNotBlank()
                         BudgiPrimaryPillButton(

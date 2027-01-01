@@ -771,7 +771,7 @@ private fun StepEmail(
 ) {
     val haptic = LocalHapticFeedback.current
     val isValid = email.isNotBlank() && android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val isDark = LocalIsDarkTheme.current
 
     Column(
         modifier = Modifier
@@ -899,7 +899,7 @@ private fun StepPassword(
     onNext: () -> Unit
 ) {
     val isValid = password.length >= 8
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val isDark = LocalIsDarkTheme.current
 
     Column(
         modifier = Modifier
@@ -1314,7 +1314,7 @@ private fun StepDateOfBirth(
         picker.show()
     }
 
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val isDark = LocalIsDarkTheme.current
 
     Column(
         modifier = Modifier
@@ -1635,7 +1635,7 @@ private fun StepProfileAvatar(
     onNext: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val isDark = LocalIsDarkTheme.current
 
     Column(
         modifier = Modifier
@@ -1731,7 +1731,7 @@ private fun StepCurrencyAndTarget(
     onNext: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val isDark = LocalIsDarkTheme.current
 
     Column(
         modifier = Modifier
@@ -1871,7 +1871,7 @@ private fun StepStreakPassportAward(
     onEditDetails: () -> Unit,
     onNext: () -> Unit
 ) {
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val isDark = LocalIsDarkTheme.current
 
     Column(
         modifier = Modifier
@@ -2045,7 +2045,7 @@ private fun StepSmsPermissionActivation(
     onAllow: () -> Unit,
     onSkip: () -> Unit
 ) {
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val isDark = LocalIsDarkTheme.current
 
     Column(
         modifier = Modifier
@@ -2155,7 +2155,7 @@ private fun ContinuePillButton(
     onClick: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val isDark = LocalIsDarkTheme.current
 
     Button(
         onClick = {
