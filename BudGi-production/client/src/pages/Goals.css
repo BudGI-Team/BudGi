@@ -4,10 +4,11 @@
    ═══════════════════════════════════════════════════════════════════ */
 
 .gl-page {
-  padding: 28px 32px 64px;
-  max-width: 1280px;
+  padding: 24px var(--page-pad, 32px) 48px;
+  max-width: var(--page-max, 1200px);
   margin: 0 auto;
   width: 100%;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -264,7 +265,7 @@
 /* Goal Cards Grid */
 .gl-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
   gap: 16px;
 }
 
@@ -520,27 +521,29 @@
   position: fixed;
   inset: 0;
   z-index: 99999;
-  background: rgba(5, 7, 11, 0.72);
-  backdrop-filter: blur(22px) saturate(160%);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  background: rgba(5, 7, 11, 0.80);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 16px;
+  overflow-y: auto;
 }
 [data-theme='light'] .gl-modal-backdrop {
-  background: rgba(15, 23, 42, 0.34);
+  background: rgba(15, 23, 42, 0.45);
 }
 .gl-modal {
   width: 100%;
   max-width: 460px;
-  max-height: 90vh;
+  max-height: 90dvh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   border-radius: 20px;
   padding: 24px;
   background: #0F1115;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 28px 60px -16px rgba(0, 0, 0, 0.72);
+  box-shadow: 0 28px 60px -16px rgba(0, 0, 0, 0.78);
 }
 [data-theme='light'] .gl-modal {
   background: #FFFFFF;
@@ -684,7 +687,7 @@
     grid-template-columns: 1fr 1fr;
   }
   .gl-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .gl-form-row {
     grid-template-columns: 1fr;

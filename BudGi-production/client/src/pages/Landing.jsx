@@ -1259,7 +1259,8 @@ function PhoneMockup() {
 /* ─── Interactive Split FAQ Ledger (Zero-bloat, fixed compact height) ─── */
 function FAQSection() {
   const [active, setActive] = useState(0);
-  const current = FAQ_ITEMS[active];
+  const safeIdx = active >= 0 && active < FAQ_ITEMS.length ? active : 0;
+  const current = FAQ_ITEMS[safeIdx];
 
   return (
     <div className="faq-deck">
@@ -1267,7 +1268,7 @@ function FAQSection() {
       <div className="faq-deck-desktop">
         <div className="faq-index-list" role="tablist" aria-label="Frequently asked questions">
           {FAQ_ITEMS.map((item, i) => {
-            const isSelected = active === i;
+            const isSelected = safeIdx === i;
             return (
               <button
                 key={item.num}
@@ -1318,7 +1319,7 @@ function FAQSection() {
           <div className="faq-reader-progress" aria-hidden="true">
             <motion.div
               className="faq-reader-bar"
-              animate={{ width: `${((active + 1) / FAQ_ITEMS.length) * 100}%` }}
+              animate={{ width: `${((safeIdx + 1) / FAQ_ITEMS.length) * 100}%` }}
               transition={{ duration: 0.3, ease: LAMINAR_EASE }}
             />
           </div>

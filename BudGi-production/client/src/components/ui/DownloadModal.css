@@ -4,34 +4,52 @@
   position: fixed;
   inset: 0;
   z-index: 99999;
-  background: rgba(5, 7, 11, 0.72);
-  backdrop-filter: blur(24px) saturate(165%);
-  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  background: rgba(5, 7, 11, 0.80);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 16px;
+  overflow-y: auto;
 }
 [data-theme='light'] .download-modal-backdrop {
-  background: rgba(15, 23, 42, 0.34);
+  background: rgba(15, 23, 42, 0.45);
 }
 
 .download-modal-container {
   position: relative;
   width: 100%;
   max-width: 420px;
-  background: var(--glass-bg-elevated);
-  backdrop-filter: blur(32px) saturate(190%);
-  -webkit-backdrop-filter: blur(32px) saturate(190%);
-  border: 1px solid var(--glass-border);
-  border-top-color: var(--glass-rim-top);
-  border-radius: 28px;
-  overflow: hidden;
-  box-shadow: var(--glass-shadow-edge-hover);
+  max-height: 90dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #0F1115;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 24px 56px -16px rgba(0, 0, 0, 0.78);
   color: var(--text-primary);
 }
 [data-theme='light'] .download-modal-container {
-  background: rgba(255, 255, 255, 0.92);
+  background: #FFFFFF;
+  border-color: rgba(15, 23, 42, 0.10);
+  box-shadow: 0 24px 48px -16px rgba(15, 23, 42, 0.2);
+}
+@media (max-width: 480px) {
+  .download-modal-backdrop {
+    padding: 12px;
+  }
+  .download-modal-header {
+    padding: 18px 18px 14px;
+  }
+  .download-modal-body {
+    padding: 18px;
+  }
+  .download-secondary-row {
+    grid-template-columns: 1fr;
+  }
 }
 
 .download-modal-header {

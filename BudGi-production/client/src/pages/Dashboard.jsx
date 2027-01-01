@@ -523,7 +523,7 @@ export default function Dashboard() {
                             <stop offset="95%" stopColor="var(--accent)" stopOpacity={0} />
                           </linearGradient>
                         </defs>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
                         <XAxis
                           dataKey="name"
                           axisLine={false}
@@ -573,7 +573,7 @@ export default function Dashboard() {
                         <Brush
                           dataKey="name"
                           height={20}
-                          stroke="rgba(255,255,255,0.1)"
+                          stroke="var(--border-strong)"
                           fill="var(--bg-surface)"
                           travellerWidth={10}
                         />

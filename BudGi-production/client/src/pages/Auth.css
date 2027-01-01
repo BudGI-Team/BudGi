@@ -1141,12 +1141,23 @@
 }
 
 .auth-digit-box {
-  width: 44px;
+  flex: 1;
+  max-width: 44px;
+  min-width: 34px;
   height: 50px;
   border-radius: 10px;
   font-family: var(--font-mono);
   font-size: 18px;
   background: #0A0B0F;
+}
+@media (max-width: 400px) {
+  .auth-digits-container {
+    gap: 6px;
+  }
+  .auth-digit-box {
+    height: 46px;
+    font-size: 17px;
+  }
 }
 [data-theme='light'] .auth-digit-box {
   background: #F9FAFB;
@@ -1180,6 +1191,8 @@
   display: flex;
   justify-content: center;
   min-height: 44px;
+  max-width: 100%;
+  overflow: hidden;
   margin-bottom: 4px;
 }
 

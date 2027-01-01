@@ -312,45 +312,67 @@
   border-color: var(--border);
 }
 
-/* ── Modal (Living Laminar Glass Architecture) ─────────────────── */
+/* ── Modal (Crisp Solid Surface · Zero Mobile Blur Clutter) ─────────────────── */
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(5, 7, 11, 0.72);
-  backdrop-filter: blur(24px) saturate(165%);
-  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  background: rgba(5, 7, 11, 0.80);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   z-index: 99999;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
-  will-change: opacity;
-  transform: translateZ(0);
+  padding: 16px;
+  overflow-y: auto;
 }
 [data-theme='light'] .modal-backdrop {
-  background: rgba(15, 23, 42, 0.34);
+  background: rgba(15, 23, 42, 0.45);
 }
 
 .modal-box {
-  background: var(--glass-bg-elevated);
-  backdrop-filter: blur(32px) saturate(190%);
-  -webkit-backdrop-filter: blur(32px) saturate(190%);
-  border: 1px solid var(--glass-border);
-  border-top-color: var(--glass-rim-top);
-  border-radius: 28px;
+  background: #0F1115;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
   padding: 24px;
   width: 100%;
   max-width: 480px;
-  max-height: 90vh;
+  max-height: 90dvh;
   overflow-y: auto;
-  box-shadow: var(--glass-shadow-edge-hover);
+  overscroll-behavior: contain;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 24px 56px -16px rgba(0, 0, 0, 0.78);
   position: relative;
   isolation: isolate;
-  will-change: transform, opacity;
-  transform: translateZ(0);
 }
 [data-theme='light'] .modal-box {
-  background: rgba(255, 255, 255, 0.92);
+  background: #FFFFFF;
+  border-color: rgba(15, 23, 42, 0.10);
+  box-shadow: 0 24px 48px -16px rgba(15, 23, 42, 0.2);
+}
+@media (max-width: 480px) {
+  .modal-backdrop {
+    padding: 12px;
+  }
+  .modal-box {
+    padding: 20px 16px;
+    border-radius: 18px;
+    max-height: 92dvh;
+  }
+  .modal-header {
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+  }
+  .modal-title {
+    font-size: 18px;
+  }
+  .confirm-modal-actions {
+    flex-direction: column-reverse;
+  }
+  .confirm-modal-actions > button {
+    width: 100%;
+  }
 }
 
 .modal-crown-sheen {

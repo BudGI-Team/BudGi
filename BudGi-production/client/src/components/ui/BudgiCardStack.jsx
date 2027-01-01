@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { ShieldCheck, TrendingUp, Wifi, Activity } from '../../lib/icons';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import './BudgiCardStack.css';
 
 const DECK_CARDS = [
@@ -45,17 +46,28 @@ const DECK_CARDS = [
   },
 ];
 
-// Staggered fan offsets by relative depth slot (0 = front, 1 = mid, 2 = back)
-const SLOT_REST = [
+const SLOT_REST_DESKTOP = [
   { x: 0, y: 0, rotate: 0, scale: 1, zIndex: 3, opacity: 1 },
-  { x: -34, y: -32, rotate: -6.5, scale: 0.92, zIndex: 2, opacity: 0.92 },
-  { x: 34, y: -56, rotate: 6.5, scale: 0.85, zIndex: 1, opacity: 0.82 },
+  { x: -30, y: -30, rotate: -6, scale: 0.92, zIndex: 2, opacity: 0.92 },
+  { x: 30, y: -52, rotate: 6, scale: 0.85, zIndex: 1, opacity: 0.82 },
 ];
 
-const SLOT_HOVER = [
+const SLOT_HOVER_DESKTOP = [
   { x: 0, y: 8, rotate: 0, scale: 1.02, zIndex: 3, opacity: 1 },
-  { x: -64, y: -40, rotate: -10, scale: 0.94, zIndex: 2, opacity: 0.96 },
-  { x: 64, y: -64, rotate: 10, scale: 0.88, zIndex: 1, opacity: 0.90 },
+  { x: -50, y: -38, rotate: -8.5, scale: 0.94, zIndex: 2, opacity: 0.96 },
+  { x: 50, y: -60, rotate: 8.5, scale: 0.88, zIndex: 1, opacity: 0.90 },
+];
+
+const SLOT_REST_MOBILE = [
+  { x: 0, y: 0, rotate: 0, scale: 1, zIndex: 3, opacity: 1 },
+  { x: -16, y: -24, rotate: -4.5, scale: 0.92, zIndex: 2, opacity: 0.92 },
+  { x: 16, y: -42, rotate: 4.5, scale: 0.85, zIndex: 1, opacity: 0.84 },
+];
+
+const SLOT_HOVER_MOBILE = [
+  { x: 0, y: 4, rotate: 0, scale: 1.01, zIndex: 3, opacity: 1 },
+  { x: -22, y: -30, rotate: -6, scale: 0.93, zIndex: 2, opacity: 0.96 },
+  { x: 22, y: -50, rotate: 6, scale: 0.87, zIndex: 1, opacity: 0.90 },
 ];
 
 /**
@@ -65,8 +77,12 @@ const SLOT_HOVER = [
  */
 export default function BudgiCardStack() {
   const stageRef = useRef(null);
+  const isCompact = useMediaQuery('(max-width: 640px)');
   const [frontIndex, setFrontIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
+
+  const slotRest = isCompact ? SLOT_REST_MOBILE : SLOT_REST_DESKTOP;
+  const slotHover = isCompact ? SLOT_HOVER_MOBILE : SLOT_HOVER_DESKTOP;
 
   const px = useMotionValue(0.5);
   const py = useMotionValue(0.5);
@@ -118,7 +134,7 @@ export default function BudgiCardStack() {
       >
         {DECK_CARDS.map((card, i) => {
           const slot = (i - frontIndex + DECK_CARDS.length) % DECK_CARDS.length;
-          const pose = isHovered ? SLOT_HOVER[slot] : SLOT_REST[slot];
+          const pose = isHovered ? slotHover[slot] : slotRest[slot];
           const BadgeIcon = card.badgeIcon;
           const isFront = slot === 0;
 

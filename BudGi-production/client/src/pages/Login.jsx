@@ -180,12 +180,14 @@ export default function Login() {
             client_id: clientId,
             callback: handleGoogleResponse,
           });
+          const containerW = googleBtnRef.current.parentElement?.clientWidth || 340;
+          const btnWidth = Math.min(340, Math.max(220, containerW));
           window.google.accounts.id.renderButton(googleBtnRef.current, {
             theme: isDark ? 'filled_black' : 'outline',
             size: 'large',
             text: 'continue_with',
             shape: 'rectangular',
-            width: 340,
+            width: btnWidth,
           });
         } catch (e) {
           console.warn('GIS render error:', e);

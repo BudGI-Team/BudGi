@@ -4,7 +4,6 @@
   overflow: hidden;
   background-color: var(--bg-base);
   background-image: var(--ambient-canvas);
-  background-attachment: fixed;
 }
 
 .shell-main {

@@ -514,8 +514,8 @@
 
 @media (max-width: 768px) {
   .android-device-chassis {
-    width: 228px;
-    height: 478px;
+    width: min(228px, 78vw);
+    height: min(478px, 163vw);
     border-radius: 34px;
   }
   .android-device-screen,

@@ -73,7 +73,7 @@
 
 .bcs-deck-pivot {
   position: relative;
-  width: min(344px, 88vw);
+  width: min(336px, 78vw);
   aspect-ratio: 1.586 / 1;
   transform-style: preserve-3d;
 }
@@ -359,10 +359,14 @@
 
 @media (max-width: 640px) {
   .bcs-stage {
-    padding-top: 48px;
-    padding-bottom: 8px;
+    padding-top: 44px;
+    padding-bottom: 12px;
+    max-width: 100%;
+  }
+  .bcs-deck-pivot {
+    width: min(300px, 76vw);
   }
   .bcs-card {
-    padding: 16px 20px;
+    padding: 15px 18px;
   }
 }

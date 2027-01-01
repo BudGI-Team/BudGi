@@ -417,6 +417,25 @@
   }
 }
 
+@media (max-width: 640px) {
+  .onboarding-page {
+    padding: 76px 16px 24px;
+  }
+  .onboarding-logo {
+    top: 16px;
+    left: 16px;
+  }
+  .onboarding-progress {
+    top: 20px;
+    right: 16px;
+    gap: 5px;
+  }
+  .onboarding-dot {
+    width: 24px;
+    height: 24px;
+  }
+}
+
 /* ── Onboarding Profile Avatar Selection ── */
 .onboarding-avatar-preview-wrap {
   display: flex;

@@ -1,14 +1,18 @@
 /* TRANSACTIONS PAGE — Premium Fintech Aesthetic */
 .txns-page {
-  padding: 24px;
+  width: 100%;
+  max-width: var(--page-max, 1200px);
+  margin: 0 auto;
+  padding: 24px var(--page-pad, 32px) 48px;
+  box-sizing: border-box;
   animation: fade-up 0.6s var(--ease-out);
 }
 
 .txns-summary {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
-  margin-bottom: 32px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
 }
 
 .txns-summary-item {
@@ -78,7 +82,8 @@
 .txns-search-wrap {
   position: relative;
   flex: 1;
-  min-width: 280px;
+  min-width: 0;
+  width: 100%;
 }
 
 .txns-search {
@@ -410,15 +415,15 @@
   }
 
   .txns-page {
-    padding: 16px;
+    padding: 16px var(--page-pad, 16px) 40px;
   }
 
   .txns-summary {
-    margin-bottom: 24px;
+    margin-bottom: 20px;
   }
   .txns-summary-item {
     padding: 16px;
-    border-radius: 20px;
+    border-radius: 16px;
   }
   .summary-value {
     font-size: 20px;
@@ -428,22 +433,15 @@
     height: 24px;
   }
 
-  /* Horizontal Filter Strip — Bleed with Padding */
+  /* Horizontal Filter Strip — Clean Symmetric Scroll */
   .txns-filters {
     display: flex;
     overflow-x: auto;
-    padding: 4px 16px 12px;
-    gap: 10px;
+    width: 100%;
+    padding: 4px 0 8px;
+    gap: 8px;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
-    margin: 0 -16px;
-    mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
-    -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
-  }
-  .txns-filters::after {
-    content: '';
-    flex: 0 0 16px;
-    height: 1px;
   }
   .txns-filters::-webkit-scrollbar {
     display: none;

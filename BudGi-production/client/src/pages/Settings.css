@@ -4,10 +4,11 @@
    ═══════════════════════════════════════════════════════════════════ */
 
 .pf-page {
-  padding: 28px 32px 64px;
+  padding: 24px var(--page-pad, 32px) 48px;
   width: 100%;
-  max-width: 920px;
+  max-width: var(--page-max, 1200px);
   margin: 0 auto;
+  box-sizing: border-box;
 }
 
 .pf-container {
@@ -395,7 +396,7 @@
   flex-direction: column;
   gap: 2px;
   flex: 1;
-  min-width: 220px;
+  min-width: 0;
 }
 .pf-setting-copy strong {
   font-size: 14px;
@@ -498,27 +499,31 @@
   position: fixed;
   inset: 0;
   z-index: 99999;
-  background: rgba(5, 7, 11, 0.72);
-  backdrop-filter: blur(22px) saturate(160%);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  background: rgba(5, 7, 11, 0.80);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 16px;
+  overflow-y: auto;
 }
 [data-theme='light'] .pf-modal-backdrop {
-  background: rgba(15, 23, 42, 0.34);
+  background: rgba(15, 23, 42, 0.45);
 }
 
 .pf-modal {
   position: relative;
   width: 100%;
   max-width: 420px;
+  max-height: 90dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border-radius: 20px;
-  padding: 28px;
+  padding: 24px;
   background: #0F1115;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 28px 60px -16px rgba(0, 0, 0, 0.72);
+  box-shadow: 0 28px 60px -16px rgba(0, 0, 0, 0.78);
   text-align: center;
 }
 [data-theme='light'] .pf-modal {

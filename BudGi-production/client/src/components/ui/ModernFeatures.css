@@ -4,13 +4,15 @@
    ═══════════════════════════════════════════════════════════════════ */
 
 .feat-grid {
-  max-width: 1120px;
+  width: 100%;
+  max-width: var(--page-max, 1200px);
   margin: 0 auto;
-  padding: 0 32px;
+  padding: 0 var(--page-pad, 32px);
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
   align-items: stretch;
+  box-sizing: border-box;
 }
 
 .feat-card {
@@ -132,18 +134,12 @@
   margin: 0;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1024px) {
   .feat-grid {
-    grid-template-columns: 1fr;
-    padding: 0 24px;
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
   .feat-media {
     height: 220px;
-  }
-}
-@media (max-width: 640px) {
-  .feat-grid {
-    padding: 0 16px;
   }
 }

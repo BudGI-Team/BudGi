@@ -1,17 +1,18 @@
 .budgets-page {
-  padding: 24px;
+  padding: 24px var(--page-pad, 32px) 48px;
   display: flex;
   flex-direction: column;
   gap: 20px;
-  max-width: 1400px;
+  max-width: var(--page-max, 1200px);
   margin: 0 auto;
   width: 100%;
+  box-sizing: border-box;
 }
 
 /* Summary row */
 .budgets-summary {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
 }
 
@@ -101,7 +102,7 @@
 /* Budget grid */
 .budgets-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
 }
 
@@ -368,24 +369,22 @@
 
 @media (max-width: 900px) {
   .budgets-summary {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
   }
   .budgets-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 768px) {
   .budgets-page {
-    padding: 16px;
+    padding: 16px var(--page-pad, 16px) 40px;
     gap: 16px;
   }
-  .budgets-summary {
-    grid-template-columns: 1fr;
-  }
+  .budgets-summary,
   .budgets-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .bscard-value {
@@ -426,13 +425,4 @@
   }
 }
 
-/* === PREMIUM UPGRADE v5: glass cards === */
-.glass-card,
-.card,
-[class*='-card'] {
-  backdrop-filter: blur(12px) saturate(140%);
-  -webkit-backdrop-filter: blur(12px) saturate(140%);
-  transition:
-    transform var(--t-base),
-    box-shadow var(--t-base);
-}
+/* Clean theme-aware card transitions (removed heavy wildcard backdrop-filter) */
